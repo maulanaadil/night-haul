@@ -1,0 +1,249 @@
+using System.Collections;
+using System.Linq;
+using NightHaul.Core;
+using NightHaul.Game;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace NightHaul.Tests
+{
+    public class GameplayTests : GameTestBase
+    {
+        static readonly Vector3 CandlestickApproach = new Vector3(-6f, 0.05f, 4.1f);
+        static readonly Vector3 VanCenter = new Vector3(0f, 0.05f, -7f);
+        static readonly Vector3 ClosetFront = new Vector3(-8.1f, 0.05f, 6.1f);
+        static readonly Vector3 ClosetCenter = new Vector3(-9.45f, 1.05f, 6.1f);
+
+        IEnumerator GrabCandlestick()
+        {
+            var item = Item("candlestick");
+            yield return StandAndAim(CandlestickApproach, item.transform.position);
+            Assert.AreEqual(ContextAction.Grab, Interactor.Action, "Aiming at the candlestick should offer Grab.");
+            Assert.AreSame(item, Interactor.FocusedItem);
+            Input.PressContext();
+            yield return Frames(3);
+            Assert.AreSame(item, Carrier.Held);
+        }
+
+        [UnityTest]
+        public IEnumerator Picking_up_and_delivering_an_item_scores_its_value()
+        {
+            yield return GrabCandlestick();
+            var item = Carrier.Held;
+            Assert.AreEqual(ContextAction.Drop, Interactor.Action);
+
+            Player.Teleport(VanCenter, 0f);
+            yield return Frames(3);
+            Assert.AreSame(item, Carrier.Held, "Teleporting keeps the item in hand.");
+            Assert.IsTrue(Interactor.AtVan);
+            Assert.AreEqual(ContextAction.Deliver, Interactor.Action);
+
+            Input.PressContext();
+            yield return Frames(2);
+            Assert.AreEqual(60, Session.Round.Score);
+            Assert.IsTrue(item.Delivered);
+            Assert.IsFalse(item.gameObject.activeSelf);
+            Assert.IsFalse(Carrier.HasItem);
+        }
+
+        [UnityTest]
+        public IEnumerator Dropping_an_item_then_picking_it_up_again_works()
+        {
+            yield return GrabCandlestick();
+            var item = Carrier.Held;
+            Input.PressContext();
+            yield return Frames(2);
+            Assert.IsFalse(Carrier.HasItem);
+            yield return new WaitForSeconds(1f);
+            Assert.IsFalse(item.IsHeld);
+            Player.LookAt(item.transform.position);
+            yield return Frames(3);
+            Assert.AreEqual(ContextAction.Grab, Interactor.Action);
+        }
+
+        [UnityTest]
+        public IEnumerator Items_left_in_the_van_area_are_delivered()
+        {
+            var item = Item("teapot");
+            item.Body.position = VanCenter + Vector3.up * 0.6f;
+            item.transform.position = item.Body.position;
+            yield return WaitFor(() => item.Delivered, 3f, "teapot dropped at the van to count");
+            Assert.AreEqual(item.Definition.Value, Session.Round.Score);
+        }
+
+        [UnityTest]
+        public IEnumerator A_ghost_that_sees_you_chases_and_kills_you_then_you_spectate()
+        {
+            Player.Teleport(new Vector3(0f, 0.05f, 2f), 0f);
+            yield return Frames(2);
+            var ghost = SpawnGhostFacing(new Vector3(0f, 0f, 6f), PlayerAgent.transform.position);
+
+            yield return WaitFor(() => ghost.State == GhostState.Chase, 3f, "ghost to start chasing");
+            yield return WaitFor(() => PlayerAgent.IsDead, 5f, "ghost to catch the player");
+
+            CollectionAssert.IsSubsetOf(new[] { GhostState.Notice, GhostState.Chase }, ghost.History);
+            var me = Record(GameSession.LocalPlayerId);
+            Assert.AreEqual(PlayerFate.Dead, me.Fate);
+            Assert.AreEqual("Caught by a ghost", me.DeathCause);
+            Assert.IsTrue(Session.Spectator.IsActive, "Dead players spectate.");
+            Assert.IsTrue(Session.Round.IsPlaying, "The teammate is still alive.");
+
+            // Spectators can't touch anything.
+            var startScore = Session.Round.Score;
+            Input.PressContext();
+            Input.PressAction();
+            yield return Frames(2);
+            Assert.IsFalse(Carrier.HasItem);
+            Assert.AreEqual(startScore, Session.Round.Score);
+
+            Input.PressNextSpectate();
+            yield return Frames(2);
+            Assert.IsNotNull(Session.Spectator.Target);
+        }
+
+        [UnityTest]
+        public IEnumerator Hiding_in_a_closet_keeps_a_ghost_from_seeing_or_touching_you()
+        {
+            yield return StandAndAim(ClosetFront, ClosetCenter);
+            Assert.AreEqual(ContextAction.Hide, Interactor.Action);
+            Input.PressContext();
+            yield return Frames(2);
+            Assert.IsTrue(PlayerAgent.IsHidden);
+            Assert.AreEqual(ContextAction.LeaveHiding, Interactor.Action);
+
+            var ghost = SpawnGhostFacing(new Vector3(-7.2f, 0f, 6.1f), ClosetCenter);
+            yield return new WaitForSeconds(3f);
+
+            Assert.IsFalse(PlayerAgent.IsDead);
+            Assert.IsFalse(ghost.History.Contains(GhostState.Chase), "A hidden player is never chased.");
+
+            Input.PressContext();
+            yield return Frames(2);
+            Assert.IsFalse(PlayerAgent.IsHidden);
+        }
+
+        [UnityTest]
+        public IEnumerator Hiding_during_a_chase_makes_the_ghost_lose_you_and_search()
+        {
+            yield return StandAndAim(ClosetFront, ClosetCenter);
+            var ghost = SpawnGhostFacing(new Vector3(-4.5f, 0f, 4f), PlayerAgent.transform.position);
+            yield return WaitFor(() => ghost.State == GhostState.Chase, 3f, "ghost to start chasing");
+
+            Player.LookAt(ClosetCenter);
+            Input.PressContext();
+            yield return Frames(2);
+            Assert.IsTrue(PlayerAgent.IsHidden, "The player got into the closet.");
+
+            yield return WaitFor(() => ghost.State == GhostState.Search, 4f, "ghost to give up the chase and search");
+            yield return new WaitForSeconds(2f);
+            Assert.IsFalse(PlayerAgent.IsDead);
+            Assert.AreNotEqual(GhostState.Chase, ghost.State);
+        }
+
+        [UnityTest]
+        public IEnumerator Shoving_hurts_the_teammate_without_changing_the_score()
+        {
+            var mate = Bot.Agent;
+            var front = mate.transform.position + new Vector3(0f, 0f, 1.2f);
+            yield return StandAndAim(front, mate.HeadPosition);
+            Input.PressAction();
+            yield return Frames(2);
+            Assert.AreEqual(100 - FriendlyFire.ShoveDamage, Record(GameSession.TeammateId).Health);
+            Assert.AreEqual(0, Session.Round.Score);
+            Assert.AreEqual(100, Record(GameSession.LocalPlayerId).Health);
+        }
+
+        [UnityTest]
+        public IEnumerator Throwing_an_item_at_the_teammate_hurts_them()
+        {
+            yield return GrabCandlestick();
+            var mate = Bot.Agent;
+            Player.Teleport(mate.transform.position + new Vector3(0f, 0f, 3f), 180f);
+            Player.LookAt(mate.HeadPosition + Vector3.down * 0.4f);
+            yield return Frames(5);
+            Assert.IsTrue(Carrier.HasItem, "Still carrying before the throw.");
+
+            Input.PressAction();
+            yield return WaitFor(() => Record(GameSession.TeammateId).Health < 100, 2f, "thrown candlestick to hit the teammate");
+            Assert.LessOrEqual(Record(GameSession.TeammateId).Health, 80, "A fast throw does real damage.");
+            Assert.IsFalse(Carrier.HasItem);
+            Assert.AreEqual(0, Session.Round.Score);
+        }
+
+        [UnityTest]
+        public IEnumerator Full_round_carry_loot_to_the_van_leave_and_play_again()
+        {
+            yield return GrabCandlestick();
+            yield return WalkRoute(
+                new Vector3(-4f, 0f, 3.6f), new Vector3(-1f, 0f, 3.6f), new Vector3(0f, 0f, 1.2f),
+                new Vector3(0f, 0f, -1f), new Vector3(0f, 0f, -6.6f));
+            Assert.IsTrue(Carrier.HasItem, "The item was carried all the way.");
+            Assert.AreEqual(ContextAction.Deliver, Interactor.Action);
+            Input.PressContext();
+            yield return Frames(2);
+            Assert.AreEqual(60, Session.Round.Score);
+            Assert.IsTrue(Session.Round.TargetReached);
+
+            Input.PressLeave();
+            yield return Frames(2);
+            Assert.IsFalse(Session.Round.IsPlaying);
+            Assert.AreEqual(RoundOutcome.Success, Session.Round.Outcome);
+            Assert.IsTrue(Session.Hud.ResultsVisible);
+            Assert.AreEqual("SUCCESS", Session.Hud.ResultsTitle.text);
+            StringAssert.Contains("$60", Session.Hud.ResultsScore.text);
+
+            var old = Session;
+            Session.Hud.PlayAgainButton.onClick.Invoke();
+            yield return WaitFor(() => GameSession.Current != null && GameSession.Current != old, 5f, "a new round to load");
+            yield return Frames(2);
+            Assert.IsTrue(GameSession.Current.Round.IsPlaying);
+            Assert.AreEqual(0, GameSession.Current.Round.Score);
+            Assert.IsFalse(GameSession.Current.Hud.ResultsVisible);
+        }
+
+        [UnityTest]
+        public IEnumerator Everyone_dying_ends_the_round_as_failed_but_keeps_delivered_loot()
+        {
+            var item = Item("teapot");
+            Assert.IsTrue(Session.Deliver(item, PlayerAgent));
+            var ghost = Session.SpawnGhost(new Vector3(0f, 0f, 12f), 0f);
+            Session.GhostTouched(ghost, PlayerAgent);
+            yield return Frames(2);
+            Assert.IsTrue(Session.Round.IsPlaying);
+            Assert.IsTrue(Session.Spectator.IsActive);
+            Session.GhostTouched(ghost, Bot.Agent);
+            yield return Frames(2);
+
+            Assert.AreEqual(RoundEndReason.AllDead, Session.Round.EndReason);
+            Assert.AreEqual(RoundOutcome.Failed, Session.Round.Outcome);
+            Assert.IsTrue(Session.Hud.ResultsVisible);
+            Assert.AreEqual("FAILED", Session.Hud.ResultsTitle.text);
+            StringAssert.Contains("$120", Session.Hud.ResultsScore.text);
+        }
+
+        [UnityTest]
+        public IEnumerator After_you_die_the_teammate_goes_to_the_van_and_the_round_ends()
+        {
+            var ghost = Session.SpawnGhost(new Vector3(0f, 0f, 12f), 0f);
+            Session.GhostTouched(ghost, PlayerAgent);
+            yield return WaitFor(() => !Session.Round.IsPlaying, 20f, "the round to end");
+            Assert.IsTrue(Session.Hud.ResultsVisible);
+            Assert.AreEqual(RoundEndReason.Extracted, Session.Round.EndReason);
+            Assert.AreEqual(PlayerFate.Escaped, Record(GameSession.TeammateId).Fate);
+        }
+
+        [UnityTest]
+        public IEnumerator Ghosts_appear_over_time()
+        {
+            Assert.AreEqual(0, Session.Ghosts.Count);
+            Session.Round.Config.FirstGhostDelaySeconds = 0.2f;
+            Session.Round.Config.GhostIntervalSeconds = 0.2f;
+            Session.Round.Config.MaxGhosts = 3;
+            yield return WaitFor(() => Session.Ghosts.Count == 3, 3f, "three ghosts to spawn");
+            yield return new WaitForSeconds(0.5f);
+            Assert.AreEqual(3, Session.Ghosts.Count, "The cap holds.");
+            Assert.IsTrue(Session.Ghosts.All(g => g.GetComponent<UnityEngine.AI.NavMeshAgent>().isOnNavMesh));
+        }
+    }
+}

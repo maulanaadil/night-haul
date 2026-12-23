@@ -1,0 +1,226 @@
+using System.Collections.Generic;
+using NightHaul.Core;
+using UnityEngine;
+using UnityEngine.AI;
+
+namespace NightHaul.Game
+{
+    /// <summary>
+    /// The engine side of a ghost: senses players with raycasts and noise, asks the plain C# brain
+    /// what to do, and moves on the nav mesh. The brain makes every decision.
+    /// </summary>
+    [RequireComponent(typeof(NavMeshAgent))]
+    public sealed class GhostAgent : MonoBehaviour
+    {
+        const float EyeHeight = 1.5f;
+        const float TouchHeight = 1.8f;
+        const float RepathDistance = 0.4f;
+
+        static readonly Color PatrolColor = new Color(0.55f, 0.75f, 1f);
+        static readonly Color NoticeColor = new Color(1f, 0.85f, 0.3f);
+        static readonly Color SearchColor = new Color(1f, 0.55f, 0.2f);
+        static readonly Color ChaseColor = new Color(1f, 0.15f, 0.1f);
+
+        NavMeshAgent agent;
+        GhostBrain brain;
+        GameSession session;
+        Light glow;
+        AudioSource hum;
+        Transform body;
+        float lastHeard;
+        Vector3 lastDestination = new Vector3(float.MaxValue, 0f, 0f);
+
+        public GhostState State => brain != null ? brain.State : GhostState.Patrol;
+        public int ChaseTargetId => brain != null && brain.State == GhostState.Chase ? brain.TargetId : -1;
+        public GhostBrain Brain => brain;
+        public readonly List<GhostState> History = new List<GhostState>();
+
+        public void Init(GameSession owner, IReadOnlyList<System.Numerics.Vector3> patrolPoints, int seed, Transform visual, Light light)
+        {
+            session = owner;
+            body = visual;
+            glow = light;
+            agent = GetComponent<NavMeshAgent>();
+            agent.radius = 0.35f;
+            agent.height = 1.9f;
+            agent.acceleration = 14f;
+            agent.angularSpeed = 540f;
+            agent.stoppingDistance = 0.2f;
+            agent.autoBraking = true;
+            agent.obstacleAvoidanceType = ObstacleAvoidanceType.LowQualityObstacleAvoidance;
+
+            brain = new GhostBrain(patrolPoints, new GhostTuning(), seed);
+            brain.StateChanged += OnStateChanged;
+            History.Add(brain.State);
+
+            hum = gameObject.AddComponent<AudioSource>();
+            hum.clip = SoundBank.GhostHum;
+            hum.loop = true;
+            hum.spatialBlend = 1f;
+            hum.minDistance = 1.5f;
+            hum.maxDistance = 14f;
+            hum.rolloffMode = AudioRolloffMode.Linear;
+            hum.volume = 0.55f;
+            hum.Play();
+            SoundBank.PlayAt(SoundBank.Spawn, transform.position, 0.8f);
+            lastHeard = Time.time;
+        }
+
+        void Update()
+        {
+            if (brain == null || session == null)
+            {
+                return;
+            }
+            if (!session.Round.IsPlaying)
+            {
+                if (agent.isOnNavMesh)
+                {
+                    agent.isStopped = true;
+                }
+                return;
+            }
+
+            var percept = Sense();
+            var intent = brain.Tick(percept);
+            Act(intent);
+            Animate();
+
+            if (intent.KillTargetId >= 0)
+            {
+                var victim = PlayerAgent.Find(intent.KillTargetId);
+                if (victim != null)
+                {
+                    session.GhostTouched(this, victim);
+                }
+            }
+        }
+
+        GhostPercept Sense()
+        {
+            var position = transform.position;
+            var percept = GhostPercept.Empty(position.ToNumerics(), Time.deltaTime);
+            percept.ReachedDestination = agent.isOnNavMesh && !agent.pathPending &&
+                (agent.pathStatus == NavMeshPathStatus.PathInvalid || agent.remainingDistance <= agent.stoppingDistance + 0.15f);
+
+            var eye = position + Vector3.up * EyeHeight;
+            float bestSeen = float.MaxValue;
+            foreach (var player in PlayerAgent.All)
+            {
+                if (!player.IsTargetable)
+                {
+                    continue;
+                }
+                var flat = (player.transform.position - position).Flat();
+                float distance = flat.magnitude;
+                float dy = Mathf.Abs(player.transform.position.y - position.y);
+                if (dy < TouchHeight && distance < percept.NearestTargetDistance)
+                {
+                    percept.NearestTargetDistance = distance;
+                    percept.NearestTargetId = player.PlayerId;
+                }
+                if (distance > brain.Tuning.SightRangeFlashlight + 1f)
+                {
+                    continue;
+                }
+                bool lineOfSight = !Physics.Linecast(eye, player.HeadPosition, GameLayers.SightBlockers, QueryTriggerInteraction.Ignore);
+                bool sees = GhostSenses.CanSee(brain.Tuning, position.ToNumerics(), transform.forward.ToNumerics(),
+                    player.transform.position.ToNumerics(), player.FlashlightOn, player.Crouched, player.IsHidden, lineOfSight);
+                if (sees && distance < bestSeen)
+                {
+                    bestSeen = distance;
+                    percept.VisibleTargetId = player.PlayerId;
+                    percept.VisibleTargetPosition = player.transform.position.ToNumerics();
+                }
+            }
+
+            if (session.Noise.TryHear(position, lastHeard, out var noise))
+            {
+                percept.HeardNoise = true;
+                percept.NoisePosition = noise.ToNumerics();
+            }
+            lastHeard = Time.time;
+            return percept;
+        }
+
+        void Act(in GhostIntent intent)
+        {
+            if (!agent.isOnNavMesh)
+            {
+                return;
+            }
+            if (!intent.HasDestination)
+            {
+                agent.isStopped = true;
+                if (intent.HasLookTarget)
+                {
+                    var to = (intent.LookTarget.ToUnity() - transform.position).Flat();
+                    if (to.sqrMagnitude > 0.01f)
+                    {
+                        transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(to), 360f * Time.deltaTime);
+                    }
+                }
+                return;
+            }
+            agent.isStopped = false;
+            agent.speed = intent.Speed;
+            var destination = intent.Destination.ToUnity();
+            if ((destination - lastDestination).sqrMagnitude > RepathDistance * RepathDistance || !agent.hasPath && !agent.pathPending)
+            {
+                if (NavMesh.SamplePosition(destination, out var hit, 2f, NavMesh.AllAreas))
+                {
+                    destination = hit.position;
+                }
+                agent.SetDestination(destination);
+                lastDestination = intent.Destination.ToUnity();
+            }
+        }
+
+        void Animate()
+        {
+            if (body != null)
+            {
+                float bob = Mathf.Sin(Time.time * 2.2f + GetInstanceID()) * 0.08f;
+                body.localPosition = new Vector3(0f, 1.05f + bob, 0f);
+            }
+            if (glow != null)
+            {
+                var target = StateColor(brain.State);
+                glow.color = Color.Lerp(glow.color, target, 6f * Time.deltaTime);
+                glow.intensity = brain.State == GhostState.Chase ? 3.2f + Mathf.Sin(Time.time * 20f) * 0.6f : 2.2f;
+            }
+            if (hum != null)
+            {
+                hum.pitch = brain.State == GhostState.Chase ? 1.35f : (brain.State == GhostState.Patrol ? 0.9f : 1.1f);
+            }
+        }
+
+        static Color StateColor(GhostState state)
+        {
+            switch (state)
+            {
+                case GhostState.Notice: return NoticeColor;
+                case GhostState.Chase: return ChaseColor;
+                case GhostState.Search: return SearchColor;
+                default: return PatrolColor;
+            }
+        }
+
+        void OnStateChanged(GhostState previous, GhostState next)
+        {
+            History.Add(next);
+            if (next == GhostState.Chase)
+            {
+                SoundBank.PlayAt(SoundBank.Scream, transform.position, 1f, Random.Range(0.9f, 1.1f));
+            }
+            session?.OnGhostStateChanged(this, previous, next);
+        }
+
+        /// <summary>Places the ghost; used by spawning and tests.</summary>
+        public void Warp(Vector3 position, float yawDegrees)
+        {
+            agent.Warp(position);
+            transform.rotation = Quaternion.Euler(0f, yawDegrees, 0f);
+        }
+    }
+}

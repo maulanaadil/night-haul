@@ -22,7 +22,7 @@ namespace NightHaul.EditorTools
             ApplyRenderPipeline();
             ApplyPlayerSettings();
             ApplyLayers();
-            ApplyPhysicsMatrix();
+            ApplyNavMeshAgent();
             EditorSettings.serializationMode = SerializationMode.ForceText;
             AssetDatabase.SaveAssets();
             Debug.Log("[NightHaul] Project settings applied.");
@@ -94,14 +94,15 @@ namespace NightHaul.EditorTools
             tagManager.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        static void ApplyPhysicsMatrix()
+        static void ApplyNavMeshAgent()
         {
-            int hitbox = 10;
-            for (int other = 0; other < 32; other++)
-            {
-                // Hitboxes only exist to catch thrown items.
-                Physics.IgnoreLayerCollision(hitbox, other, other != 8);
-            }
+            var navSettings = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/NavMeshAreas.asset")[0]);
+            var humanoid = navSettings.FindProperty("m_Settings").GetArrayElementAtIndex(0);
+            // Narrow enough to pass furniture and 1.6 m doorways comfortably.
+            humanoid.FindPropertyRelative("agentRadius").floatValue = 0.35f;
+            humanoid.FindPropertyRelative("agentHeight").floatValue = 1.8f;
+            humanoid.FindPropertyRelative("agentClimb").floatValue = 0.3f;
+            navSettings.ApplyModifiedPropertiesWithoutUndo();
         }
     }
 }

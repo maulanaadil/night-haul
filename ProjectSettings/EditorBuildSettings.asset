@@ -6,7 +6,7 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/NightHaul/Scenes/Smoke.unity
-    guid: 54e7c6423c46345a7b4f21f025c23014
+    path: Assets/NightHaul/Scenes/Game.unity
+    guid: f82a9fbed8b8949f78f5af86a1eff62f
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0
