@@ -234,6 +234,25 @@ namespace NightHaul.Tests
         }
 
         [UnityTest]
+        public IEnumerator A_teammate_walking_into_you_pushes_you_aside_instead_of_overlapping()
+        {
+            var nav = Bot.Agent.GetComponent<UnityEngine.AI.NavMeshAgent>();
+            Player.Teleport(Bot.Agent.transform.position + new Vector3(0f, 0f, 1.5f), 180f);
+            yield return Frames(2);
+            float closest = float.MaxValue;
+            float end = Time.time + 1.5f;
+            while (Time.time < end)
+            {
+                var toPlayer = Vector3.ProjectOnPlane(PlayerAgent.transform.position - Bot.Agent.transform.position, Vector3.up);
+                closest = Mathf.Min(closest, toPlayer.magnitude);
+                nav.Move(toPlayer.normalized * 2f * Time.deltaTime);
+                yield return null;
+            }
+            Debug.Log($"[NightHaul] Closest teammate distance {closest:F3}");
+            Assert.Greater(closest, 0.5f, "The camera never ends up inside the teammate's body.");
+        }
+
+        [UnityTest]
         public IEnumerator Ghosts_appear_over_time()
         {
             Assert.AreEqual(0, Session.Ghosts.Count);

@@ -104,7 +104,7 @@ namespace NightHaul.Game
             Touch = TouchControls.Build(gameplayRoot);
             Touch.gameObject.SetActive(TouchControls.ShouldShowByDefault);
             BuildTopBar(safeArea);
-            BuildCenter(safeArea);
+            BuildCenter(safeArea, root);
             BuildDeath(safeArea);
             BuildPause(root);
             BuildResults(root);
@@ -135,12 +135,13 @@ namespace NightHaul.Game
             UiFactory.Button(parent, "Pause", "II", 40, Panel, new Vector2(1f, 1f), new Vector2(-75f, -80f), new Vector2(112f, 112f), () => session.SetPaused(true));
         }
 
-        void BuildCenter(RectTransform parent)
+        void BuildCenter(RectTransform parent, RectTransform screen)
         {
+            // The crosshair marks where the camera aims, so it centres on the whole screen, not the safe area.
             var c = new Vector2(0.5f, 0.5f);
-            var cross = UiFactory.Rect(parent, "Crosshair", c, c, c, Vector2.zero, new Vector2(12f, 12f));
+            var cross = UiFactory.Rect(screen, "Crosshair", c, c, c, Vector2.zero, new Vector2(12f, 12f));
             crosshair = UiFactory.Image(cross, new Color(1f, 1f, 1f, 0.7f), UiFactory.Circle);
-            focusText = UiFactory.Label(parent, "Focus", "", 36, TextAnchor.UpperCenter, Color.white, c, c, new Vector2(0.5f, 1f), new Vector2(0f, -40f), new Vector2(1100f, 100f));
+            focusText = UiFactory.Label(screen, "Focus", "", 36, TextAnchor.UpperCenter, Color.white, c, c, new Vector2(0.5f, 1f), new Vector2(0f, -40f), new Vector2(1100f, 100f));
             toastText = UiFactory.Label(parent, "Toasts", "", 34, TextAnchor.UpperCenter, Color.white,
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -160f), new Vector2(1200f, 200f));
 
