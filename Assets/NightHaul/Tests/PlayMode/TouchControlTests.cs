@@ -47,7 +47,7 @@ namespace NightHaul.Tests
             bool pressedLight = false;
             while (Time.time < end)
             {
-                right.delta = new Vector2(4f, 0f);
+                right.delta = new Vector2(150f * Time.deltaTime, 0f);
                 right.position += right.delta;
                 ExecuteEvents.Execute(touch.LookPad.gameObject, right, ExecuteEvents.dragHandler);
                 if (!pressedLight && Time.time > end - 0.4f)

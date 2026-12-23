@@ -21,6 +21,9 @@ namespace NightHaul.Tests
 
         protected override bool ShowTouchControls => true;
 
+        // Real target and timer so the shots show what a player sees; ghosts only appear when a shot spawns one.
+        protected override RoundConfig Config => new RoundConfig { FirstGhostDelaySeconds = 100000f };
+
         static string OutputFolder => Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".context", "screenshots"));
 
         IEnumerator Capture(string name)
@@ -111,13 +114,15 @@ namespace NightHaul.Tests
             yield return StandAndAim(new Vector3(-8.1f, 0.05f, 6.1f), new Vector3(-9.45f, 1.05f, 6.1f));
             Input.PressContext();
             yield return new WaitForSeconds(0.3f);
-            SpawnGhostFacing(new Vector3(-5f, 0f, 4.5f), new Vector3(-9f, 0f, 6.1f));
-            yield return new WaitForSeconds(2.2f);
+            SpawnGhostFacing(new Vector3(-6.2f, 0f, 5.6f), new Vector3(-9f, 0f, 6.1f));
+            yield return new WaitForSeconds(0.6f);
             yield return Capture("07-hiding");
 
             Input.PressContext();
             Session.Deliver(Item("safe"), PlayerAgent);
-            Session.Deliver(Item("vase"), PlayerAgent);
+            Session.Deliver(Item("gramophone"), PlayerAgent);
+            Session.Deliver(Item("painting"), PlayerAgent);
+            Session.Deliver(Item("jewellery-box"), PlayerAgent);
             Player.Teleport(new Vector3(0f, 0.05f, -7f), 0f);
             yield return null;
             Input.PressLeave();

@@ -308,7 +308,7 @@ namespace NightHaul.Game
                 case ContextAction.Deliver: return "DELIVER";
                 case ContextAction.Hide: return "HIDE";
                 case ContextAction.LeaveHiding: return "COME\nOUT";
-                default: return "·";
+                default: return "USE";
             }
         }
 

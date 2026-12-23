@@ -231,13 +231,13 @@ namespace NightHaul.Game
             // Solid lower doors, louvred above so a hidden player can peek out between the slats.
             Box(root, "Door Left", new Vector3(-0.27f, 0.7f, 0.46f), new Vector3(0.5f, 1.2f, 0.03f), p.Wood).GetComponent<Collider>().enabled = false;
             Box(root, "Door Right", new Vector3(0.27f, 0.7f, 0.46f), new Vector3(0.5f, 1.2f, 0.03f), p.Wood).GetComponent<Collider>().enabled = false;
-            for (int i = 0; i < 7; i++)
+            for (int i = 0; i < 6; i++)
             {
-                Box(root, "Slat", new Vector3(0f, 1.34f + i * 0.1f, 0.47f), new Vector3(1.0f, 0.035f, 0.02f), p.Wood).GetComponent<Collider>().enabled = false;
+                Box(root, "Slat", new Vector3(0f, 1.36f + i * 0.12f, 0.47f), new Vector3(1.0f, 0.02f, 0.02f), p.Wood).GetComponent<Collider>().enabled = false;
             }
             var view = new GameObject("View").transform;
             view.SetParent(root, false);
-            view.localPosition = new Vector3(0f, 1.6f, 0.1f);
+            view.localPosition = new Vector3(0f, 1.62f, -0.25f);
             var exit = new GameObject("Exit").transform;
             exit.SetParent(root, false);
             exit.localPosition = new Vector3(0f, 0.05f, 1.1f);

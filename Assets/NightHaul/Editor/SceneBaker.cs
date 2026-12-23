@@ -85,12 +85,13 @@ namespace NightHaul.EditorTools
             {
                 material.EnableKeyword("_EMISSION");
                 material.SetColor(EmissionColor, emission.Value);
-                material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+                material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
             }
             else
             {
                 material.DisableKeyword("_EMISSION");
                 material.SetColor(EmissionColor, Color.black);
+                material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.EmissiveIsBlack;
             }
             if (transparent)
             {
