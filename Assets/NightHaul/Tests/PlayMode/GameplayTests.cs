@@ -234,22 +234,47 @@ namespace NightHaul.Tests
         }
 
         [UnityTest]
-        public IEnumerator A_teammate_walking_into_you_pushes_you_aside_instead_of_overlapping()
+        public IEnumerator Walking_into_a_teammate_never_puts_the_camera_inside_them()
         {
+            // Slow phones take big steps per frame, which is when a kinematic teammate can end up overlapping us.
             var nav = Bot.Agent.GetComponent<UnityEngine.AI.NavMeshAgent>();
             Player.Teleport(Bot.Agent.transform.position + new Vector3(0f, 0f, 1.5f), 180f);
             yield return Frames(2);
-            float closest = float.MaxValue;
-            float end = Time.time + 1.5f;
-            while (Time.time < end)
+            var recorder = new GameObject("Distance recorder").AddComponent<RenderTimeDistance>();
+            recorder.A = PlayerAgent.transform;
+            recorder.B = Bot.Agent.transform;
+            Time.captureDeltaTime = 0.1f;
+            try
             {
-                var toPlayer = Vector3.ProjectOnPlane(PlayerAgent.transform.position - Bot.Agent.transform.position, Vector3.up);
-                closest = Mathf.Min(closest, toPlayer.magnitude);
-                nav.Move(toPlayer.normalized * 2f * Time.deltaTime);
-                yield return null;
+                Input.HeldMove = Vector2.up;
+                for (int frame = 0; frame < 8; frame++)
+                {
+                    var toPlayer = Vector3.ProjectOnPlane(PlayerAgent.transform.position - Bot.Agent.transform.position, Vector3.up);
+                    nav.Move(toPlayer.normalized * 2f * Time.deltaTime);
+                    yield return null;
+                }
             }
-            Debug.Log($"[NightHaul] Closest teammate distance {closest:F3}");
-            Assert.Greater(closest, 0.5f, "The camera never ends up inside the teammate's body.");
+            finally
+            {
+                Input.HeldMove = Vector2.zero;
+                Time.captureDeltaTime = 0f;
+            }
+            Debug.Log($"[NightHaul] Closest teammate distance at render time {recorder.Closest:F3}");
+            Assert.Greater(recorder.Closest, 0.55f, "The camera stays outside the teammate's body.");
+        }
+
+        /// <summary>Measures the gap between two bodies after every other script has run, i.e. what the camera renders.</summary>
+        [DefaultExecutionOrder(10000)]
+        sealed class RenderTimeDistance : MonoBehaviour
+        {
+            public Transform A;
+            public Transform B;
+            public float Closest = float.MaxValue;
+
+            void LateUpdate()
+            {
+                Closest = Mathf.Min(Closest, Vector3.ProjectOnPlane(A.position - B.position, Vector3.up).magnitude);
+            }
         }
 
         [UnityTest]

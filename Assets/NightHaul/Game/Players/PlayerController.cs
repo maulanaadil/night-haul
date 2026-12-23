@@ -16,6 +16,7 @@ namespace NightHaul.Game
         const float CrouchEye = 0.95f;
         const float Gravity = -18f;
         const float RunNoiseInterval = 0.45f;
+        const float OtherBodyRadius = 0.3f;
 
         [SerializeField] Transform head;
         [SerializeField] Camera view;
@@ -108,6 +109,42 @@ namespace NightHaul.Game
                 session.RequestExtract(agent);
             }
             Move(intent, session);
+        }
+
+        // Teammates move kinematically and on a slow frame can step into us; push out after they move, before the camera renders.
+        void LateUpdate()
+        {
+            if (agent.IsDead || hidingIn != null || !controller.enabled)
+            {
+                return;
+            }
+            var push = PushOutOfOthers();
+            if (push != Vector3.zero)
+            {
+                controller.Move(push);
+            }
+        }
+
+        Vector3 PushOutOfOthers()
+        {
+            float minDistance = controller.radius + OtherBodyRadius;
+            var push = Vector3.zero;
+            foreach (var other in PlayerAgent.All)
+            {
+                if (other == agent || other.IsDead || other.IsHidden)
+                {
+                    continue;
+                }
+                var offset = (transform.position - other.transform.position).Flat();
+                float distance = offset.magnitude;
+                if (distance >= minDistance)
+                {
+                    continue;
+                }
+                var away = distance > 0.001f ? offset / distance : -transform.forward;
+                push += away * (minDistance - distance);
+            }
+            return push;
         }
 
         void Look(Vector2 degrees)
