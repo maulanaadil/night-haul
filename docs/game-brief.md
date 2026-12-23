@@ -1,6 +1,6 @@
 # Game brief: "Night Haul" (working title)
 
-Draft v0.1, 23 Dec 2026, for you to correct and approve. Nothing has been built.
+v1.0, approved 23 Dec 2026. The five open questions in section 9 are now decided.
 ✅ **Decided**: you chose it · 💡 **Proposed**: I filled it in and it needs your OK
 
 ## 1. The game
@@ -8,13 +8,13 @@ Draft v0.1, 23 Dec 2026, for you to correct and approve. Nothing has been built.
 This is a first-person co-op horror game for iPhone and Android. Up to 4 friends sneak into a dark house, grab valuable items and carry them out to the van for one team score. Ghosts keep appearing. If a ghost touches you, you die and watch the rest of the round. You can hurt your friends, but the team gains nothing from it.
 
 **One round:**
-1. Someone makes a room and shares a code, and up to 3 friends join. 💡
+1. Someone makes a room and shares a code, and up to 3 friends join. Room codes only; no strangers in version 1. ✅
 2. Everyone starts at the van with a points target and a timer. 💡
 3. Players carry items to the van while more and more ghosts hunt them, and they hide to survive. ✅
 4. Anyone a ghost touches dies and spectates ✅. Whatever they carried drops. 💡
 5. The round ends when the living players leave in the van, when time runs out, or when everyone is dead. Then a result screen shows the score and who died to what. 💡
 
-**If everyone dies:** the round ends at once. Items already delivered still count, but the round is marked **Failed** 💡 (see question 2).
+**If everyone dies:** the round ends at once. Items already delivered still count, but the round is marked **Failed** ✅.
 
 ## 2. Core rules
 
@@ -30,6 +30,8 @@ A **ghost** is a monster. A **spectator** is a dead player.
 | Hiding (closets, under beds) avoids ghosts | ✅ |
 | Ghosts notice sight and noise: running, a lit flashlight, dropped items | 💡 |
 | Players can hurt and kill teammates and gain nothing from it | ✅ |
+| Players hurt each other only by shoving and throwing items. No guns. | ✅ |
+| Players can't fight ghosts: they can only hide, run or distract them (for example by throwing an item to make noise) | ✅ |
 | 100 health, which only matters for friendly fire | 💡 |
 | Dead players spectate ✅ and can't touch anything 💡 | ✅ / 💡 |
 
@@ -42,7 +44,7 @@ A **ghost** is a monster. A **spectator** is a dead player.
   - **Crouch** and **Flashlight**.
   - **Shove**, which becomes **Throw** while you carry something.
 - **Carrying while moving and looking:** Grab is a toggle, and the item hangs in front of you, so both thumbs stay free. Aiming is forgiving: whatever is near the screen centre lights up.
-- **Voice:** the mic is open by default, with a push-to-talk option and mute.
+- **Voice:** the mic is open by default, with a push-to-talk option and mute. Dead players hear each other; living players can't hear them. ✅
 
 ## 4. Technical approach
 
@@ -56,7 +58,7 @@ A **ghost** is a monster. A **spectator** is a dead player.
   - The phone carrying an item controls that item.
   - The master client controls the ghosts, the timer, the score and the end of the round. Ghosts are set as "master client objects", so they move to the new master. Items are set to survive their carrier leaving.
 - **Synced:** players, items, ghosts and the round state. Sounds, effects and lighting run on each phone.
-- **Voice:** Vivox ✅ runs on its own connection, next to Photon. Each room gets one positional channel, so voices fade with distance (proximity voice 💡).
+- **Voice:** Vivox ✅ runs on its own connection, next to Photon. Each room gets one positional channel, so voices fade with distance (proximity voice 💡). Spectators get a separate channel: they hear each other, and the living can't hear them ✅.
 - **Cheap Android 💡:** 30 fps on one named budget test phone, using small dark rooms, baked lighting, at most 6 ghosts and quality settings.
 
 ## 5. Prototype scope (💡)
@@ -107,13 +109,17 @@ A **ghost** is a monster. A **spectator** is a dead player.
 
 "At once" means people online at the same moment, not downloads. **The starting cost is about $99 a year plus $25 once, if Unity Personal applies to you.** Phones, art and sound are not priced.
 
-## 9. Open questions for you
+## 9. Decisions (approved 23 Dec 2026)
 
-1. **Friends only, or strangers too?** *I recommend room codes only for version 1. It's safer for voice and simpler.*
-2. **If everyone dies, is the score kept?** *I recommend that delivered items count and the round is marked Failed.*
-3. **How do players hurt each other?** *I recommend shoving and throwing items, with no guns. It's funny and keeps the rating lower.*
-4. **Can players fight ghosts?** *I recommend no: only hide, run and distract (throw an item to make noise).*
-5. **Can the living hear dead players?** *I recommend no, with a separate spectator voice channel. It's scarier, and the dead can't give away where ghosts are.*
+These were open questions in v0.1. All five were approved as recommended.
+
+1. **Friends only.** Friends join with a room code only; no strangers in version 1. ✅
+2. **If everyone dies,** delivered items still count, but the round is marked **Failed**. ✅
+3. **Players hurt each other** by shoving and throwing items. No guns. ✅
+4. **Players can't fight ghosts,** only hide, run or distract them. ✅
+5. **Dead players hear each other;** living players can't hear them. ✅
+
+Also decided: Unity, first person, co-op with a shared team score, at most 4 players, Photon multiplayer and Vivox voice (both added after the offline prototype). "Night Haul" is only a working title.
 
 **Not yet confirmed:**
 - Ghost hand-over and items surviving their carrier leaving come from summarised Photon docs and need testing.
