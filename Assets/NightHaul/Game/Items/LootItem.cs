@@ -13,6 +13,8 @@ namespace NightHaul.Game
 
         const float ThrowDangerSeconds = 2f;
         const float MinImpactNoiseSpeed = 2f;
+        static readonly Color HighlightGlow = new Color(0.1f, 0.085f, 0.04f);
+        const float HighlightGain = 1.6f;
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
         [SerializeField] string definitionId;
@@ -22,7 +24,6 @@ namespace NightHaul.Game
         Rigidbody body;
         Renderer[] renderers;
         MaterialPropertyBlock block;
-        Color baseColor;
         bool highlighted;
         float dangerousUntil;
         int throwerId = -1;
@@ -49,10 +50,6 @@ namespace NightHaul.Game
             body = GetComponent<Rigidbody>();
             renderers = GetComponentsInChildren<Renderer>();
             block = new MaterialPropertyBlock();
-            if (renderers.Length > 0 && renderers[0].sharedMaterial != null && renderers[0].sharedMaterial.HasProperty(BaseColorId))
-            {
-                baseColor = renderers[0].sharedMaterial.GetColor(BaseColorId);
-            }
             body.mass = Mathf.Max(0.5f, Definition.WeightKg);
             body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             body.interpolation = RigidbodyInterpolation.Interpolate;
@@ -73,7 +70,7 @@ namespace NightHaul.Game
             {
                 if (on)
                 {
-                    block.SetColor(BaseColorId, Color.Lerp(baseColor, new Color(1f, 0.95f, 0.7f), 0.55f));
+                    block.SetColor(BaseColorId, r.sharedMaterial.GetColor(BaseColorId) * HighlightGain + HighlightGlow);
                     r.SetPropertyBlock(block);
                 }
                 else

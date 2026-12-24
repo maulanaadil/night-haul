@@ -1,0 +1,231 @@
+using System.Collections.Generic;
+using NightHaul.Game;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace NightHaul.EditorTools
+{
+    /// <summary>Night sky, camera look, light probes and baked light. Baking needs a GPU, so don't pass -nographics.</summary>
+    static class LightingBaker
+    {
+        public const float TexelsPerMetre = 20f;
+        const string Generated = "Assets/NightHaul/Art/Generated/";
+        const string SkyTexture = ArtImporter.ThirdParty + "PolyHaven/Sky/qwantani_moon_noon_puresky.hdr";
+
+        static readonly (string Name, Rect Floor)[] Rooms =
+        {
+            ("Living Room", new Rect(-10f, 0f, 8f, 7f)), ("Kitchen", new Rect(-10f, 7f, 8f, 7f)), ("Hallway", new Rect(-2f, 0f, 4f, 14f)),
+            ("Study", new Rect(2f, 0f, 8f, 7f)), ("Bedroom", new Rect(2f, 7f, 8f, 7f)),
+        };
+
+        public static void Prepare(GameObject level)
+        {
+            SetSky();
+            AddVolume(level.transform);
+            MarkStatic(level.transform);
+            AddLightProbes(level.transform);
+            AddReflectionProbes(level.transform);
+            Lightmapping.lightingSettings = Settings();
+        }
+
+        public static void Bake()
+        {
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
+            {
+                throw new System.InvalidOperationException("Baking light needs graphics. Run without -nographics.");
+            }
+            if (!Lightmapping.Bake())
+            {
+                throw new System.InvalidOperationException("The light bake failed.");
+            }
+            foreach (var map in LightmapSettings.lightmaps)
+            {
+                Debug.Log($"[NightHaul] Lightmap {map.lightmapColor.name} {map.lightmapColor.width}x{map.lightmapColor.height}");
+            }
+        }
+
+        static void SetSky()
+        {
+            string path = Generated + "NightSky.mat";
+            var sky = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (sky == null)
+            {
+                sky = new Material(Shader.Find("Skybox/Panoramic"));
+                AssetDatabase.CreateAsset(sky, path);
+            }
+            sky.SetTexture("_MainTex", AssetDatabase.LoadAssetAtPath<Texture2D>(SkyTexture));
+            sky.SetFloat("_Exposure", 0.32f);
+            sky.SetColor("_Tint", new Color(0.42f, 0.48f, 0.6f));
+            sky.SetFloat("_Rotation", 200f);
+            EditorUtility.SetDirty(sky);
+            RenderSettings.skybox = sky;
+            RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
+            RenderSettings.reflectionIntensity = 0.8f;
+        }
+
+        static void AddVolume(Transform level)
+        {
+            string path = Generated + "NightLook.asset";
+            AssetDatabase.DeleteAsset(path);
+            var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            AssetDatabase.CreateAsset(profile, path);
+            Add<Tonemapping>(profile).mode.Override(TonemappingMode.Neutral);
+            var bloom = Add<Bloom>(profile);
+            bloom.threshold.Override(1.05f);
+            bloom.intensity.Override(0.45f);
+            bloom.scatter.Override(0.6f);
+            bloom.maxIterations.Override(4);
+            var grade = Add<ColorAdjustments>(profile);
+            grade.postExposure.Override(0.55f);
+            grade.contrast.Override(6f);
+            grade.saturation.Override(-12f);
+            Add<Vignette>(profile).intensity.Override(0.27f);
+            var volume = new GameObject("Night Look").AddComponent<Volume>();
+            volume.transform.SetParent(level, false);
+            volume.sharedProfile = profile;
+        }
+
+        static T Add<T>(VolumeProfile profile) where T : VolumeComponent
+        {
+            var component = profile.Add<T>();
+            AssetDatabase.AddObjectToAsset(component, profile);
+            return component;
+        }
+
+        static void MarkStatic(Transform level)
+        {
+            foreach (var root in new[] { level.Find("World"), level.Find("Light Fittings") })
+            {
+                foreach (var renderer in root.GetComponentsInChildren<MeshRenderer>())
+                {
+                    if (IsLampPart(renderer))
+                    {
+                        continue;
+                    }
+                    GameObjectUtility.SetStaticEditorFlags(renderer.gameObject, StaticEditorFlags.ContributeGI | StaticEditorFlags.ReflectionProbeStatic);
+                    bool cutout = renderer.sharedMaterial != null && renderer.sharedMaterial.IsKeywordEnabled("_ALPHATEST_ON");
+                    float size = renderer.bounds.size.magnitude;
+                    bool imported = !IsGenerated(renderer);
+                    renderer.receiveGI = cutout || (imported && size < 0.6f) ? ReceiveGI.LightProbes : ReceiveGI.Lightmaps;
+                    renderer.scaleInLightmap = LightmapScale(renderer);
+                }
+            }
+        }
+
+        /// <summary>Surfaces right beside a lamp bake so bright that they speckle the whole room, so they stay out of the bake.</summary>
+        static bool IsLampPart(Renderer renderer) =>
+            renderer.sharedMaterial.name is "Brass" or "Shade" or "Bulb"
+            || renderer.transform.IsChildOf(renderer.transform.root.Find("Light Fittings"));
+
+        static bool IsGenerated(Renderer renderer) =>
+            AssetDatabase.GetAssetPath(renderer.GetComponent<MeshFilter>().sharedMesh).StartsWith(Generated);
+
+        static float LightmapScale(Renderer renderer)
+        {
+            switch (renderer.sharedMaterial.name)
+            {
+                case "Grass":
+                case "Asphalt":
+                case "Fence":
+                case "Roof":
+                    return 0.3f;
+                case "Siding":
+                    return 0.5f;
+                case "Ceiling" when renderer.transform.parent.name == "Walls":
+                    // Cornices are a texel or two wide at normal scale, which shows as bright beads.
+                    return 3f;
+                case "DarkWood":
+                    return 1.6f;
+                default:
+                    return 1f;
+            }
+        }
+
+        static void AddLightProbes(Transform level)
+        {
+            Physics.SyncTransforms();
+            var points = new List<Vector3>();
+            foreach (var (_, floor) in Rooms)
+            {
+                Fill(points, floor, 1.15f, new[] { 0.35f, 1.25f, 2.3f });
+            }
+            Fill(points, new Rect(-15f, -14f, 30f, 13.5f), 3f, new[] { 0.4f, 2f, 4.5f });
+            var group = new GameObject("Light Probes").AddComponent<LightProbeGroup>();
+            group.transform.SetParent(level, false);
+            group.probePositions = points.ToArray();
+        }
+
+        static void Fill(List<Vector3> points, Rect area, float spacing, float[] heights)
+        {
+            const float Margin = 0.45f;
+            int columns = Mathf.CeilToInt((area.width - Margin * 2f) / spacing);
+            int rows = Mathf.CeilToInt((area.height - Margin * 2f) / spacing);
+            for (int c = 0; c <= columns; c++)
+            {
+                for (int r = 0; r <= rows; r++)
+                {
+                    foreach (var y in heights)
+                    {
+                        var point = new Vector3(Mathf.Lerp(area.xMin + Margin, area.xMax - Margin, (float)c / columns), y,
+                            Mathf.Lerp(area.yMin + Margin, area.yMax - Margin, (float)r / rows));
+                        if (!Physics.CheckSphere(point, 0.12f))
+                        {
+                            points.Add(point);
+                        }
+                    }
+                }
+            }
+        }
+
+        static void AddReflectionProbes(Transform level)
+        {
+            var parent = new GameObject("Reflection Probes").transform;
+            parent.SetParent(level, false);
+            foreach (var (name, floor) in Rooms)
+            {
+                var probe = new GameObject(name).AddComponent<ReflectionProbe>();
+                probe.transform.SetParent(parent, false);
+                probe.transform.localPosition = new Vector3(floor.center.x, 1.5f, floor.center.y);
+                probe.mode = ReflectionProbeMode.Baked;
+                probe.size = new Vector3(floor.width, HouseShell.WallHeight + 0.4f, floor.height);
+                probe.center = new Vector3(0f, HouseShell.WallHeight * 0.5f - 1.5f, 0f);
+                probe.boxProjection = true;
+                probe.resolution = 128;
+                probe.hdr = true;
+                probe.nearClipPlane = 0.1f;
+                probe.farClipPlane = 30f;
+            }
+        }
+
+        static LightingSettings Settings()
+        {
+            string path = Generated + "NightHaul.lighting";
+            var settings = AssetDatabase.LoadAssetAtPath<LightingSettings>(path);
+            if (settings == null)
+            {
+                settings = new LightingSettings();
+                AssetDatabase.CreateAsset(settings, path);
+            }
+            settings.bakedGI = true;
+            settings.realtimeGI = false;
+            settings.lightmapper = LightingSettings.Lightmapper.ProgressiveGPU;
+            settings.mixedBakeMode = MixedLightingMode.IndirectOnly;
+            settings.directionalityMode = LightmapsMode.CombinedDirectional;
+            settings.lightmapResolution = TexelsPerMetre;
+            settings.lightmapPadding = 4;
+            settings.lightmapMaxSize = 1024;
+            settings.lightmapCompression = LightmapCompression.NormalQuality;
+            settings.ao = true;
+            settings.aoMaxDistance = 0.5f;
+            settings.directSampleCount = 32;
+            settings.indirectSampleCount = 512;
+            settings.environmentSampleCount = 128;
+            settings.maxBounces = 3;
+            settings.filteringMode = LightingSettings.FilterMode.Auto;
+            EditorUtility.SetDirty(settings);
+            return settings;
+        }
+    }
+}

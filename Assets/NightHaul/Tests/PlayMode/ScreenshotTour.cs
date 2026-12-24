@@ -4,7 +4,9 @@ using NightHaul.Core;
 using NightHaul.Game;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.TestTools;
+using UnityEngine.UI;
 
 namespace NightHaul.Tests
 {
@@ -28,32 +30,107 @@ namespace NightHaul.Tests
 
         IEnumerator Capture(string name)
         {
-            var camera = Player.View;
+            yield return null;
+            var view = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32);
+            Player.View.targetTexture = view;
+            Render(Player.View, view);
+
+            // The HUD is drawn over the finished picture, so bloom and colour grading leave it alone, as on a phone.
             var canvas = Session.Hud.Canvas;
-            var rt = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32);
+            var picture = new GameObject("Picture", typeof(RectTransform)).AddComponent<RawImage>();
+            picture.texture = view;
+            picture.raycastTarget = false;
+            picture.transform.SetParent(canvas.transform, false);
+            picture.transform.SetAsFirstSibling();
+            picture.rectTransform.anchorMin = Vector2.zero;
+            picture.rectTransform.anchorMax = Vector2.one;
+            picture.rectTransform.sizeDelta = Vector2.zero;
+
+            var output = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32);
+            var hudCamera = new GameObject("HUD Camera").AddComponent<Camera>();
+            hudCamera.transform.position = Vector3.down * 100f;
+            hudCamera.nearClipPlane = 0.05f;
+            hudCamera.farClipPlane = 1f;
+            hudCamera.targetTexture = output;
             canvas.renderMode = RenderMode.ScreenSpaceCamera;
-            canvas.worldCamera = camera;
+            canvas.worldCamera = hudCamera;
             canvas.planeDistance = 0.2f;
-            camera.targetTexture = rt;
             yield return null;
             yield return null;
             Canvas.ForceUpdateCanvases();
-            camera.Render();
+            bool hudVisible = canvas.gameObject.activeSelf;
+            if (hudVisible)
+            {
+                Render(hudCamera, output);
+            }
 
-            var previous = RenderTexture.active;
-            RenderTexture.active = rt;
+            RenderTexture.active = hudVisible ? output : view;
             var tex = new Texture2D(Width, Height, TextureFormat.RGB24, false);
             tex.ReadPixels(new Rect(0, 0, Width, Height), 0, 0);
             tex.Apply();
-            RenderTexture.active = previous;
+            RenderTexture.active = null;
             Directory.CreateDirectory(OutputFolder);
             File.WriteAllBytes(Path.Combine(OutputFolder, name + ".png"), tex.EncodeToPNG());
 
-            camera.targetTexture = null;
+            Player.View.targetTexture = null;
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            Object.Destroy(picture.gameObject);
+            Object.Destroy(hudCamera.gameObject);
             Object.Destroy(tex);
-            rt.Release();
+            view.Release();
+            output.Release();
             Debug.Log($"[NightHaul] Saved screenshot {name}");
+        }
+
+        static void Render(Camera camera, RenderTexture target) =>
+            RenderPipeline.SubmitRenderRequest(camera, new RenderPipeline.StandardRequest { destination = target });
+
+        [UnityTest]
+        public IEnumerator Rooms()
+        {
+            Session.Hud.Canvas.gameObject.SetActive(false);
+            var views = new[]
+            {
+                ("room-living", new Vector3(-2.7f, 0.05f, 6.3f), new Vector3(-7.5f, 0.9f, 2f)),
+                ("room-living-fire", new Vector3(-4.6f, 0.05f, 3.6f), new Vector3(-9.6f, 1.1f, 4.5f)),
+                ("room-kitchen", new Vector3(-9f, 0.05f, 9.2f), new Vector3(-4.5f, 0.9f, 13f)),
+                ("room-kitchen-back", new Vector3(-3f, 0.05f, 11.6f), new Vector3(-8f, 0.9f, 8f)),
+                ("room-hall", new Vector3(0.4f, 0.05f, 0.7f), new Vector3(-0.2f, 1.3f, 9f)),
+                ("room-study", new Vector3(2.8f, 0.05f, 1.6f), new Vector3(7.5f, 0.8f, 5.8f)),
+                ("room-bedroom", new Vector3(3f, 0.05f, 9.2f), new Vector3(7.5f, 0.8f, 12.6f)),
+                ("room-bedroom-back", new Vector3(8.6f, 0.05f, 9.7f), new Vector3(2.2f, 1f, 8.7f)),
+                ("yard-van", new Vector3(-3.6f, 0.05f, -4.6f), new Vector3(0.4f, 1f, -10f)),
+                ("yard-tyre", new Vector3(-1.4f, 0.05f, -7.6f), new Vector3(-1.6f, 0.4f, -9f)),
+                ("yard-house", new Vector3(4.6f, 0.05f, -6.8f), new Vector3(-1f, 1.8f, 0f)),
+            };
+            foreach (var (name, from, to) in views)
+            {
+                Player.Teleport(from, 0f, 0f);
+                Player.LookAt(to);
+                yield return null;
+                yield return Capture(name);
+            }
+
+            yield return StandAndAim(new Vector3(6.5f, 0.05f, 9.9f), new Vector3(6.5f, 0.6f, 11.4f));
+            Input.PressContext();
+            yield return new WaitForSeconds(0.3f);
+            yield return Capture("hiding-under-bed");
+        }
+
+        [UnityTest]
+        public IEnumerator Loot()
+        {
+            Session.Hud.Canvas.gameObject.SetActive(false);
+            foreach (var item in new System.Collections.Generic.List<LootItem>(LootItem.All))
+            {
+                var target = item.transform.position;
+                var side = new Vector3(target.x < 0f ? -6f : 6f, 0f, target.z < 7f ? 3.5f : 10f) - target;
+                side.y = 0f;
+                Player.enabled = false;
+                Player.View.transform.position = target + side.normalized * 0.95f + Vector3.up * 0.35f;
+                Player.View.transform.LookAt(target);
+                yield return Capture("loot-" + item.Definition.Id);
+            }
         }
 
         [UnityTest]

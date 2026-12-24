@@ -7,10 +7,19 @@ Design brief: `docs/game-brief.md`.
 
 - `Assets/NightHaul/Core` — plain C# rules (round, scoring, damage, ghost brain). No `UnityEngine` references; keep it that way so Fusion can drive it later.
 - `Assets/NightHaul/Game` — MonoBehaviours: input, player, items, ghosts, world, UI.
-- `Assets/NightHaul/Editor` — project setup, scene baker, build scripts.
+- `Assets/NightHaul/Editor` — project setup, scene baker (materials, mesh merging, light bake), art import, build scripts.
+- `Assets/NightHaul/Art/ThirdParty` — downloaded CC0/MIT art. `Art/Generated` and `Scenes/Game/` — bake output. Don't hand-edit any of them.
+- `Assets/StreamingAssets/ThirdPartyNotices.txt` — sources and licences of all third-party art; ships in the build.
 - `Assets/NightHaul/Tests/EditMode` / `PlayMode` — tests.
 
-The scene is generated. Change `Game/World/HouseBuilder.cs` (or `Editor/SceneBaker.cs` for materials), then re-bake. Don't hand-edit `Game.unity`.
+The scene is generated. Change it in code, then re-bake. Don't hand-edit `Game.unity`.
+
+- `Game/World/HouseShell.cs` walls, windows, roof · `HouseFurniture.cs` rooms and hiding spots · `HouseYard.cs` garden and van
+- `HouseLighting.cs` lamps · `LootVisuals.cs` item models · `HouseBuilder.cs` item places, player, teammate
+- `Editor/PaletteBuilder.cs` materials and tints · `Editor/LightingBaker.cs` sky, post-processing, probes, bake quality
+
+Furniture models have no colliders. Each is paired with an invisible `Solid` box, which is what the nav mesh, sight checks and physics use.
+Lamps are baked. Only the hall and kitchen ceiling lights, flashlights and ghost glows are real-time.
 
 ## Commands
 
@@ -19,8 +28,8 @@ Close the Editor first; batch mode can't open a project that is already open.
 ```sh
 U=/Applications/Unity/Hub/Editor/6000.3.31f1/Unity.app/Contents/MacOS/Unity
 
-# Re-bake the scene, materials and project settings
-$U -batchmode -nographics -quit -projectPath . -executeMethod NightHaul.EditorTools.SceneBaker.Rebuild -logFile -
+# Re-bake the scene, materials, project settings and light (about 30 s). Needs graphics: no -nographics.
+$U -batchmode -quit -projectPath . -executeMethod NightHaul.EditorTools.SceneBaker.Rebuild -logFile -
 
 # Tests (no -quit with -runTests). Exit code 0 = all passed.
 $U -batchmode -nographics -projectPath . -runTests -testPlatform EditMode -testResults Logs/editmode.xml -logFile Logs/editmode.log
@@ -28,6 +37,9 @@ $U -batchmode -nographics -projectPath . -runTests -testPlatform PlayMode -testR
 
 # Screenshots (2400x1080) to .context/screenshots. Needs graphics: no -nographics.
 $U -batchmode -projectPath . -runTests -testPlatform PlayMode -testFilter NightHaul.Tests.ScreenshotTour -testResults Logs/shots.xml -logFile Logs/shots.log
+
+# Download the Poly Haven models and textures again (needs ffmpeg; skips files that exist)
+python3 Tools/fetch_assets.py
 
 # Android APK -> Builds/Android/NightHaul.apk
 $U -batchmode -nographics -quit -projectPath . -buildTarget Android -executeMethod NightHaul.EditorTools.BuildScripts.BuildAndroid -logFile Logs/android.log
@@ -64,7 +76,7 @@ To use the touch controls, switch them on in the pause menu, or use the Device S
 
 ## Rules
 
-- No Asset Store or downloaded assets. Placeholder shapes and synthesised sounds only.
+- Downloaded art must be free for commercial use without sign-in (CC0 or public domain first, MIT if needed). Add it to `Tools/fetch_assets.py` and `ThirdPartyNotices.txt`. No Asset Store. Sounds stay synthesised.
 - No Fusion, Vivox or accounts yet. Don't add a networking abstraction in advance.
 - Bundle ID stays `com.example.nighthaul`. Never commit `Library/`, `Temp/`, `Builds/`, licences or signing details.
 - Don't write `.cs` files into `Assets/` while a batch Unity process is running; it compiles half-written files.

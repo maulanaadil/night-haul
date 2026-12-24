@@ -13,8 +13,9 @@ namespace NightHaul.Game
         const float WalkSpeed = 1.8f;
         const float HurrySpeed = 3.2f;
 
-        [SerializeField] Renderer bodyRenderer;
-        [SerializeField] Material deadMaterial;
+        static readonly int SpeedId = Animator.StringToHash("Speed");
+
+        [SerializeField] Animator animator;
 
         NavMeshAgent nav;
         PlayerAgent agent;
@@ -28,10 +29,9 @@ namespace NightHaul.Game
 
         public PlayerAgent Agent => agent;
 
-        public void Configure(Renderer body, Material dead)
+        public void Configure(Animator figure)
         {
-            bodyRenderer = body;
-            deadMaterial = dead;
+            animator = figure;
         }
 
         void Awake()
@@ -66,6 +66,7 @@ namespace NightHaul.Game
         void Update()
         {
             var session = GameSession.Current;
+            animator.SetFloat(SpeedId, nav.enabled ? nav.velocity.magnitude : 0f, 0.15f, Time.deltaTime);
             if (agent.IsDead || session == null || !nav.isOnNavMesh)
             {
                 return;
@@ -122,12 +123,10 @@ namespace NightHaul.Game
                 nav.isStopped = true;
             }
             nav.enabled = false;
-            transform.rotation = Quaternion.Euler(0f, transform.eulerAngles.y, 90f);
-            transform.position += Vector3.up * 0.3f;
-            if (bodyRenderer != null && deadMaterial != null)
-            {
-                bodyRenderer.sharedMaterial = deadMaterial;
-            }
+            animator.speed = 0f;
+            // Lie flat on the back where they fell.
+            transform.rotation = Quaternion.Euler(-90f, transform.eulerAngles.y, 0f);
+            transform.position += Vector3.up * 0.14f;
         }
     }
 }

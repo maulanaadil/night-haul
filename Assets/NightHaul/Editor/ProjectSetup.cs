@@ -46,11 +46,11 @@ namespace NightHaul.EditorTools
             QualitySettings.SetQualityLevel(current, false);
 
             var so = new SerializedObject(pipeline);
-            so.FindProperty("m_SupportsHDR").boolValue = false;
+            so.FindProperty("m_SupportsHDR").boolValue = true;
             so.FindProperty("m_RenderScale").floatValue = 0.85f;
             so.FindProperty("m_MainLightShadowsSupported").boolValue = false;
             so.FindProperty("m_AdditionalLightsRenderingMode").intValue = 1;
-            so.FindProperty("m_AdditionalLightsPerObjectLimit").intValue = 4;
+            so.FindProperty("m_AdditionalLightsPerObjectLimit").intValue = 8;
             so.FindProperty("m_AdditionalLightShadowsSupported").boolValue = true;
             so.FindProperty("m_AdditionalLightsShadowmapResolution").intValue = 1024;
             so.FindProperty("m_ShadowDistance").floatValue = 20f;
