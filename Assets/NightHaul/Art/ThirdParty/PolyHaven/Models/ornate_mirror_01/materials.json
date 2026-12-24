@@ -1,0 +1,11 @@
+{
+ "materials": [
+  {
+   "name": "ornate_mirror_01",
+   "diffuse": "ornate_mirror_01_diff_diff.jpg",
+   "mask": "ornate_mirror_01_arm_mask.png",
+   "normal": "ornate_mirror_01_nor_gl_nor.jpg",
+   "alpha": "OPAQUE"
+  }
+ ]
+}

@@ -1,0 +1,11 @@
+{
+ "materials": [
+  {
+   "name": "sofa_02",
+   "diffuse": "sofa_02_diff_diff.jpg",
+   "mask": "sofa_02_arm_mask.png",
+   "normal": "sofa_02_nor_gl_nor.jpg",
+   "alpha": "OPAQUE"
+  }
+ ]
+}

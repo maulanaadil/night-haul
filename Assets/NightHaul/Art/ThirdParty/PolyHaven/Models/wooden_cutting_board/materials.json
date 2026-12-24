@@ -1,0 +1,11 @@
+{
+ "materials": [
+  {
+   "name": "wooden_cutting_board",
+   "diffuse": "wooden_cutting_board_diff_diff.jpg",
+   "mask": "wooden_cutting_board_arm_mask.png",
+   "normal": "wooden_cutting_board_nor_gl_nor.jpg",
+   "alpha": "OPAQUE"
+  }
+ ]
+}

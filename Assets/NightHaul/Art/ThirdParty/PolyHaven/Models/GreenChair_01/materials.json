@@ -1,0 +1,11 @@
+{
+ "materials": [
+  {
+   "name": "GreenChair_01",
+   "diffuse": "GreenChair_01_diff_diff.jpg",
+   "mask": "GreenChair_01_arm_mask.png",
+   "normal": "GreenChair_01_nor_gl_nor.jpg",
+   "alpha": "OPAQUE"
+  }
+ ]
+}

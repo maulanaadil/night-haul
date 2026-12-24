@@ -1,0 +1,11 @@
+{
+ "materials": [
+  {
+   "name": "tea_set_01",
+   "diffuse": "tea_set_01_diff_diff.jpg",
+   "mask": "tea_set_01_arm_mask.png",
+   "normal": "tea_set_01_nor_gl_nor.jpg",
+   "alpha": "OPAQUE"
+  }
+ ]
+}

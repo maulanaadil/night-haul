@@ -1,0 +1,149 @@
+#!/usr/bin/env python3
+"""Downloads the free art listed below and converts it for URP. Needs ffmpeg. Close Unity first.
+
+Poly Haven files are CC0. URP Lit wants metallic in RGB and smoothness in alpha, so each
+Poly Haven "arm" map (occlusion, roughness, metallic) is repacked into a *_mask.png.
+"""
+import concurrent.futures as cf
+import json
+import pathlib
+import subprocess
+import sys
+import urllib.request
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+OUT = ROOT / "Assets/NightHaul/Art/ThirdParty/PolyHaven"
+AGENT = {"User-Agent": "generic-asset-fetch/1.0"}
+
+# The FBX and glTF files of this model name their material differently; Unity needs the FBX name.
+FBX_MATERIAL_NAMES = {"old_tyre": "tire_r13_01"}
+
+# id -> texture size in pixels
+MODELS = {
+    "sofa_02": 1024, "ArmChair_01": 1024, "GreenChair_01": 1024, "CoffeeTable_01": 1024, "Rockingchair_01": 1024,
+    "wooden_bookshelf_worn": 1024, "GothicCommode_01": 1024, "painted_wooden_cabinet": 1024, "ClassicConsole_01": 1024,
+    "ClassicNightstand_01": 512, "GothicBed_01": 1024, "metal_office_desk": 1024, "wooden_table_02": 1024,
+    "painted_wooden_chair_01": 512, "electric_stove": 1024, "vintage_grandfather_clock_01": 1024, "ornate_mirror_01": 512,
+    "lantern_chandelier_01": 512, "modern_ceiling_lamp_01": 512, "hanging_picture_frame_02": 512,
+    "standing_picture_frame_01": 512, "side_table_tall_01": 512, "brass_pan_01": 512, "brass_pot_01": 512,
+    "wooden_cutting_board": 512, "wooden_bowl_02": 512, "potted_plant_04": 512, "fern_02": 512, "metal_trash_can": 512,
+    "old_tyre": 512, "mantel_clock_01": 1024, "antique_ceramic_vase_01": 1024,
+    "fancy_picture_frame_01": 1024, "tea_set_01": 1024, "boombox": 1024,
+}
+TEXTURES = [
+    "herringbone_parquet", "wood_floor_worn", "floor_tiles_06", "beige_wall_001", "white_plaster_02",
+    "white_planks_clean", "leafy_grass", "patterned_brick_floor", "asphalt_02", "weathered_planks", "dark_wood",
+    "wood_cabinet_worn_long", "kitchen_wood", "marble_01", "grey_roof_tiles", "quatrefoil_jacquard_fabric",
+    "velour_velvet", "long_white_tiles", "red_brick_03", "rough_linen",
+]
+SKY = "qwantani_moon_noon_puresky"
+
+
+def get(url):
+    with urllib.request.urlopen(urllib.request.Request(url, headers=AGENT), timeout=60) as r:
+        return r.read()
+
+
+def api(path):
+    return json.loads(get(f"https://api.polyhaven.com/{path}"))
+
+
+def ffmpeg(*args):
+    subprocess.run(["ffmpeg", "-v", "error", "-y", *map(str, args)], check=True)
+
+
+def convert(kind, data, target, size):
+    raw = target.with_suffix(".src")
+    raw.write_bytes(data)
+    try:
+        if kind == "mask":
+            graph = (f"[0]scale={size}:{size},format=gbrp,split=2[a][b];"
+                     "[a]lutrgb=r=0:g=0,colorchannelmixer=rr=0:rb=1:gg=0:gb=1:bb=1[m];"
+                     "[b]colorchannelmixer=rr=0:rg=1:gg=1:bg=1:bb=0,negate,format=gray[s];"
+                     "[m][s]alphamerge,format=rgba")
+            ffmpeg("-i", raw, "-filter_complex", graph, "-frames:v", 1, target)
+        else:
+            ffmpeg("-i", raw, "-vf", f"scale={size}:{size}", "-q:v", 2, "-frames:v", 1, target)
+    finally:
+        raw.unlink()
+
+
+def model(name, size):
+    folder = OUT / "Models" / name
+    if (folder / "materials.json").exists():
+        return name + " (kept)"
+    folder.mkdir(parents=True, exist_ok=True)
+    files = api(f"files/{name}")
+    gltf_entry = files["gltf"]["1k"]["gltf"]
+    gltf = json.loads(get(gltf_entry["url"]))
+    images = gltf["images"]
+    uris = {i: images[t["source"]]["uri"] for i, t in enumerate(gltf["textures"])}
+    materials, done = [], {}
+
+    def texture(slot, kind):
+        if not slot:
+            return ""
+        uri = uris[slot["index"]]
+        if (uri, kind) not in done:
+            source = pathlib.PurePosixPath(uri)
+            keep_alpha = kind == "diff" and source.suffix.lower() == ".png"
+            suffix = ".png" if kind == "mask" or keep_alpha else ".jpg"
+            out = folder / f"{source.stem.replace('_1k', '')}_{kind}{suffix}"
+            convert(kind, get(gltf_entry["include"][uri]["url"]), out, size)
+            done[(uri, kind)] = out.name
+        return done[(uri, kind)]
+
+    for m in gltf["materials"]:
+        pbr = m.get("pbrMetallicRoughness", {})
+        materials.append({
+            "name": FBX_MATERIAL_NAMES.get(m["name"], m["name"]),
+            "diffuse": texture(pbr.get("baseColorTexture"), "diff"),
+            "mask": texture(pbr.get("metallicRoughnessTexture"), "mask"),
+            "normal": texture(m.get("normalTexture"), "nor"),
+            "alpha": m.get("alphaMode", "OPAQUE"),
+        })
+    (folder / f"{name}.fbx").write_bytes(get(files["fbx"]["1k"]["fbx"]["url"]))
+    (folder / "materials.json").write_text(json.dumps({"materials": materials}, indent=1))
+    return name
+
+
+def surface(name, info):
+    folder = OUT / "Textures" / name
+    if (folder / "surface.json").exists():
+        return name + " (kept)"
+    folder.mkdir(parents=True, exist_ok=True)
+    files = api(f"files/{name}")
+    for kind, key in (("diff", "Diffuse"), ("mask", "arm"), ("nor", "nor_gl")):
+        target = folder / f"{name}_{kind}{'.png' if kind == 'mask' else '.jpg'}"
+        convert(kind, get(files[key]["1k"]["jpg"]["url"]), target, 1024)
+    metres = [d / 1000 for d in info[name].get("dimensions", [2000, 2000])]
+    (folder / "surface.json").write_text(json.dumps({"width": metres[0], "height": metres[1]}))
+    return name
+
+
+def sky():
+    target = OUT / "Sky" / f"{SKY}.hdr"
+    if not target.exists():
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(get(api(f"files/{SKY}")["hdri"]["2k"]["hdr"]["url"]))
+    return SKY
+
+
+def main():
+    info = api("assets?t=textures")
+    with cf.ThreadPoolExecutor(8) as pool:
+        jobs = {pool.submit(model, n, s): n for n, s in MODELS.items()}
+        jobs.update({pool.submit(surface, n, info): n for n in TEXTURES})
+        jobs[pool.submit(sky)] = SKY
+        failed = 0
+        for job in cf.as_completed(jobs):
+            try:
+                print("ok  ", job.result())
+            except Exception as error:  # keep going so one bad asset doesn't hide the others
+                failed += 1
+                print("FAIL", jobs[job], repr(error))
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == "__main__":
+    main()

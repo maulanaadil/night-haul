@@ -1,0 +1,11 @@
+{
+ "materials": [
+  {
+   "name": "CoffeeTable_01",
+   "diffuse": "CoffeeTable_01_diff_diff.jpg",
+   "mask": "CoffeeTable_01_arm_mask.png",
+   "normal": "CoffeeTable_01_nor_gl_nor.jpg",
+   "alpha": "OPAQUE"
+  }
+ ]
+}

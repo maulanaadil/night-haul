@@ -1,0 +1,11 @@
+{
+ "materials": [
+  {
+   "name": "Armchair_01",
+   "diffuse": "Armchair_01_diff_diff.jpg",
+   "mask": "Armchair_01_arm_mask.png",
+   "normal": "Armchair_01_nor_gl_nor.jpg",
+   "alpha": "OPAQUE"
+  }
+ ]
+}

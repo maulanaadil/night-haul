@@ -1,0 +1,11 @@
+{
+ "materials": [
+  {
+   "name": "GothicBed_01",
+   "diffuse": "GothicBed_01_diff_diff.jpg",
+   "mask": "GothicBed_01_arm_mask.png",
+   "normal": "GothicBed_01_nor_gl_nor.jpg",
+   "alpha": "OPAQUE"
+  }
+ ]
+}

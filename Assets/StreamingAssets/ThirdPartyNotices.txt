@@ -1,0 +1,105 @@
+NIGHT HAUL: THIRD-PARTY ART
+
+This file ships inside the game because the Microsoft Rocketbox licence asks for its text to travel with every copy.
+
+
+1. POLY HAVEN (https://polyhaven.com)
+Licence: CC0 1.0 (public domain, no credit required): https://polyhaven.com/license
+Each asset's page is https://polyhaven.com/a/<name>
+
+Models:
+  sofa_02
+  ArmChair_01
+  GreenChair_01
+  CoffeeTable_01
+  Rockingchair_01
+  wooden_bookshelf_worn
+  GothicCommode_01
+  painted_wooden_cabinet
+  ClassicConsole_01
+  ClassicNightstand_01
+  GothicBed_01
+  metal_office_desk
+  wooden_table_02
+  painted_wooden_chair_01
+  electric_stove
+  vintage_grandfather_clock_01
+  ornate_mirror_01
+  lantern_chandelier_01
+  modern_ceiling_lamp_01
+  hanging_picture_frame_02
+  standing_picture_frame_01
+  side_table_tall_01
+  brass_pan_01
+  brass_pot_01
+  wooden_cutting_board
+  wooden_bowl_02
+  potted_plant_04
+  fern_02
+  metal_trash_can
+  old_tyre
+  mantel_clock_01
+  antique_ceramic_vase_01
+  fancy_picture_frame_01
+  tea_set_01
+  boombox
+
+Textures:
+  herringbone_parquet
+  wood_floor_worn
+  floor_tiles_06
+  beige_wall_001
+  white_plaster_02
+  white_planks_clean
+  leafy_grass
+  patterned_brick_floor
+  asphalt_02
+  weathered_planks
+  dark_wood
+  wood_cabinet_worn_long
+  kitchen_wood
+  marble_01
+  grey_roof_tiles
+  quatrefoil_jacquard_fabric
+  velour_velvet
+  long_white_tiles
+  red_brick_03
+  rough_linen
+
+Sky:
+  qwantani_moon_noon_puresky
+
+Changes: textures resized and repacked for Unity; some models rescaled or tinted.
+
+
+2. NASA BLUE MARBLE (globe map)
+Public domain, NASA Goddard Space Flight Center. Source copy: Wikimedia Commons.
+Changes: resized and recoloured to look like an old printed globe.
+
+
+3. MICROSOFT ROCKETBOX (teammate figure, idle and walk animations)
+https://github.com/microsoft/Microsoft-Rocketbox
+Files used: Construction_Male_07, m_idle_look_around_01, m_walk_neutral
+Changes: textures resized, colours toned down.
+
+MIT License
+
+Copyright (c) 2020 Microsoft
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

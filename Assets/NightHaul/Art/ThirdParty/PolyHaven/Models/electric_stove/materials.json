@@ -1,0 +1,18 @@
+{
+ "materials": [
+  {
+   "name": "electric_stove",
+   "diffuse": "electric_stove_diff_diff.jpg",
+   "mask": "electric_stove_arm_mask.png",
+   "normal": "electric_stove_nor_gl_nor.jpg",
+   "alpha": "OPAQUE"
+  },
+  {
+   "name": "electric_stove_glass",
+   "diffuse": "electric_stove_diff_diff.jpg",
+   "mask": "electric_stove_arm_mask.png",
+   "normal": "electric_stove_nor_gl_nor.jpg",
+   "alpha": "BLEND"
+  }
+ ]
+}

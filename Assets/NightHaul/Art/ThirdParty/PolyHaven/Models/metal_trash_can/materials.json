@@ -1,0 +1,25 @@
+{
+ "materials": [
+  {
+   "name": "metal_trash_can",
+   "diffuse": "metal_trash_can_diff_diff.jpg",
+   "mask": "metal_trash_can_arm_mask.png",
+   "normal": "metal_trash_can_nor_gl_nor.jpg",
+   "alpha": "OPAQUE"
+  },
+  {
+   "name": "metal_trash_can_rust",
+   "diffuse": "metal_trash_can_rust_diff_diff.jpg",
+   "mask": "metal_trash_can_rust_arm_mask.png",
+   "normal": "metal_trash_can_rust_nor_gl_nor.jpg",
+   "alpha": "OPAQUE"
+  },
+  {
+   "name": "metal_trash_can_rust",
+   "diffuse": "metal_trash_can_rust_diff_diff.jpg",
+   "mask": "metal_trash_can_rust_arm_mask.png",
+   "normal": "metal_trash_can_rust_nor_gl_nor.jpg",
+   "alpha": "OPAQUE"
+  }
+ ]
+}
