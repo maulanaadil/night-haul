@@ -113,8 +113,13 @@ namespace NightHaul.Tests
 
             yield return StandAndAim(new Vector3(6.5f, 0.05f, 9.9f), new Vector3(6.5f, 0.6f, 11.4f));
             Input.PressContext();
-            yield return new WaitForSeconds(0.3f);
+            yield return new WaitForSeconds(0.8f);
             yield return Capture("hiding-under-bed");
+            var ghost = SpawnGhostFacing(new Vector3(6.1f, 0f, 8.8f), new Vector3(9f, 0f, 9.2f));
+            ghost.enabled = false;
+            ghost.GetComponentInChildren<GhostFigure>().Pose(0f, 0f, 0.4f, 1f);
+            yield return new WaitForSeconds(0.3f);
+            yield return Capture("hiding-under-bed-ghost");
         }
 
         [UnityTest]
@@ -133,6 +138,18 @@ namespace NightHaul.Tests
                 yield return new WaitForSeconds(0.6f);
                 yield return Capture("loot-" + item.Definition.Id);
             }
+        }
+
+        [UnityTest]
+        public IEnumerator CarryingPaleLoot()
+        {
+            var vase = Item("vase");
+            yield return StandAndAim(new Vector3(3.6f, 0.05f, 8.6f), vase.transform.position);
+            Input.PressContext();
+            yield return new WaitForSeconds(0.3f);
+            Player.Teleport(new Vector3(4.2f, 0.05f, 9f), 100f, 6f);
+            yield return new WaitForSeconds(0.8f);
+            yield return Capture("carry-vase");
         }
 
         [UnityTest]

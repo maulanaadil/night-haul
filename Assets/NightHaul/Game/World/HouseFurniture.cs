@@ -308,7 +308,7 @@ namespace NightHaul.Game
             Solid(root, "Mattress", new Vector3(0f, 0.6f, 0f), new Vector3(1.6f, 0.24f, 2.2f), GameLayers.Interactable);
             Solid(root, "Headboard", new Vector3(0f, 0.85f, 1.15f), new Vector3(1.7f, 1.7f, 0.12f));
             Solid(root, "Footboard", new Vector3(0f, 0.65f, -1.07f), new Vector3(1.7f, 0.65f, 0.1f));
-            var view = Group(root, "View", new Vector3(0f, 0.2f, -0.45f), 180f);
+            var view = Group(root, "View", new Vector3(0f, 0.16f, -0.75f), 180f);
             var exit = Group(root, "Exit", new Vector3(0f, 0.05f, -1.75f), 180f);
             root.gameObject.AddComponent<HidingSpot>().Configure(HidingKind.UnderBed, "Under the bed", view, exit);
         }

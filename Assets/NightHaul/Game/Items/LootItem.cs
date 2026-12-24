@@ -88,6 +88,11 @@ namespace NightHaul.Game
             body.linearDamping = 4f;
             body.angularDamping = 6f;
             SetHighlighted(false);
+            if (holder.IsLocal)
+            {
+                // Held this close, the flashlight would burn it out. The hands' own light takes over.
+                ShowOnLayer(GameLayers.FirstPerson);
+            }
             SoundBank.PlayAt(SoundBank.Grab, transform.position, 0.6f);
         }
 
@@ -95,6 +100,7 @@ namespace NightHaul.Game
         {
             var thrower = Holder;
             Holder = null;
+            ShowOnLayer(GameLayers.Item);
             body.useGravity = true;
             body.linearDamping = 0.05f;
             body.angularDamping = 0.3f;
@@ -110,6 +116,14 @@ namespace NightHaul.Game
             {
                 throwerId = -1;
                 dangerousUntil = 0f;
+            }
+        }
+
+        void ShowOnLayer(int layer)
+        {
+            foreach (var r in renderers)
+            {
+                r.gameObject.layer = layer;
             }
         }
 

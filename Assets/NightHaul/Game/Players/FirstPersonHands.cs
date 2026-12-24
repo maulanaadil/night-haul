@@ -16,6 +16,9 @@ namespace NightHaul.Game
         static readonly Vector3 LeftShoulder = new Vector3(-0.34f, -0.62f, -0.1f);
         static readonly Vector3 RightShoulder = new Vector3(0.4f, -0.62f, -0.1f);
 
+        // Carried things are further from the light than the flashlight hand, and nothing else lights them.
+        const float CarryGlow = 4f;
+
         [SerializeField] Transform leftHand, leftArm, rightHand, rightArm, torchHand, torchArm;
         [SerializeField] GameObject lens;
         [SerializeField] Renderer[] skin;
@@ -65,7 +68,7 @@ namespace NightHaul.Game
             }
             float scale = held != null ? 1f : TorchScale;
             transform.localScale = Vector3.one * scale;
-            glow.intensity = fullGlow * scale * scale;
+            glow.intensity = fullGlow * (held != null ? CarryGlow : scale * scale);
             if (held != null)
             {
                 float half = held.Definition.SizeX * 0.5f + GripGap;

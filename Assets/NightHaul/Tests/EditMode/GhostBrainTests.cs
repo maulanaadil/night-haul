@@ -180,6 +180,17 @@ namespace NightHaul.Tests
         }
 
         [Test]
+        public void A_normal_round_starts_without_ghosts_then_adds_them_one_at_a_time()
+        {
+            var config = new RoundConfig();
+            float first = config.FirstGhostDelaySeconds;
+            Assert.AreEqual(0, GhostSpawnSchedule.DesiredCount(config, first - 0.1f));
+            Assert.AreEqual(1, GhostSpawnSchedule.DesiredCount(config, first));
+            Assert.AreEqual(1, GhostSpawnSchedule.DesiredCount(config, first + config.GhostIntervalSeconds - 0.1f));
+            Assert.AreEqual(2, GhostSpawnSchedule.DesiredCount(config, first + config.GhostIntervalSeconds));
+        }
+
+        [Test]
         public void Noise_carries_only_so_far()
         {
             Assert.IsTrue(NoiseRules.Hears(5f, NoiseRules.Running));

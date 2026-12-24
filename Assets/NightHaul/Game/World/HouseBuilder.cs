@@ -191,6 +191,9 @@ namespace NightHaul.Game
             flash.cullingMask = ~(1 << GameLayers.FirstPerson);
             flashGo.AddComponent<FlashlightBeam>();
             BuildHands(camGo.transform, p);
+            var eyes = new GameObject("Dark-adapted Eyes");
+            eyes.transform.SetParent(camGo.transform, false);
+            eyes.AddComponent<DarkAdaptedEyes>();
 
             var hold = new GameObject("Hold Point").transform;
             hold.SetParent(camGo.transform, false);

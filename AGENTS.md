@@ -29,6 +29,10 @@ Characters are generated too, during the bake, into `Art/Generated`:
 First-person hands are on the `FirstPerson` layer with their own light, so the flashlight doesn't burn them out.
 Menu **Night Haul > Preview Characters** takes studio shots of both characters without a bake.
 
+Round tuning (time, target, ghost timing) is in `Core/RoundConfig.cs`. To move the first ghost, change `FirstGhostDelaySeconds` there; no re-bake needed.
+Light: `Game/Players/FlashlightBeam.cs` dims the flashlight up close, `DarkAdaptedEyes.cs` brightens the view under the bed.
+What the local player carries moves to the `FirstPerson` layer, so the hands' light shows it instead of the flashlight.
+
 Furniture models have no colliders. Each is paired with an invisible `Solid` box, which is what the nav mesh, sight checks and physics use.
 Candles are baked. Only the hall and kitchen ceiling lights, flashlights and ghost glows are real-time.
 

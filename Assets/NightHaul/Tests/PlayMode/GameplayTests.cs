@@ -48,6 +48,18 @@ namespace NightHaul.Tests
         }
 
         [UnityTest]
+        public IEnumerator The_flashlight_skips_what_you_carry_and_lights_it_again_once_dropped()
+        {
+            var flashlight = Player.GetComponentInChildren<FlashlightBeam>().GetComponent<Light>();
+            yield return GrabCandlestick();
+            var model = Carrier.Held.GetComponentInChildren<Renderer>().gameObject;
+            Assert.AreEqual(0, flashlight.cullingMask & (1 << model.layer), "Up this close the flashlight would burn it out.");
+            Input.PressContext();
+            yield return Frames(2);
+            Assert.AreNotEqual(0, flashlight.cullingMask & (1 << model.layer));
+        }
+
+        [UnityTest]
         public IEnumerator Dropping_an_item_then_picking_it_up_again_works()
         {
             yield return GrabCandlestick();

@@ -9,7 +9,11 @@ namespace NightHaul.Core
         public int MaxHealth = 100;
 
         public int MaxGhosts = 6;
-        public float FirstGhostDelaySeconds = 15f;
+
+        /// <summary>Quiet time at the start, so players can get inside first. Change it here and nowhere else.</summary>
+        public float FirstGhostDelaySeconds = 40f;
+
+        /// <summary>Time between each ghost after the first.</summary>
         public float GhostIntervalSeconds = 75f;
     }
 }

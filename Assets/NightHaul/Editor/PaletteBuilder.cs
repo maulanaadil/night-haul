@@ -69,7 +69,7 @@ namespace NightHaul.EditorTools
                 },
                 GhostHead = Plain("GhostHead", 0xFFFFFF, 0.34f, 0f, new Color(0.75f, 0.8f, 0.85f) * 0.5f),
                 GhostHands = Plain("GhostHands", 0xFFFFFF, 0.36f),
-                GhostGown = Plain("GhostGown", 0xFFFFFF, 0.12f),
+                GhostGown = Plain("GhostGown", 0xC2BCB0, 0.12f),
                 GhostHair = Plain("GhostHair", 0xFFFFFF, 0.5f),
                 Models = ArtLibrary.LoadModels(),
                 Skin = Plain("Skin", 0xF0509A, 0.72f),
@@ -97,6 +97,8 @@ namespace NightHaul.EditorTools
             Tint(p, "fern_02", new Color(1.5f, 1.25f, 0.85f));
             Tint(p, "CoffeeTable_01", new Color(0.6f, 0.4f, 0.42f));
             Tint(p, "metal_office_desk", new Color(0.55f, 0.52f, 0.47f));
+            Tint(p, "antique_ceramic_vase_01", new Color(0.72f, 0.7f, 0.66f));
+            Tint(p, "fancy_picture_frame_01", new Color(0.76f, 0.73f, 0.68f));
             foreach (var faded in new[]
             {
                 "ArmChair_01", "GreenChair_01", "wooden_bookshelf_worn", "painted_wooden_cabinet", "electric_stove", "GothicBed_01",
