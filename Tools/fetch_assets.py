@@ -37,7 +37,7 @@ TEXTURES = [
     "wood_cabinet_worn_long", "kitchen_wood", "marble_01", "grey_roof_tiles", "quatrefoil_jacquard_fabric",
     "velour_velvet", "long_white_tiles", "red_brick_03", "rough_linen",
     "peeling_painted_wall", "damaged_plaster", "worn_plaster_wall", "worn_mossy_plasterwall", "decrepit_wallpaper", "old_planks_02",
-    "wood_planks_dirt", "worn_tile_floor", "weathered_peeling_timber", "withered_grass", "concrete_debris",
+    "wood_planks_dirt", "worn_tile_floor", "withered_grass", "concrete_debris",
 ]
 # Microsoft Rocketbox (MIT). The ghost's face and hands start from this woman; the rest of her is replaced.
 ROCKETBOX = "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_03"

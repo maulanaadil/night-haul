@@ -13,7 +13,7 @@ namespace NightHaul.Game
             moon.transform.SetParent(lights, false);
             moon.transform.localRotation = Quaternion.LookRotation(new Vector3(0.5f, -0.62f, 0.6f));
             moon.type = LightType.Directional;
-            moon.color = new Color(0.55f, 0.68f, 1f);
+            moon.color = new Color(0.64f, 0.74f, 0.96f);
             moon.intensity = 2.4f;
             moon.bounceIntensity = 2.5f;
             moon.shadows = LightShadows.Soft;

@@ -67,7 +67,6 @@ Textures:
   red_brick_03
   rough_linen
   velour_velvet
-  weathered_peeling_timber
   weathered_planks
   withered_grass
   wood_cabinet_worn_long

@@ -18,7 +18,7 @@ namespace NightHaul.EditorTools
                 Parquet = Surface("Parquet", "wood_planks_dirt", 0x98A0A8),
                 KitchenFloor = Surface("KitchenFloor", "worn_tile_floor", 0xFFFFFF),
                 Ceiling = Surface("Ceiling", "worn_mossy_plasterwall", 0xB4AEA2),
-                Siding = Surface("Siding", "weathered_peeling_timber", 0xB8BCC0),
+                Siding = Surface("Siding", "old_planks_02", 0xD2CCC0),
                 Roof = Surface("Roof", "grey_roof_tiles", 0xB0B0B8),
                 LivingWall = Surface("LivingWall", "decrepit_wallpaper", 0xC8D0B4),
                 KitchenWall = Surface("KitchenWall", "damaged_plaster", 0xC4C0B4),
