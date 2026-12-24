@@ -208,6 +208,12 @@ namespace NightHaul.Tests
             Session.Hud.ColorPicker.Choose(0);
             Session.SetPaused(false);
 
+            // Nose against the front wall: the hand has to stay in view.
+            yield return StandAndAim(new Vector3(3f, 0.05f, -0.9f), new Vector3(3f, 1.5f, 2f));
+            Player.GetComponent<CharacterController>().Move(Vector3.forward);
+            yield return new WaitForSeconds(0.6f);
+            yield return Capture("char-at-wall");
+
             // A clear view of the ghost, then of it lunging.
             Bot.Agent.GetComponent<UnityEngine.AI.NavMeshAgent>().Warp(new Vector3(-6f, 0f, 9.5f));
             var ghost = SpawnGhostFacing(new Vector3(0.1f, 0f, 5.2f), new Vector3(0f, 0f, 12f));

@@ -9,6 +9,9 @@ namespace NightHaul.Game
         const float GripGap = 0.035f;
         const float SettleSpeed = 14f;
 
+        // Shrinking the hands towards the eye looks the same on screen, but keeps them inside the player's own space, so walls can't swallow them.
+        const float TorchScale = 0.4f;
+
         static readonly Vector3 TorchHand = new Vector3(0.25f, -0.25f, 0.52f);
         static readonly Vector3 LeftShoulder = new Vector3(-0.34f, -0.62f, -0.1f);
         static readonly Vector3 RightShoulder = new Vector3(0.4f, -0.62f, -0.1f);
@@ -16,11 +19,13 @@ namespace NightHaul.Game
         [SerializeField] Transform leftHand, leftArm, rightHand, rightArm, torchHand, torchArm;
         [SerializeField] GameObject lens;
         [SerializeField] Renderer[] skin;
+        [SerializeField] Light glow;
 
         PlayerAgent agent;
         float stride;
+        float fullGlow;
 
-        public void Configure(Transform[] parts, GameObject torchLens, Renderer[] skinParts)
+        public void Configure(Transform[] parts, GameObject torchLens, Renderer[] skinParts, Light handLight)
         {
             leftHand = parts[0];
             leftArm = parts[1];
@@ -30,9 +35,14 @@ namespace NightHaul.Game
             torchArm = parts[5];
             lens = torchLens;
             skin = skinParts;
+            glow = handLight;
         }
 
-        void Awake() => agent = GetComponentInParent<PlayerAgent>();
+        void Awake()
+        {
+            agent = GetComponentInParent<PlayerAgent>();
+            fullGlow = glow.intensity;
+        }
 
         public void SetColor(PlayerColor color)
         {
@@ -53,6 +63,9 @@ namespace NightHaul.Game
             {
                 return;
             }
+            float scale = held != null ? 1f : TorchScale;
+            transform.localScale = Vector3.one * scale;
+            glow.intensity = fullGlow * scale * scale;
             if (held != null)
             {
                 float half = held.Definition.SizeX * 0.5f + GripGap;

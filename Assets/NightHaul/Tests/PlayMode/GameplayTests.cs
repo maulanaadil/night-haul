@@ -307,6 +307,17 @@ namespace NightHaul.Tests
         }
 
         [UnityTest]
+        public IEnumerator The_flashlight_hand_stays_inside_your_own_space()
+        {
+            yield return null;
+            var body = Player.GetComponent<CharacterController>();
+            var hand = Player.GetComponentInChildren<FirstPersonHands>();
+            var tip = hand.GetComponentsInChildren<Renderer>().First(r => r.name == "Rim").transform.position;
+            float reach = Vector3.ProjectOnPlane(tip - body.transform.position, Vector3.up).magnitude;
+            Assert.Less(reach, body.radius, "A hand that reaches further disappears into walls.");
+        }
+
+        [UnityTest]
         public IEnumerator Your_body_appears_when_you_die()
         {
             Assert.IsFalse(PlayerAgent.Figure.gameObject.activeInHierarchy, "Your own body would block the first-person view.");

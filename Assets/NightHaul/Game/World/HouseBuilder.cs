@@ -260,7 +260,7 @@ namespace NightHaul.Game
                 part.gameObject.layer = GameLayers.FirstPerson;
                 part.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
-            root.gameObject.AddComponent<FirstPersonHands>().Configure(parts, lens, skin.ToArray());
+            root.gameObject.AddComponent<FirstPersonHands>().Configure(parts, lens, skin.ToArray(), glow);
         }
 
         static void BuildTeammate(Transform parent, HousePalette p, Vector3 position)

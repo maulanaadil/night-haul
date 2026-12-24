@@ -10,7 +10,7 @@ namespace NightHaul.Game
     public sealed class FlashlightBeam : MonoBehaviour
     {
         const float LightPerSquareMetre = 1.25f;
-        const float Dimmest = 1.4f;
+        const float Dimmest = 0.5f;
         const float Brightest = 20f;
         const float AdjustSpeed = 7f;
 
