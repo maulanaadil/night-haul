@@ -15,11 +15,22 @@ Design brief: `docs/game-brief.md`.
 The scene is generated. Change it in code, then re-bake. Don't hand-edit `Game.unity`.
 
 - `Game/World/HouseShell.cs` walls, windows, roof · `HouseFurniture.cs` rooms and hiding spots · `HouseYard.cs` garden and van
-- `HouseLighting.cs` lamps · `LootVisuals.cs` item models · `HouseBuilder.cs` item places, player, teammate
+- `Game/World/HouseDecay.cs` what makes it abandoned: dust sheets, rubble, webs, blood, candles, dead trees
+- `HouseLighting.cs` lamps and candles · `LootVisuals.cs` item models · `HouseBuilder.cs` item places, player, teammate
 - `Editor/PaletteBuilder.cs` materials and tints · `Editor/LightingBaker.cs` sky, post-processing, probes, bake quality
 
+Characters are generated too, during the bake, into `Art/Generated`:
+
+- `Editor/MoverFigureBuilder.cs` the players' body, plus the first-person hands; sculpted with `SoftSculpt.cs`. Moved by `Game/Players/MoverFigure.cs`
+- `Editor/GhostFigureBuilder.cs` the kuntilanak: Rocketbox head and hands, generated gown and hair. Moved by `Game/Ghosts/GhostFigure.cs`
+- `Editor/GhostPainter.cs`, `DecayPainter.cs` textures painted in code (skin, gown, hair, webs, damp, blood)
+- `Core/PlayerColors.cs` the 12 player colours and who wears which; `Game/UI/ColorPicker.cs` the picker in the pause menu
+
+First-person hands are on the `FirstPerson` layer with their own light, so the flashlight doesn't burn them out.
+Menu **Night Haul > Preview Characters** takes studio shots of both characters without a bake.
+
 Furniture models have no colliders. Each is paired with an invisible `Solid` box, which is what the nav mesh, sight checks and physics use.
-Lamps are baked. Only the hall and kitchen ceiling lights, flashlights and ghost glows are real-time.
+Candles are baked. Only the hall and kitchen ceiling lights, flashlights and ghost glows are real-time.
 
 ## Commands
 

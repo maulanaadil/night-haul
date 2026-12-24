@@ -8,63 +8,73 @@ Licence: CC0 1.0 (public domain, no credit required): https://polyhaven.com/lice
 Each asset's page is https://polyhaven.com/a/<name>
 
 Models:
-  sofa_02
+  antique_ceramic_vase_01
   ArmChair_01
-  GreenChair_01
-  CoffeeTable_01
-  Rockingchair_01
-  wooden_bookshelf_worn
-  GothicCommode_01
-  painted_wooden_cabinet
-  ClassicConsole_01
-  ClassicNightstand_01
-  GothicBed_01
-  metal_office_desk
-  wooden_table_02
-  painted_wooden_chair_01
-  electric_stove
-  vintage_grandfather_clock_01
-  ornate_mirror_01
-  lantern_chandelier_01
-  modern_ceiling_lamp_01
-  hanging_picture_frame_02
-  standing_picture_frame_01
-  side_table_tall_01
+  boombox
   brass_pan_01
   brass_pot_01
-  wooden_cutting_board
-  wooden_bowl_02
-  potted_plant_04
-  fern_02
-  metal_trash_can
-  old_tyre
-  mantel_clock_01
-  antique_ceramic_vase_01
+  cardboard_box_01
+  ClassicConsole_01
+  ClassicNightstand_01
+  CoffeeTable_01
+  electric_stove
   fancy_picture_frame_01
+  fern_02
+  GothicBed_01
+  GothicCommode_01
+  GreenChair_01
+  hanging_picture_frame_02
+  lantern_chandelier_01
+  mantel_clock_01
+  metal_office_desk
+  metal_trash_can
+  modern_ceiling_lamp_01
+  old_tyre
+  ornate_mirror_01
+  painted_wooden_cabinet
+  painted_wooden_chair_01
+  painted_wooden_chair_02
+  potted_plant_04
+  Rockingchair_01
+  side_table_tall_01
+  standing_picture_frame_01
   tea_set_01
-  boombox
+  television_02
+  vintage_grandfather_clock_01
+  wheelchair_01
+  wooden_bookshelf_worn
+  wooden_bowl_02
+  wooden_bucket_01
+  wooden_crate_01
+  wooden_cutting_board
+  wooden_ladder
+  wooden_table_02
 
 Textures:
-  herringbone_parquet
-  wood_floor_worn
-  floor_tiles_06
-  beige_wall_001
-  white_plaster_02
-  white_planks_clean
-  leafy_grass
-  patterned_brick_floor
   asphalt_02
-  weathered_planks
+  concrete_debris
+  damaged_plaster
   dark_wood
-  wood_cabinet_worn_long
-  kitchen_wood
-  marble_01
+  decrepit_wallpaper
   grey_roof_tiles
-  quatrefoil_jacquard_fabric
-  velour_velvet
+  kitchen_wood
   long_white_tiles
+  marble_01
+  old_planks_02
+  patterned_brick_floor
+  peeling_painted_wall
+  quatrefoil_jacquard_fabric
   red_brick_03
   rough_linen
+  velour_velvet
+  weathered_peeling_timber
+  weathered_planks
+  withered_grass
+  wood_cabinet_worn_long
+  wood_planks_dirt
+  worn_mossy_plasterwall
+  worn_plaster_wall
+  worn_tile_floor
 
 Sky:
   qwantani_moon_noon_puresky
@@ -77,10 +87,11 @@ Public domain, NASA Goddard Space Flight Center. Source copy: Wikimedia Commons.
 Changes: resized and recoloured to look like an old printed globe.
 
 
-3. MICROSOFT ROCKETBOX (teammate figure, idle and walk animations)
+3. MICROSOFT ROCKETBOX (the ghost's head and hands)
 https://github.com/microsoft/Microsoft-Rocketbox
-Files used: Construction_Male_07, m_idle_look_around_01, m_walk_neutral
-Changes: textures resized, colours toned down.
+Files used: Female_Adult_03 (model, head and body textures)
+Changes: only the head, hands and skeleton are kept; textures cropped, resized and repainted;
+gown and hair are original work made for this game.
 
 MIT License
 
