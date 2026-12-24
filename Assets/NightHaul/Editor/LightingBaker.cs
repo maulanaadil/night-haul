@@ -131,8 +131,6 @@ namespace NightHaul.EditorTools
                 case "Fence":
                 case "Roof":
                     return 0.3f;
-                case "Siding":
-                    return 0.5f;
                 case "Ceiling" when renderer.transform.parent.name == "Walls":
                     // Cornices are a texel or two wide at normal scale, which shows as bright beads.
                     return 3f;
@@ -216,7 +214,7 @@ namespace NightHaul.EditorTools
             settings.lightmapResolution = TexelsPerMetre;
             settings.lightmapPadding = 4;
             settings.lightmapMaxSize = 1024;
-            settings.lightmapCompression = LightmapCompression.NormalQuality;
+            settings.lightmapCompression = LightmapCompression.HighQuality;
             settings.ao = true;
             settings.aoMaxDistance = 0.5f;
             settings.directSampleCount = 32;
