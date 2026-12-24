@@ -57,6 +57,7 @@ namespace NightHaul.Game
         public Text ResultsTitle { get; private set; }
         public Text ResultsScore { get; private set; }
         public Button PlayAgainButton { get; private set; }
+        public ColorPicker ColorPicker { get; private set; }
         public string LastToast => toasts.Count > 0 ? toasts[toasts.Count - 1].Text : string.Empty;
 
         public static Hud Create(GameSession session)
@@ -169,16 +170,18 @@ namespace NightHaul.Game
         void BuildPause(RectTransform parent)
         {
             pausePanel = UiFactory.Stretch(parent, "Pause");
-            UiFactory.Image(pausePanel, new Color(0f, 0f, 0f, 0.82f), null, true);
+            UiFactory.Image(pausePanel, new Color(0.01f, 0.012f, 0.02f, 0.94f), null, true);
             var c = new Vector2(0.5f, 0.5f);
-            UiFactory.Label(pausePanel, "Title", "PAUSED", 80, TextAnchor.MiddleCenter, Color.white, c, c, c, new Vector2(0f, 300f), new Vector2(900f, 120f));
-            sensitivityText = UiFactory.Label(pausePanel, "Sensitivity", "", 40, TextAnchor.MiddleCenter, Color.white, c, c, c, new Vector2(0f, 150f), new Vector2(900f, 80f));
-            UiFactory.Button(pausePanel, "Slower", "-", 60, Panel, c, new Vector2(-330f, 150f), new Vector2(120f, 110f), () => ChangeSensitivity(-0.1f));
-            UiFactory.Button(pausePanel, "Faster", "+", 60, Panel, c, new Vector2(330f, 150f), new Vector2(120f, 110f), () => ChangeSensitivity(0.1f));
-            var toggle = UiFactory.Button(pausePanel, "TouchToggle", "", 34, Panel, c, new Vector2(0f, 10f), new Vector2(560f, 110f), ToggleTouch);
+            const float menu = 420f;
+            ColorPicker = ColorPicker.Build(pausePanel, session, session.FigurePrefab, new Vector2(-430f, 0f));
+            UiFactory.Label(pausePanel, "Title", "PAUSED", 80, TextAnchor.MiddleCenter, Color.white, c, c, c, new Vector2(menu, 300f), new Vector2(900f, 120f));
+            sensitivityText = UiFactory.Label(pausePanel, "Sensitivity", "", 40, TextAnchor.MiddleCenter, Color.white, c, c, c, new Vector2(menu, 150f), new Vector2(900f, 80f));
+            UiFactory.Button(pausePanel, "Slower", "-", 60, Panel, c, new Vector2(menu - 330f, 150f), new Vector2(120f, 110f), () => ChangeSensitivity(-0.1f));
+            UiFactory.Button(pausePanel, "Faster", "+", 60, Panel, c, new Vector2(menu + 330f, 150f), new Vector2(120f, 110f), () => ChangeSensitivity(0.1f));
+            var toggle = UiFactory.Button(pausePanel, "TouchToggle", "", 34, Panel, c, new Vector2(menu, 10f), new Vector2(560f, 110f), ToggleTouch);
             touchToggleText = toggle.GetComponentInChildren<Text>();
-            UiFactory.Button(pausePanel, "Resume", "RESUME", 44, new Color(0.2f, 0.45f, 0.35f, 0.95f), c, new Vector2(-160f, -170f), new Vector2(300f, 120f), () => session.SetPaused(false));
-            UiFactory.Button(pausePanel, "Restart", "RESTART", 44, new Color(0.45f, 0.2f, 0.2f, 0.95f), c, new Vector2(160f, -170f), new Vector2(300f, 120f), session.PlayAgain);
+            UiFactory.Button(pausePanel, "Resume", "RESUME", 44, new Color(0.2f, 0.45f, 0.35f, 0.95f), c, new Vector2(menu - 160f, -170f), new Vector2(300f, 120f), () => session.SetPaused(false));
+            UiFactory.Button(pausePanel, "Restart", "RESTART", 44, new Color(0.45f, 0.2f, 0.2f, 0.95f), c, new Vector2(menu + 160f, -170f), new Vector2(300f, 120f), session.PlayAgain);
             pausePanel.gameObject.SetActive(false);
         }
 

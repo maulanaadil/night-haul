@@ -278,6 +278,44 @@ namespace NightHaul.Tests
         }
 
         [UnityTest]
+        public IEnumerator Picking_the_teammates_colour_swaps_and_is_remembered()
+        {
+            int saved = PlayerPrefs.GetInt(GameSession.ColorPrefKey, 0);
+            try
+            {
+                int mine = Session.Colors.Of(GameSession.LocalPlayerId);
+                int theirs = Session.Colors.Of(GameSession.TeammateId);
+                Assert.AreNotEqual(mine, theirs);
+
+                Session.SetPaused(true);
+                yield return null;
+                Session.Hud.ColorPicker.Choose(theirs);
+                Assert.AreEqual(theirs, Session.Colors.Of(GameSession.LocalPlayerId));
+                Assert.AreEqual(mine, Session.Colors.Of(GameSession.TeammateId));
+                var worn = Bot.Agent.Figure.GetComponentInChildren<SkinnedMeshRenderer>().sharedMaterials[0].GetColor("_BaseColor");
+                Assert.IsTrue(PlayerColors.Palette[mine].ToUnity() == worn, $"The teammate should wear {PlayerColors.Palette[mine].Name}, not {worn}.");
+
+                Session.PlayAgain();
+                yield return null;
+                yield return null;
+                Assert.AreEqual(theirs, GameSession.Current.Colors.Of(GameSession.LocalPlayerId), "The choice is kept for the next round.");
+            }
+            finally
+            {
+                PlayerPrefs.SetInt(GameSession.ColorPrefKey, saved);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Your_body_appears_when_you_die()
+        {
+            Assert.IsFalse(PlayerAgent.Figure.gameObject.activeInHierarchy, "Your own body would block the first-person view.");
+            Session.GhostTouched(null, PlayerAgent);
+            yield return null;
+            Assert.IsTrue(PlayerAgent.Figure.gameObject.activeInHierarchy);
+        }
+
+        [UnityTest]
         public IEnumerator Ghosts_appear_over_time()
         {
             Assert.AreEqual(0, Session.Ghosts.Count);

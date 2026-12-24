@@ -20,7 +20,7 @@ FBX_MATERIAL_NAMES = {"old_tyre": "tire_r13_01"}
 
 # id -> texture size in pixels
 MODELS = {
-    "sofa_02": 1024, "ArmChair_01": 1024, "GreenChair_01": 1024, "CoffeeTable_01": 1024, "Rockingchair_01": 1024,
+    "ArmChair_01": 1024, "GreenChair_01": 1024, "CoffeeTable_01": 1024, "Rockingchair_01": 1024,
     "wooden_bookshelf_worn": 1024, "GothicCommode_01": 1024, "painted_wooden_cabinet": 1024, "ClassicConsole_01": 1024,
     "ClassicNightstand_01": 512, "GothicBed_01": 1024, "metal_office_desk": 1024, "wooden_table_02": 1024,
     "painted_wooden_chair_01": 512, "electric_stove": 1024, "vintage_grandfather_clock_01": 1024, "ornate_mirror_01": 512,
@@ -29,13 +29,19 @@ MODELS = {
     "wooden_cutting_board": 512, "wooden_bowl_02": 512, "potted_plant_04": 512, "fern_02": 512, "metal_trash_can": 512,
     "old_tyre": 512, "mantel_clock_01": 1024, "antique_ceramic_vase_01": 1024,
     "fancy_picture_frame_01": 1024, "tea_set_01": 1024, "boombox": 1024,
+    "wheelchair_01": 1024, "wooden_crate_01": 512, "cardboard_box_01": 512, "painted_wooden_chair_02": 512,
+    "wooden_ladder": 512, "wooden_bucket_01": 512, "television_02": 512, 
 }
 TEXTURES = [
-    "herringbone_parquet", "wood_floor_worn", "floor_tiles_06", "beige_wall_001", "white_plaster_02",
-    "white_planks_clean", "leafy_grass", "patterned_brick_floor", "asphalt_02", "weathered_planks", "dark_wood",
+    "patterned_brick_floor", "asphalt_02", "weathered_planks", "dark_wood",
     "wood_cabinet_worn_long", "kitchen_wood", "marble_01", "grey_roof_tiles", "quatrefoil_jacquard_fabric",
     "velour_velvet", "long_white_tiles", "red_brick_03", "rough_linen",
+    "peeling_painted_wall", "damaged_plaster", "worn_plaster_wall", "worn_mossy_plasterwall", "decrepit_wallpaper", "old_planks_02",
+    "wood_planks_dirt", "worn_tile_floor", "weathered_peeling_timber", "withered_grass", "concrete_debris",
 ]
+# Microsoft Rocketbox (MIT). The ghost's face and hands start from this woman; the rest of her is replaced.
+ROCKETBOX = "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_03"
+GHOST_TEXTURES = {"head_diff": "f003_head_color", "head_nor": "f003_head_normal", "hands_diff": "f003_body_color", "hands_nor": "f003_body_normal"}
 SKY = "qwantani_moon_noon_puresky"
 
 
@@ -52,8 +58,8 @@ def ffmpeg(*args):
     subprocess.run(["ffmpeg", "-v", "error", "-y", *map(str, args)], check=True)
 
 
-def convert(kind, data, target, size):
-    raw = target.with_suffix(".src")
+def convert(kind, data, target, size, source_suffix=".src"):
+    raw = target.with_suffix(source_suffix)
     raw.write_bytes(data)
     try:
         if kind == "mask":
@@ -129,12 +135,26 @@ def sky():
     return SKY
 
 
+def ghost():
+    folder = OUT.parent / "Rocketbox"
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, source in GHOST_TEXTURES.items():
+        target = folder / f"{name}.jpg"
+        if not target.exists():
+            convert(name, get(f"{ROCKETBOX}/Textures/{source}.tga"), target, 1024, ".tga")
+    model_file = folder / "Woman.fbx"
+    if not model_file.exists():
+        model_file.write_bytes(get(f"{ROCKETBOX}/Export/Female_Adult_03.fbx"))
+    return "ghost"
+
+
 def main():
     info = api("assets?t=textures")
     with cf.ThreadPoolExecutor(8) as pool:
         jobs = {pool.submit(model, n, s): n for n, s in MODELS.items()}
         jobs.update({pool.submit(surface, n, info): n for n in TEXTURES})
         jobs[pool.submit(sky)] = SKY
+        jobs[pool.submit(ghost)] = "ghost"
         failed = 0
         for job in cf.as_completed(jobs):
             try:

@@ -78,10 +78,13 @@ namespace NightHaul.EditorTools
             bloom.scatter.Override(0.6f);
             bloom.maxIterations.Override(4);
             var grade = Add<ColorAdjustments>(profile);
-            grade.postExposure.Override(0.55f);
-            grade.contrast.Override(6f);
-            grade.saturation.Override(-12f);
-            Add<Vignette>(profile).intensity.Override(0.27f);
+            grade.postExposure.Override(1.15f);
+            grade.contrast.Override(9f);
+            grade.saturation.Override(-20f);
+            var grain = Add<FilmGrain>(profile);
+            grain.type.Override(FilmGrainLookup.Thin1);
+            grain.intensity.Override(0.22f);
+            Add<Vignette>(profile).intensity.Override(0.3f);
             var volume = new GameObject("Night Look").AddComponent<Volume>();
             volume.transform.SetParent(level, false);
             volume.sharedProfile = profile;
@@ -116,7 +119,7 @@ namespace NightHaul.EditorTools
 
         /// <summary>Surfaces right beside a lamp bake so bright that they speckle the whole room, so they stay out of the bake.</summary>
         static bool IsLampPart(Renderer renderer) =>
-            renderer.sharedMaterial.name is "Brass" or "Shade" or "Bulb"
+            renderer.sharedMaterial.name is "Brass" or "Shade" or "Flame" or "Candle"
             || renderer.transform.IsChildOf(renderer.transform.root.Find("Light Fittings"));
 
         static bool IsGenerated(Renderer renderer) =>
@@ -130,7 +133,11 @@ namespace NightHaul.EditorTools
                 case "Asphalt":
                 case "Fence":
                 case "Roof":
+                case "Bark":
                     return 0.3f;
+                case "Leaf":
+                case "Rubble":
+                    return 0.5f;
                 case "Ceiling" when renderer.transform.parent.name == "Walls":
                     // Cornices are a texel or two wide at normal scale, which shows as bright beads.
                     return 3f;

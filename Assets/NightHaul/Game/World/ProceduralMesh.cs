@@ -68,6 +68,56 @@ namespace NightHaul.Game
             return b.Build("Curtain", flat: false);
         }
 
+        /// <summary>A flat card facing +Z, centred on the origin, showing its texture once.</summary>
+        public static Mesh Card(float width, float height)
+        {
+            var b = new Builder();
+            float x = width * 0.5f;
+            float y = height * 0.5f;
+            b.Quad(new Vector3(x, -y, 0f), new Vector3(x, y, 0f), new Vector3(-x, y, 0f), new Vector3(-x, -y, 0f), 1f, 1f, false);
+            return b.Build("Card", flat: true);
+        }
+
+        /// <summary>A cloth thrown over boxes, given as floor areas and heights. It hangs in folds to the ground.</summary>
+        public static Mesh Drape(IReadOnlyList<(Rect Area, float Height)> under)
+        {
+            const float Cell = 0.045f;
+            const float Slope = 5.5f;
+            var bounds = under[0].Area;
+            float top = 0f;
+            foreach (var (area, height) in under)
+            {
+                bounds = Rect.MinMaxRect(Mathf.Min(bounds.xMin, area.xMin), Mathf.Min(bounds.yMin, area.yMin), Mathf.Max(bounds.xMax, area.xMax), Mathf.Max(bounds.yMax, area.yMax));
+                top = Mathf.Max(top, height);
+            }
+            float margin = top / Slope + 0.1f;
+            int columns = Mathf.CeilToInt((bounds.width + margin * 2f) / Cell);
+            int rows = Mathf.CeilToInt((bounds.height + margin * 2f) / Cell);
+            var b = new Builder();
+            for (int r = 0; r <= rows; r++)
+            {
+                for (int c = 0; c <= columns; c++)
+                {
+                    // Rows run from far to near so the cloth faces up.
+                    var p = new Vector2(bounds.xMin - margin + c * Cell, bounds.yMax + margin - r * Cell);
+                    float cloth = 0f;
+                    foreach (var (area, height) in under)
+                    {
+                        var nearest = new Vector2(Mathf.Clamp(p.x, area.xMin, area.xMax), Mathf.Clamp(p.y, area.yMin, area.yMax));
+                        float away = Vector2.Distance(p, nearest);
+                        var side = p - nearest;
+                        float fold = Mathf.Sin(Mathf.Atan2(side.y, side.x) * 9f + (nearest.x - nearest.y) * 24f) * 0.022f * Mathf.Clamp01(away * 12f);
+                        cloth = Mathf.Max(cloth, height - Mathf.Max(0f, away + fold - 0.015f) * Slope);
+                    }
+                    float ripple = (Mathf.PerlinNoise(p.x * 7f + 9f, p.y * 7f + 5f) - 0.5f) * 0.035f;
+                    b.Vertices.Add(new Vector3(p.x, Mathf.Max(0.004f, cloth + ripple), p.y));
+                    b.Uvs.Add(new Vector2(p.x, p.y + cloth));
+                }
+            }
+            b.Grid(rows + 1, columns + 1);
+            return b.Build("Drape", flat: false);
+        }
+
         /// <summary>Extrudes a clockwise outline in X/Y along Z, pulling the outline in at both ends for a rounded edge.</summary>
         public static Mesh Extrude(IReadOnlyList<Vector2> outline, Vector2 middle, float depth, float bevel)
         {
@@ -95,60 +145,6 @@ namespace NightHaul.Game
                 b.Triangle(new Vector3(middle.x, middle.y, half), Point(i + 1, rings[3]), Point(i, rings[3]));
             }
             return b.Build("Extrusion", flat: true);
-        }
-
-        /// <summary>
-        /// A torn burial shroud over a head and shoulders: hollow eye sockets and an open mouth pressed into the cloth,
-        /// folds that deepen towards a ragged hem. Origin at chest height, facing +Z.
-        /// </summary>
-        public static Mesh Shroud(int seed)
-        {
-            const int Segments = 56;
-            var random = new System.Random(seed);
-            // Height, half width, half depth, fold depth.
-            var rings = new[]
-            {
-                new Vector4(0.80f, 0.001f, 0.001f, 0f), new Vector4(0.79f, 0.05f, 0.055f, 0f), new Vector4(0.76f, 0.10f, 0.11f, 0f),
-                new Vector4(0.70f, 0.135f, 0.15f, 0f), new Vector4(0.65f, 0.145f, 0.16f, 0f), new Vector4(0.60f, 0.145f, 0.16f, 0.002f),
-                new Vector4(0.55f, 0.138f, 0.155f, 0.004f), new Vector4(0.50f, 0.125f, 0.145f, 0.006f), new Vector4(0.45f, 0.115f, 0.13f, 0.01f),
-                new Vector4(0.39f, 0.135f, 0.12f, 0.014f), new Vector4(0.33f, 0.21f, 0.14f, 0.016f), new Vector4(0.25f, 0.27f, 0.16f, 0.018f),
-                new Vector4(0.10f, 0.29f, 0.18f, 0.024f), new Vector4(-0.10f, 0.29f, 0.19f, 0.032f), new Vector4(-0.30f, 0.30f, 0.21f, 0.04f),
-                new Vector4(-0.50f, 0.32f, 0.24f, 0.048f), new Vector4(-0.70f, 0.35f, 0.28f, 0.056f), new Vector4(-0.88f, 0.37f, 0.31f, 0.06f),
-            };
-            var tear = new float[Segments + 1];
-            for (int s = 0; s < Segments; s++)
-            {
-                tear[s] = (float)random.NextDouble() * 0.16f + (s % 7 == 0 ? 0.14f : 0f);
-            }
-            tear[Segments] = tear[0];
-
-            var b = new Builder();
-            for (int r = 0; r < rings.Length; r++)
-            {
-                var ring = rings[r];
-                for (int s = 0; s <= Segments; s++)
-                {
-                    float angle = s * Mathf.PI * 2f / Segments;
-                    float fold = Mathf.Sin(angle * 9f + ring.x * 2.2f) * 0.6f + Mathf.Sin(angle * 16f - ring.x * 3.1f) * 0.4f;
-                    float x = Mathf.Sin(angle) * (ring.y + fold * ring.w);
-                    float z = Mathf.Cos(angle) * (ring.z + fold * ring.w);
-                    float y = ring.x + (r == rings.Length - 1 ? tear[s] : 0f);
-                    if (z > 0f)
-                    {
-                        z -= Dent(x, y, -0.056f, 0.645f, 0.036f, 0.034f) + Dent(x, y, 0.056f, 0.645f, 0.036f, 0.034f) + Dent(x, y, 0f, 0.53f, 0.034f, 0.05f);
-                    }
-                    b.Vertices.Add(new Vector3(x, y, z));
-                    b.Uvs.Add(new Vector2((float)s / Segments * 1.6f, ring.x));
-                }
-            }
-            b.Grid(rings.Length, Segments + 1);
-            return b.Build("Shroud", flat: false);
-        }
-
-        static float Dent(float x, float y, float cx, float cy, float rx, float ry)
-        {
-            float d = (x - cx) * (x - cx) / (rx * rx) + (y - cy) * (y - cy) / (ry * ry);
-            return 0.05f * Mathf.Exp(-d);
         }
 
         sealed class Builder

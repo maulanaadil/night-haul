@@ -14,7 +14,7 @@ namespace NightHaul.EditorTools
         public const string BundleId = "com.example.nighthaul";
         const string RenderPipelinePath = "Assets/Settings/Mobile_RPAsset.asset";
 
-        public static readonly string[] Layers = { "Item", "Interactable", "Hitbox", "Player" };
+        public static readonly string[] Layers = { "Item", "Interactable", "Hitbox", "Player", "FirstPerson" };
 
         [MenuItem("Night Haul/Apply Project Settings")]
         public static void Apply()

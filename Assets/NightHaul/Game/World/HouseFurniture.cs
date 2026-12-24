@@ -21,7 +21,6 @@ namespace NightHaul.Game
         static void Living(Transform r, HousePalette p)
         {
             Rug(r, p, new Vector3(-6f, 0f, 2.5f), new Vector2(3.4f, 2.6f));
-            Model(r, p, "sofa_02", new Vector3(-6f, 0.02f, 1f), 0f, 1.2f);
             Solid(r, "Sofa", new Vector3(-6f, 0.42f, 0.92f), new Vector3(2.17f, 0.84f, 0.95f));
             Model(r, p, "CoffeeTable_01", new Vector3(-6f, 0.02f, 2.8f), 0f, 0.84f);
             Solid(r, "Coffee Table", new Vector3(-6f, 0.23f, 2.8f), new Vector3(1.3f, 0.46f, 0.8f));
@@ -33,7 +32,7 @@ namespace NightHaul.Game
             Model(r, p, "side_table_tall_01", new Vector3(-9.5f, 0.02f, 0.5f));
             Model(r, p, "potted_plant_04", new Vector3(-9.5f, 0.78f, 0.5f), 40f, 1.3f);
             Solid(r, "Plant Stand", new Vector3(-9.5f, 0.4f, 0.5f), new Vector3(0.38f, 0.8f, 0.38f));
-            Model(r, p, "hanging_picture_frame_02", new Vector3(-2.1f, 1.65f, 1.6f), -90f);
+            Picture(r, p, new Vector3(-2.11f, 1.6f, 1.6f), -90f, 11f);
             Closet(r, p, "Coat closet", new Vector3(-9.45f, 0f, 6.1f), 90f);
         }
 
@@ -73,7 +72,6 @@ namespace NightHaul.Game
             Model(r, p, "wooden_table_02", new Vector3(-3.6f, 0.02f, 8.4f));
             Solid(r, "Table", new Vector3(-3.6f, 0.4f, 8.4f), new Vector3(1.13f, 0.8f, 0.71f));
             Chair(r, p, new Vector3(-3.6f, 0.02f, 9.05f), 174f);
-            Chair(r, p, new Vector3(-4.5f, 0.02f, 8.3f), 100f);
             Model(r, p, "painted_wooden_cabinet", new Vector3(-2.42f, 0.02f, 12.75f), -90f);
             Solid(r, "Cabinet", new Vector3(-2.4f, 0.6f, 12.75f), new Vector3(0.6f, 1.2f, 1.2f));
             Closet(r, p, "Pantry", new Vector3(-9.45f, 0f, 8.2f), 90f);
@@ -91,7 +89,7 @@ namespace NightHaul.Game
             Model(r, p, "painted_wooden_cabinet", new Vector3(3.2f, 0.02f, 0.4f));
             Solid(r, "Cabinet", new Vector3(3.2f, 0.6f, 0.42f), new Vector3(1.2f, 1.2f, 0.6f));
             Model(r, p, "standing_picture_frame_01", new Vector3(3.5f, 1.2f, 0.4f), -15f);
-            Model(r, p, "hanging_picture_frame_02", new Vector3(2.1f, 1.7f, 5.8f), 90f);
+            Picture(r, p, new Vector3(2.11f, 1.66f, 5.3f), 90f, -7f);
         }
 
         static void Bedroom(Transform r, HousePalette p)
@@ -100,7 +98,6 @@ namespace NightHaul.Game
             Bed(r, p, new Vector3(6.5f, 0f, 11.75f));
             Model(r, p, "ClassicNightstand_01", new Vector3(8f, 0.02f, 13.55f), 180f, 0.9f);
             Solid(r, "Nightstand", new Vector3(8f, 0.32f, 13.55f), new Vector3(0.52f, 0.64f, 0.4f));
-            TableLamp(r, p, new Vector3(8f, 0.65f, 13.55f), 0.8f);
             Model(r, p, "GothicCommode_01", new Vector3(2.33f, 0.02f, 8.4f), 90f, 0.74f);
             Solid(r, "Dresser", new Vector3(2.33f, 0.455f, 8.4f), new Vector3(0.44f, 0.91f, 0.9f));
             Model(r, p, "ornate_mirror_01", new Vector3(2.1f, 1.75f, 9.2f), 90f);
@@ -117,8 +114,8 @@ namespace NightHaul.Game
             Model(r, p, "standing_picture_frame_01", new Vector3(-1.65f, 0.78f, 7.35f), 75f);
             Model(r, p, "vintage_grandfather_clock_01", new Vector3(1.5f, 0.02f, 13.62f), 180f);
             Solid(r, "Grandfather Clock", new Vector3(1.5f, 1.1f, 13.62f), new Vector3(0.63f, 2.2f, 0.43f));
-            Model(r, p, "hanging_picture_frame_02", new Vector3(-1.9f, 1.7f, 5.6f), 90f);
-            Model(r, p, "hanging_picture_frame_02", new Vector3(1.9f, 1.7f, 7.6f), -90f, 0.8f);
+            Picture(r, p, new Vector3(-1.89f, 1.64f, 5.6f), 90f, 14f);
+            Picture(r, p, new Vector3(1.89f, 1.68f, 7.4f), -90f, -5f, 0.8f);
         }
 
         // ---------- pieces ----------
@@ -127,6 +124,14 @@ namespace NightHaul.Game
         {
             Trim(r, "Rug Border", center + Vector3.up * 0.025f, new Vector3(size.x, 0.01f, size.y), p.RugBorder);
             Trim(r, "Rug", center + Vector3.up * 0.027f, new Vector3(size.x - 0.24f, 0.012f, size.y - 0.24f), p.Rug);
+        }
+
+        /// <summary>A picture that has slipped on its nail.</summary>
+        static void Picture(Transform r, HousePalette p, Vector3 position, float yaw, float slip, float scale = 1f)
+        {
+            var nail = Group(r, "Picture", position, yaw);
+            nail.localRotation *= Quaternion.Euler(0f, 0f, slip);
+            Model(nail, p, "hanging_picture_frame_02", Vector3.zero, 0f, scale);
         }
 
         static void Chair(Transform r, HousePalette p, Vector3 position, float yaw)

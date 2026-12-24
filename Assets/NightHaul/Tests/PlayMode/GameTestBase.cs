@@ -5,6 +5,7 @@ using NightHaul.Core;
 using NightHaul.Game;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
@@ -42,6 +43,11 @@ namespace NightHaul.Tests
             Carrier = Player.GetComponent<ItemCarrier>();
             Bot = UnityEngine.Object.FindFirstObjectByType<TeammateBot>();
             Bot.Wander = false;
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
+            {
+                // Without a graphics device there is no texture for the colour picker's camera to draw into.
+                Session.Hud.ColorPicker.Photographer.enabled = false;
+            }
             yield return null;
         }
 

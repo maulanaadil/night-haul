@@ -1,0 +1,11 @@
+{
+ "materials": [
+  {
+   "name": "wooden_ladder",
+   "diffuse": "wooden_ladder_diff_diff.jpg",
+   "mask": "wooden_ladder_arm_mask.png",
+   "normal": "wooden_ladder_nor_gl_nor.jpg",
+   "alpha": "OPAQUE"
+  }
+ ]
+}

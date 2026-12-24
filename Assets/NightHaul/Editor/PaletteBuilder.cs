@@ -14,79 +14,121 @@ namespace NightHaul.EditorTools
         {
             var p = new HousePalette
             {
-                WoodFloor = Surface("WoodFloor", "wood_floor_worn", 0xB4B8B4),
-                Parquet = Surface("Parquet", "herringbone_parquet", 0xE0D0C0),
-                KitchenFloor = Surface("KitchenFloor", "floor_tiles_06", 0xD8D4CC),
-                Ceiling = Surface("Ceiling", "white_plaster_02", 0xE4DED2),
-                Siding = Surface("Siding", "white_planks_clean", 0xA9B4BC),
+                WoodFloor = Surface("WoodFloor", "old_planks_02", 0xC4BCB0),
+                Parquet = Surface("Parquet", "wood_planks_dirt", 0x98A0A8),
+                KitchenFloor = Surface("KitchenFloor", "worn_tile_floor", 0xFFFFFF),
+                Ceiling = Surface("Ceiling", "worn_mossy_plasterwall", 0xB4AEA2),
+                Siding = Surface("Siding", "weathered_peeling_timber", 0xB8BCC0),
                 Roof = Surface("Roof", "grey_roof_tiles", 0xB0B0B8),
-                LivingWall = Surface("LivingWall", "beige_wall_001", 0xA8B59A),
-                KitchenWall = Surface("KitchenWall", "beige_wall_001", 0xF2E6CC),
-                StudyWall = Surface("StudyWall", "beige_wall_001", 0x7F9A94),
-                BedroomWall = Surface("BedroomWall", "beige_wall_001", 0xCDBDB4),
-                HallWall = Surface("HallWall", "beige_wall_001", 0xE0C99A),
-                WallTile = Surface("WallTile", "long_white_tiles", 0xF0F0EA),
+                LivingWall = Surface("LivingWall", "decrepit_wallpaper", 0xC8D0B4),
+                KitchenWall = Surface("KitchenWall", "damaged_plaster", 0xC4C0B4),
+                StudyWall = Surface("StudyWall", "worn_plaster_wall", 0xA8BCC4),
+                BedroomWall = Surface("BedroomWall", "peeling_painted_wall", 0xB0A09C),
+                HallWall = Surface("HallWall", "worn_plaster_wall", 0xE4D8BC),
+                WallTile = Surface("WallTile", "long_white_tiles", 0xA8A48C),
                 DarkWood = Surface("DarkWood", "dark_wood", 0x9A9C96),
-                Panel = Surface("Panel", "wood_cabinet_worn_long", 0xA8A49A),
-                KitchenWood = Surface("KitchenWood", "kitchen_wood", 0xC2CCB8),
-                Marble = Surface("Marble", "marble_01", 0xBEBAB4),
+                Panel = Surface("Panel", "wood_cabinet_worn_long", 0x868480),
+                KitchenWood = Surface("KitchenWood", "kitchen_wood", 0x8C9486),
+                Marble = Surface("Marble", "marble_01", 0x8A8680),
                 Brick = Surface("Brick", "red_brick_03", 0xD0B8AC),
-                Rug = Surface("Rug", "quatrefoil_jacquard_fabric", 0xB09088),
-                RugBorder = Surface("RugBorder", "rough_linen", 0x8A6F55),
-                Curtain = Surface("Curtain", "velour_velvet", 0xA08078),
-                Grass = Surface("Grass", "leafy_grass", 0xB4C0A8),
+                Rug = Surface("Rug", "quatrefoil_jacquard_fabric", 0x74605C),
+                RugBorder = Surface("RugBorder", "rough_linen", 0x574838),
+                Curtain = Surface("Curtain", "velour_velvet", 0x6E5E58),
+                Grass = Surface("Grass", "withered_grass", 0x747A64),
                 Path = Surface("Path", "patterned_brick_floor", 0xC8C0B8),
                 Asphalt = Surface("Asphalt", "asphalt_02", 0xB8B8BC),
                 Fence = Surface("Fence", "weathered_planks", 0xB8AEA4),
                 Steel = Plain("Steel", 0xA9AEB2, 0.62f, 0.85f),
                 Brass = Plain("Brass", 0xC79A4E, 0.68f, 0.95f),
                 Silver = Plain("Silver", 0xD9DCDF, 0.78f, 0.95f),
-                Enamel = Plain("Enamel", 0xD6D8C8, 0.72f),
+                Enamel = Plain("Enamel", 0xA8A690, 0.5f),
                 SafePaint = Plain("SafePaint", 0x2E4238, 0.55f, 0.3f),
                 Black = Plain("Black", 0x0E0E10, 0.35f),
                 Rubber = Plain("Rubber", 0x1C1C1E, 0.2f),
                 VanPaint = Plain("VanPaint", 0xA9B2B0, 0.72f, 0.15f),
                 Glass = Plain("Glass", 0x9FB4C8, 0.92f),
                 Globe = Plain("Globe", 0xFFFFFF, 0.62f),
-                Shade = Plain("Shade", 0xE8C795, 0.05f, 0f, new Color(1f, 0.6f, 0.28f) * 1.5f),
-                Bulb = Plain("Bulb", 0xFFF0D0, 0.2f, 0f, new Color(1f, 0.78f, 0.5f) * 3f),
+                Shade = Plain("Shade", 0x8A7458, 0.05f),
                 VanGlow = Plain("VanGlow", 0x1E5A30, 0.2f, 0f, new Color(0.2f, 0.9f, 0.4f) * 1.6f),
                 HeadLamp = Plain("HeadLamp", 0xE8ECF0, 0.9f, 0f, new Color(0.9f, 0.95f, 1f) * 0.4f),
                 TailLamp = Plain("TailLamp", 0x8A1410, 0.8f, 0f, new Color(1f, 0.1f, 0.06f) * 0.5f),
                 Candle = Plain("Candle", 0xEDE3CB, 0.4f),
+                Rubble = Surface("Rubble", "concrete_debris", 0xB4ACA0),
+                Leaf = Plain("Leaf", 0x5A3E24, 0.15f),
+                Sheet = Surface("Sheet", "rough_linen", 0xC4C0B4),
+                Flame = Plain("Flame", 0xFFD9A0, 0.1f, 0f, new Color(1f, 0.62f, 0.24f) * 5f),
+                Bark = Plain("Bark", 0x2C2620, 0.15f),
+                Cobweb = Decal("Cobweb", DecayPainter.Cobweb(), 0.1f),
+                Damp = Decal("Damp", DecayPainter.Damp(), 0.35f),
+                BloodTrail = Decal("BloodTrail", DecayPainter.BloodTrail(), 0.72f),
+                BloodHands = Decal("BloodHands", DecayPainter.BloodHands(), 0.6f),
                 Books = new[]
                 {
                     Plain("BookRed", 0x6E2A24, 0.3f), Plain("BookGreen", 0x2E4434, 0.3f), Plain("BookBlue", 0x2A3850, 0.3f),
                     Plain("BookTan", 0x9A7A50, 0.25f), Plain("BookCream", 0xB8AA8C, 0.2f),
                 },
-                GhostBody = Surface("GhostBody", "rough_linen", 0x8C98A4),
-                GhostEye = Plain("GhostEye", 0x030304, 0.1f),
+                GhostHead = Plain("GhostHead", 0xFFFFFF, 0.34f, 0f, new Color(0.75f, 0.8f, 0.85f) * 0.5f),
+                GhostHands = Plain("GhostHands", 0xFFFFFF, 0.36f),
+                GhostGown = Plain("GhostGown", 0xFFFFFF, 0.12f),
+                GhostHair = Plain("GhostHair", 0xFFFFFF, 0.5f),
                 Models = ArtLibrary.LoadModels(),
-                Mover = MoverRig.LoadFigure(),
-                MoverAnimator = MoverRig.CreateController(),
+                Skin = Plain("Skin", 0xF0509A, 0.72f),
+                SkinShade = Plain("SkinShade", 0x7A2A50, 0.6f),
+                Canvas = Surface("Canvas", "rough_linen", 0x8A7A58),
+                HeadTorch = Plain("HeadTorch", 0xF4F8FF, 0.9f, 0f, new Color(0.9f, 0.95f, 1f) * 1.4f),
             };
+            p.Mover = MoverFigureBuilder.Build(p);
+            MoverFigureBuilder.BuildHands(p);
             p.Globe.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(ArtImporter.ThirdParty + "NASA/earth_diff.jpg"));
             p.Shade.SetFloat("_Cull", 0f);
             p.Shade.doubleSidedGI = true;
             p.Curtain.SetFloat("_Cull", 0f);
             p.Curtain.doubleSidedGI = true;
+            p.Sheet.SetFloat("_Cull", 0f);
+            p.Sheet.doubleSidedGI = true;
+            p.Cobweb.SetFloat("_Cull", 0f);
+            p.Siding.SetFloat("_Smoothness", 0.45f);
+            p.Roof.SetFloat("_Smoothness", 0.5f);
             MaterialModes.Transparent(p.Glass);
             SetAlpha(p.Glass, 0.22f);
-            MaterialModes.Transparent(p.GhostBody);
-            // Writing depth keeps the folds behind from showing through the front of the cloth.
-            p.GhostBody.SetFloat("_ZWrite", 1f);
-            p.GhostBody.SetFloat("_Cull", 2f);
-            SetAlpha(p.GhostBody, 0.86f);
-            Emit(p.GhostBody, new Color(0.1f, 0.14f, 0.2f));
+            PaintGhost(p);
+            p.Ghost = GhostFigureBuilder.Build(p);
             Tint(p, "old_tyre", new Color(0.16f, 0.16f, 0.17f));
-            Tint(p, "fern_02", new Color(1.9f, 1.9f, 1.7f));
-            Tint(p, "metal_office_desk", new Color(0.7f, 0.68f, 0.64f));
+            Tint(p, "fern_02", new Color(1.5f, 1.25f, 0.85f));
+            Tint(p, "CoffeeTable_01", new Color(0.6f, 0.4f, 0.42f));
+            Tint(p, "metal_office_desk", new Color(0.55f, 0.52f, 0.47f));
+            foreach (var faded in new[]
+            {
+                "ArmChair_01", "GreenChair_01", "wooden_bookshelf_worn", "painted_wooden_cabinet", "electric_stove", "GothicBed_01",
+                "GothicCommode_01", "ClassicConsole_01", "ClassicNightstand_01", "Rockingchair_01", "ornate_mirror_01", "potted_plant_04", "wooden_table_02",
+            })
+            {
+                Tint(p, faded, new Color(0.66f, 0.63f, 0.58f));
+            }
             foreach (var part in p.Models["GothicBed_01"].GetComponentsInChildren<Renderer>())
             {
                 part.sharedMaterial.SetFloat("_Cull", 2f);
             }
             AssetDatabase.SaveAssets();
             return p;
+        }
+
+        static void PaintGhost(HousePalette p)
+        {
+            Texture2D Source(string file) => AssetDatabase.LoadAssetAtPath<Texture2D>($"{ArtImporter.ThirdParty}Rocketbox/{file}.jpg");
+            ArtLibrary.SetMaps(p.GhostHead, GhostPainter.Head(Source("head_diff")), null, Source("head_nor"));
+            ArtLibrary.SetMaps(p.GhostHands, GhostPainter.Hands(Source("hands_diff")), null, Source("hands_nor"));
+            ArtLibrary.SetMaps(p.GhostGown, GhostPainter.Gown(), null, null);
+            ArtLibrary.SetMaps(p.GhostHair, GhostPainter.Hair(), null, null);
+            p.GhostHead.SetTexture("_EmissionMap", GhostPainter.EyeGlow());
+            // Metallic, so the shine takes the strands' own dark colours instead of greying them out.
+            p.GhostHair.SetFloat("_Metallic", 1f);
+            p.GhostHair.SetFloat("_Smoothness", 0.5f);
+            p.GhostHair.SetFloat("_EnvironmentReflections", 0f);
+            p.GhostHair.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
+            p.GhostGown.SetFloat("_Smoothness", 0.1f);
+            MaterialModes.Cutout(p.GhostGown);
+            MaterialModes.Cutout(p.GhostHair);
         }
 
         static void Tint(HousePalette p, string model, Color color)
@@ -105,6 +147,15 @@ namespace NightHaul.EditorTools
             return material;
         }
 
+        static Material Decal(string name, Texture2D picture, float smoothness)
+        {
+            var material = Plain(name, 0xFFFFFF, smoothness);
+            ArtLibrary.SetMaps(material, picture, null, null);
+            material.SetFloat("_Smoothness", smoothness);
+            MaterialModes.Decal(material);
+            return material;
+        }
+
         static Material Plain(string name, uint rgb, float smoothness, float metallic = 0f, Color? emission = null)
         {
             var material = ArtLibrary.LoadOrCreate($"{Folder}/{name}.mat");
@@ -115,6 +166,12 @@ namespace NightHaul.EditorTools
             if (emission.HasValue)
             {
                 Emit(material, emission.Value);
+            }
+            else
+            {
+                material.DisableKeyword("_EMISSION");
+                material.SetColor("_EmissionColor", Color.black);
+                material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.EmissiveIsBlack;
             }
             EditorUtility.SetDirty(material);
             return material;

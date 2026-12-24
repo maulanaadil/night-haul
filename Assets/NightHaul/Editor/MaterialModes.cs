@@ -33,6 +33,16 @@ namespace NightHaul.EditorTools
             material.SetShaderPassEnabled("ShadowCaster", false);
         }
 
+        /// <summary>A mark on a surface: fully clear where the picture is, without a sheen of its own.</summary>
+        public static void Decal(Material material)
+        {
+            Transparent(material);
+            material.SetFloat("_BlendModePreserveSpecular", 0f);
+            material.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+            material.SetFloat("_EnvironmentReflections", 0f);
+            material.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
+        }
+
         public static void Glass(Material material)
         {
             Transparent(material);

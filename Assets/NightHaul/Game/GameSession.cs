@@ -15,14 +15,16 @@ namespace NightHaul.Game
     {
         public const int LocalPlayerId = 1;
         public const int TeammateId = 2;
+        public const string ColorPrefKey = "night-haul.color";
+        const int TeammateColor = 7;
 
         /// <summary>Set before loading the scene to change the round rules (tests use short rounds).</summary>
         public static RoundConfig ConfigOverride;
         public static GameSession Current { get; private set; }
 
         [SerializeField] NavMeshSurface navSurface;
-        [SerializeField] Material ghostBodyMaterial;
-        [SerializeField] Material ghostEyeMaterial;
+        [SerializeField] GameObject ghostPrefab;
+        [SerializeField] GameObject figurePrefab;
         [SerializeField] PlayerAgent localPlayer;
         [SerializeField] DeliveryZone van;
 
@@ -33,6 +35,8 @@ namespace NightHaul.Game
 
         public RoundState Round { get; private set; }
         public NoiseBus Noise { get; } = new NoiseBus();
+        public PlayerColors Colors { get; } = new PlayerColors();
+        public GameObject FigurePrefab => figurePrefab;
         public PlayerAgent LocalPlayer => localPlayer;
         public PlayerController LocalController { get; private set; }
         public DeliveryZone Van => van;
@@ -42,11 +46,11 @@ namespace NightHaul.Game
         public bool IsPaused { get; private set; }
         public bool WantsCursorCapture => Round != null && Round.IsPlaying && !IsPaused && !localPlayer.IsDead;
 
-        public void Configure(NavMeshSurface surface, Material ghostBody, Material ghostEye, PlayerAgent local, DeliveryZone zone)
+        public void Configure(NavMeshSurface surface, GameObject ghost, GameObject figure, PlayerAgent local, DeliveryZone zone)
         {
             navSurface = surface;
-            ghostBodyMaterial = ghostBody;
-            ghostEyeMaterial = ghostEye;
+            ghostPrefab = ghost;
+            figurePrefab = figure;
             localPlayer = local;
             van = zone;
         }
@@ -76,13 +80,16 @@ namespace NightHaul.Game
         void Start()
         {
             Round.AddPlayer(localPlayer.PlayerId, localPlayer.DisplayName);
+            Colors.Join(localPlayer.PlayerId, PlayerPrefs.GetInt(ColorPrefKey, 0));
             foreach (var agent in PlayerAgent.All)
             {
                 if (agent != localPlayer && Round.GetPlayer(agent.PlayerId) == null)
                 {
                     Round.AddPlayer(agent.PlayerId, agent.DisplayName);
+                    Colors.Join(agent.PlayerId, TeammateColor);
                 }
             }
+            ShowColors();
             foreach (var p in FindObjectsByType<PatrolPoint>(FindObjectsSortMode.InstanceID))
             {
                 patrolPoints.Add(p.transform.position.ToNumerics());
@@ -160,9 +167,8 @@ namespace NightHaul.Game
             {
                 position = hit.position;
             }
-            var ghost = GhostFactory.Create(position, yawDegrees, ghostBodyMaterial, ghostEyeMaterial, out var visual, out var glow);
-            var agent = ghost.GetComponent<GhostAgent>();
-            agent.Init(this, patrolPoints, ghostSeed++, visual, glow);
+            var agent = Instantiate(ghostPrefab, position, Quaternion.Euler(0f, yawDegrees, 0f)).GetComponent<GhostAgent>();
+            agent.Init(this, patrolPoints, ghostSeed++);
             ghosts.Add(agent);
             return agent;
         }
@@ -221,6 +227,24 @@ namespace NightHaul.Game
             if (next == GhostState.Chase && ghost.ChaseTargetId == localPlayer.PlayerId && !localPlayer.IsDead)
             {
                 Hud.Toast("It sees you! Run or hide!", 2f);
+            }
+        }
+
+        /// <summary>Changes the local player's colour and remembers it for the next round.</summary>
+        public void ChooseColor(int color)
+        {
+            if (Colors.Change(localPlayer.PlayerId, color))
+            {
+                PlayerPrefs.SetInt(ColorPrefKey, color);
+                ShowColors();
+            }
+        }
+
+        void ShowColors()
+        {
+            foreach (var agent in PlayerAgent.All)
+            {
+                agent.SetColor(PlayerColors.Palette[Colors.Of(agent.PlayerId)]);
             }
         }
 

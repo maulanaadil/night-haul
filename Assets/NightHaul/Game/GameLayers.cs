@@ -12,6 +12,7 @@ namespace NightHaul.Game
         public const int Interactable = 9;
         public const int Hitbox = 10;
         public const int Player = 11;
+        public const int FirstPerson = 12;
 
         /// <summary>Walls and furniture: what blocks sight.</summary>
         public const int SightBlockers = (1 << Default) | (1 << Interactable);

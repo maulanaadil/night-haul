@@ -31,6 +31,7 @@ namespace NightHaul.Game
             modifier.overrideArea = true;
             modifier.area = 1;
             HouseFurniture.Build(furniture, p);
+            HouseDecay.Build(furniture, p);
             HouseYard.BuildPlants(furniture, p);
             HouseYard.BuildVan(furniture, p);
             HouseLighting.Build(level.transform, p);
@@ -47,12 +48,12 @@ namespace NightHaul.Game
             zone.transform.position = VanZoneCenter;
             zone.Configure(VanZoneSize);
 
-            var player = BuildPlayer(level.transform);
+            var player = BuildPlayer(level.transform, p);
             BuildTeammate(level.transform, p, new Vector3(1.6f, 0.05f, -4.6f));
 
             var session = new GameObject("Game Session").AddComponent<GameSession>();
             session.transform.SetParent(level.transform);
-            session.Configure(surface, p.GhostBody, p.GhostEye, player, zone);
+            session.Configure(surface, p.Ghost, p.Mover, player, zone);
             return level;
         }
 
@@ -145,7 +146,7 @@ namespace NightHaul.Game
 
         // ---------- characters ----------
 
-        static PlayerAgent BuildPlayer(Transform parent)
+        static PlayerAgent BuildPlayer(Transform parent, HousePalette p)
         {
             var go = new GameObject("Player");
             go.layer = GameLayers.Player;
@@ -181,19 +182,22 @@ namespace NightHaul.Game
             flashGo.transform.localPosition = new Vector3(0.15f, -0.15f, 0.1f);
             var flash = flashGo.AddComponent<Light>();
             flash.type = LightType.Spot;
-            flash.range = 16f;
+            flash.range = 20f;
             flash.spotAngle = 66f;
             flash.innerSpotAngle = 14f;
-            flash.intensity = 3.4f;
+            flash.intensity = 6f;
             flash.color = new Color(1f, 0.95f, 0.85f);
             flash.shadows = LightShadows.Hard;
+            flash.cullingMask = ~(1 << GameLayers.FirstPerson);
+            flashGo.AddComponent<FlashlightBeam>();
+            BuildHands(camGo.transform, p);
 
             var hold = new GameObject("Hold Point").transform;
             hold.SetParent(camGo.transform, false);
             hold.localPosition = new Vector3(0f, -0.42f, 1.2f);
 
             var agent = go.AddComponent<PlayerAgent>();
-            agent.Configure(GameSession.LocalPlayerId, "You", true, head);
+            agent.Configure(GameSession.LocalPlayerId, "You", true, head, AddFigure(go.transform, p));
             go.AddComponent<ItemCarrier>().Configure(hold, camGo.transform);
             go.AddComponent<Interactor>();
             go.AddComponent<Shover>();
@@ -202,6 +206,61 @@ namespace NightHaul.Game
             go.AddComponent<ScriptedInput>();
             AddHitbox(go.transform, agent);
             return agent;
+        }
+
+        static void BuildHands(Transform view, HousePalette p)
+        {
+            var root = new GameObject("Hands").transform;
+            root.SetParent(view, false);
+            var skin = new List<Renderer>();
+            Transform Limb(string name, Mesh mesh, bool mirrored)
+            {
+                var pivot = new GameObject(name).transform;
+                pivot.SetParent(root, false);
+                var limb = HouseParts.Part(pivot, "Skin", mesh, Vector3.zero, p.Skin);
+                limb.transform.localScale = new Vector3(mirrored ? -1f : 1f, 1f, 1f);
+                skin.Add(limb.GetComponent<Renderer>());
+                return pivot;
+            }
+            var parts = new[]
+            {
+                Limb("Left Hand", p.HandMesh, true), Limb("Left Arm", p.ArmMesh, false),
+                Limb("Right Hand", p.HandMesh, false), Limb("Right Arm", p.ArmMesh, false),
+                Limb("Torch Hand", p.FistMesh, false), Limb("Torch Arm", p.ArmMesh, false),
+            };
+            parts[4].localScale = Vector3.one * 0.78f;
+            var alongZ = Quaternion.Euler(90f, 0f, 0f);
+            Barrel(parts[4], "Barrel", new Vector3(0f, 0f, 0.05f), new Vector3(0.05f, 0.1f, 0.05f), p.Black);
+            Barrel(parts[4], "Rim", new Vector3(0f, 0f, 0.155f), new Vector3(0.074f, 0.025f, 0.074f), p.Rubber);
+            var lens = Barrel(parts[4], "Lens", new Vector3(0f, 0f, 0.181f), new Vector3(0.062f, 0.002f, 0.062f), p.HeadTorch);
+            GameObject Barrel(Transform parent, string name, Vector3 position, Vector3 size, Material material)
+            {
+                var part = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                Object.DestroyImmediate(part.GetComponent<Collider>());
+                part.name = name;
+                part.transform.SetParent(parent, false);
+                part.transform.localPosition = position;
+                part.transform.localRotation = alongZ;
+                part.transform.localScale = size;
+                part.GetComponent<Renderer>().sharedMaterial = material;
+                return part;
+            }
+
+            // The flashlight would burn out hands this close, so they get a small light of their own.
+            var glow = new GameObject("Hand Light").AddComponent<Light>();
+            glow.transform.SetParent(root, false);
+            glow.transform.localPosition = new Vector3(0f, 0.25f, 0.1f);
+            glow.type = LightType.Point;
+            glow.range = 2f;
+            glow.intensity = 0.13f;
+            glow.color = new Color(1f, 0.95f, 0.88f);
+            glow.cullingMask = 1 << GameLayers.FirstPerson;
+            foreach (var part in root.GetComponentsInChildren<Renderer>())
+            {
+                part.gameObject.layer = GameLayers.FirstPerson;
+                part.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            root.gameObject.AddComponent<FirstPersonHands>().Configure(parts, lens, skin.ToArray());
         }
 
         static void BuildTeammate(Transform parent, HousePalette p, Vector3 position)
@@ -219,11 +278,7 @@ namespace NightHaul.Game
             var nav = go.AddComponent<NavMeshAgent>();
             nav.enabled = false;
 
-            var figure = Object.Instantiate(p.Mover, go.transform, false);
-            figure.name = "Model";
-            var animator = figure.GetComponent<Animator>();
-            animator.runtimeAnimatorController = p.MoverAnimator;
-            animator.applyRootMotion = false;
+            var figure = AddFigure(go.transform, p);
 
             var head = new GameObject("Head").transform;
             head.SetParent(go.transform, false);
@@ -238,9 +293,16 @@ namespace NightHaul.Game
             torch.shadows = LightShadows.None;
 
             var agent = go.AddComponent<PlayerAgent>();
-            agent.Configure(GameSession.TeammateId, "Teammate", false, head);
-            go.AddComponent<TeammateBot>().Configure(animator);
+            agent.Configure(GameSession.TeammateId, "Teammate", false, head, figure);
+            go.AddComponent<TeammateBot>();
             AddHitbox(go.transform, agent);
+        }
+
+        static MoverFigure AddFigure(Transform parent, HousePalette p)
+        {
+            var figure = Object.Instantiate(p.Mover, parent, false);
+            figure.name = "Figure";
+            return figure.GetComponent<MoverFigure>();
         }
 
         static void AddHitbox(Transform parent, PlayerAgent owner)

@@ -44,9 +44,12 @@ namespace NightHaul.EditorTools
                 return;
             }
             var importer = (ModelImporter)assetImporter;
-            if (assetPath.StartsWith(MoverRig.Folder))
+            if (assetPath == GhostFigureBuilder.SourceModel)
             {
-                MoverRig.ConfigureImport(importer, assetPath);
+                // Only read while building the ghost; the game uses the mesh made from it.
+                importer.animationType = ModelImporterAnimationType.Generic;
+                importer.importAnimation = false;
+                importer.isReadable = true;
                 return;
             }
             importer.animationType = ModelImporterAnimationType.None;

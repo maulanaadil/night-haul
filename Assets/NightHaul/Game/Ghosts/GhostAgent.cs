@@ -21,12 +21,13 @@ namespace NightHaul.Game
         static readonly Color SearchColor = new Color(1f, 0.55f, 0.2f);
         static readonly Color ChaseColor = new Color(1f, 0.15f, 0.1f);
 
+        [SerializeField] GhostFigure figure;
+        [SerializeField] Light glow;
+
         NavMeshAgent agent;
         GhostBrain brain;
         GameSession session;
-        Light glow;
         AudioSource hum;
-        Transform body;
         float lastHeard;
         Vector3 lastDestination = new Vector3(float.MaxValue, 0f, 0f);
 
@@ -35,11 +36,15 @@ namespace NightHaul.Game
         public GhostBrain Brain => brain;
         public readonly List<GhostState> History = new List<GhostState>();
 
-        public void Init(GameSession owner, IReadOnlyList<System.Numerics.Vector3> patrolPoints, int seed, Transform visual, Light light)
+        public void Configure(GhostFigure body, Light light)
+        {
+            figure = body;
+            glow = light;
+        }
+
+        public void Init(GameSession owner, IReadOnlyList<System.Numerics.Vector3> patrolPoints, int seed)
         {
             session = owner;
-            body = visual;
-            glow = light;
             agent = GetComponent<NavMeshAgent>();
             agent.radius = 0.35f;
             agent.height = 1.9f;
@@ -178,17 +183,9 @@ namespace NightHaul.Game
 
         void Animate()
         {
-            if (body != null)
-            {
-                float bob = Mathf.Sin(Time.time * 2.2f + GetInstanceID()) * 0.08f;
-                body.localPosition = new Vector3(0f, 1.05f + bob, 0f);
-            }
-            if (glow != null)
-            {
-                var target = StateColor(brain.State);
-                glow.color = Color.Lerp(glow.color, target, 6f * Time.deltaTime);
-                glow.intensity = brain.State == GhostState.Chase ? 3.2f + Mathf.Sin(Time.time * 20f) * 0.6f : 2.2f;
-            }
+            figure.Animate(brain.State, Time.deltaTime);
+            glow.color = Color.Lerp(glow.color, StateColor(brain.State), 6f * Time.deltaTime);
+            glow.intensity = brain.State == GhostState.Chase ? 2.2f + Mathf.Sin(Time.time * 20f) * 0.6f : 1.1f;
             if (hum != null)
             {
                 hum.pitch = brain.State == GhostState.Chase ? 1.35f : (brain.State == GhostState.Patrol ? 0.9f : 1.1f);

@@ -11,11 +11,14 @@ namespace NightHaul.Game
         public Material DarkWood, Panel, KitchenWood, Marble, Brick, Rug, RugBorder, Curtain;
         public Material Grass, Path, Asphalt, Fence;
         public Material Steel, Brass, Silver, Enamel, SafePaint, Black, Rubber, Glass, Globe;
-        public Material Shade, Bulb, VanPaint, VanGlow, HeadLamp, TailLamp, Candle;
+        public Material Shade, VanPaint, VanGlow, HeadLamp, TailLamp, Candle;
+        public Material Rubble, Leaf, Sheet, Flame, Bark, Cobweb, Damp, BloodTrail, BloodHands;
         public Material[] Books;
-        public Material GhostBody, GhostEye;
+        public Material GhostHead, GhostHands, GhostGown, GhostHair;
+        public GameObject Ghost;
         public Dictionary<string, GameObject> Models;
+        public Material Skin, SkinShade, Canvas, HeadTorch;
         public GameObject Mover;
-        public RuntimeAnimatorController MoverAnimator;
+        public Mesh HandMesh, FistMesh, ArmMesh;
     }
 }

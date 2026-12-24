@@ -149,8 +149,11 @@ namespace NightHaul.Game
         {
             float height = o.Top - o.Bottom;
             float y = (o.Top + o.Bottom) * 0.5f;
-            var glass = Box(wall, "Window Glass", new Vector3(o.Middle, y, 0f), new Vector3(o.Width, height, 0.02f), p.Glass);
-            glass.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            Solid(wall, "Window Glass", new Vector3(o.Middle, y, 0f), new Vector3(o.Width, height, 0.02f));
+            var random = new System.Random(Mathf.RoundToInt(o.Middle * 10f + wall.position.x + wall.position.z * 3f));
+            float Next(float a, float b) => Mathf.Lerp(a, b, (float)random.NextDouble());
+            BrokenGlass(wall, p, o, Next);
+            Boards(wall, p, o, -inward * (Half + 0.045f), Next);
 
             foreach (var x in new[] { o.From, o.To })
             {
@@ -165,8 +168,35 @@ namespace NightHaul.Game
             Rod(wall, "Curtain Rail", new Vector3(o.From - 0.35f, o.Top + 0.16f, z), new Vector3(o.To + 0.35f, o.Top + 0.16f, z), 0.014f, p.Brass);
             foreach (var x in new[] { o.From - 0.08f, o.To + 0.08f })
             {
-                Part(wall, "Curtain", ProceduralMesh.Curtain(0.5f, 1.75f, 5, 0.035f), new Vector3(x, o.Top + 0.15f, z), p.Curtain)
-                    .transform.localRotation = Quaternion.Euler(0f, inward > 0f ? 0f : 180f, 0f);
+                // Each curtain has lost some of its length and hangs from fewer rings than it should.
+                Part(wall, "Curtain", ProceduralMesh.Curtain(Next(0.28f, 0.55f), Next(0.95f, 1.8f), 4, 0.035f), new Vector3(x, o.Top + 0.13f, z), p.Curtain)
+                    .transform.localRotation = Quaternion.Euler(0f, inward > 0f ? 0f : 180f, Next(-9f, 9f));
+            }
+        }
+
+        /// <summary>Shards still held by the frame.</summary>
+        static void BrokenGlass(Transform wall, HousePalette p, Opening o, System.Func<float, float, float> next)
+        {
+            var corners = new[] { new Vector2(o.From, o.Bottom), new Vector2(o.From, o.Top), new Vector2(o.To, o.Top), new Vector2(o.To, o.Bottom) };
+            for (int i = 0; i < 4; i++)
+            {
+                var corner = corners[i];
+                var along = (corners[(i + 1) % 4] - corner) * next(0.2f, 0.62f);
+                var other = (corners[(i + 3) % 4] - corner) * next(0.2f, 0.62f);
+                var outline = new[] { other, Vector2.zero, along, (along + other) * next(0.3f, 0.45f) };
+                Part(wall, "Shard", ProceduralMesh.Extrude(outline, (along + other) * 0.25f, 0.008f, 0.001f), new Vector3(corner.x, corner.y, 0f), p.Glass)
+                    .GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+        }
+
+        /// <summary>Planks nailed across the outside, with gaps that let the moon through.</summary>
+        static void Boards(Transform wall, HousePalette p, Opening o, float z, System.Func<float, float, float> next)
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                float y = Mathf.Lerp(o.Bottom + 0.1f, o.Top - 0.08f, i / 3f) + next(-0.06f, 0.06f);
+                var board = Trim(wall, "Board", new Vector3(o.Middle + next(-0.08f, 0.08f), y, z + (i % 2) * Mathf.Sign(z) * 0.022f), new Vector3(o.Width + next(0.25f, 0.55f), next(0.12f, 0.17f), 0.022f), p.Fence);
+                board.transform.localRotation = Quaternion.Euler(0f, 0f, i == 2 ? next(-19f, -10f) : next(-5f, 7f));
             }
         }
 
@@ -176,6 +206,8 @@ namespace NightHaul.Game
             {
                 // Both leaves stand open, folded back against the front of the house.
                 var leaf = Group(walls, "Front Door Leaf", new Vector3(side * 1.24f, 1.08f, -0.17f));
+                // One of them has come off its top hinge.
+                leaf.localRotation = Quaternion.Euler(0f, 0f, side > 0f ? -6f : 0f);
                 Trim(leaf, "Leaf", Vector3.zero, new Vector3(0.76f, 2.12f, 0.05f), p.DarkWood, turnGrain: true);
                 foreach (var y in new[] { -0.55f, 0.48f })
                 {

@@ -107,7 +107,7 @@ namespace NightHaul.Tests
             {
                 Player.Teleport(from, 0f, 0f);
                 Player.LookAt(to);
-                yield return null;
+                yield return new WaitForSeconds(0.6f);
                 yield return Capture(name);
             }
 
@@ -121,6 +121,7 @@ namespace NightHaul.Tests
         public IEnumerator Loot()
         {
             Session.Hud.Canvas.gameObject.SetActive(false);
+            Player.View.GetComponentInChildren<FirstPersonHands>().gameObject.SetActive(false);
             foreach (var item in new System.Collections.Generic.List<LootItem>(LootItem.All))
             {
                 var target = item.transform.position;
@@ -129,6 +130,7 @@ namespace NightHaul.Tests
                 Player.enabled = false;
                 Player.View.transform.position = target + side.normalized * 0.95f + Vector3.up * 0.35f;
                 Player.View.transform.LookAt(target);
+                yield return new WaitForSeconds(0.6f);
                 yield return Capture("loot-" + item.Definition.Id);
             }
         }
@@ -183,6 +185,46 @@ namespace NightHaul.Tests
             Session.GhostTouched(ghost, Bot.Agent);
             yield return new WaitForSeconds(0.5f);
             yield return Capture("06-results");
+        }
+
+        [UnityTest]
+        public IEnumerator Characters()
+        {
+            // The teammate up close, in the hall and lit by the player's flashlight.
+            Bot.Agent.GetComponent<UnityEngine.AI.NavMeshAgent>().Warp(new Vector3(0.2f, 0f, 4.2f));
+            Bot.transform.rotation = Quaternion.Euler(0f, 200f, 0f);
+            yield return StandAndAim(new Vector3(-0.3f, 0.05f, 1.9f), new Vector3(0.2f, 0.95f, 4.2f));
+            yield return new WaitForSeconds(0.6f);
+            yield return Capture("char-teammate");
+
+            Session.SetPaused(true);
+            yield return null;
+            Session.Hud.ColorPicker.Choose(6);
+            yield return null;
+            yield return null;
+            var photographer = Session.Hud.ColorPicker.Photographer;
+            Render(photographer, photographer.targetTexture);
+            yield return Capture("char-picker");
+            Session.Hud.ColorPicker.Choose(0);
+            Session.SetPaused(false);
+
+            // A clear view of the ghost, then of it lunging.
+            Bot.Agent.GetComponent<UnityEngine.AI.NavMeshAgent>().Warp(new Vector3(-6f, 0f, 9.5f));
+            var ghost = SpawnGhostFacing(new Vector3(0.1f, 0f, 5.2f), new Vector3(0f, 0f, 12f));
+            ghost.enabled = false;
+            ghost.transform.rotation = Quaternion.Euler(0f, 190f, 0f);
+            ghost.GetComponentInChildren<GhostFigure>().Pose(0f, 0.6f, 0f, 1f);
+            yield return StandAndAim(new Vector3(-0.3f, 0.05f, 2.9f), new Vector3(0.1f, 1.05f, 5.2f));
+            yield return new WaitForSeconds(0.6f);
+            yield return Capture("char-ghost");
+
+            ghost.gameObject.SetActive(false);
+            Bot.Agent.GetComponent<UnityEngine.AI.NavMeshAgent>().Warp(new Vector3(0.3f, 0f, 4.4f));
+            Bot.transform.rotation = Quaternion.Euler(0f, 120f, 0f);
+            Session.GhostTouched(null, Bot.Agent);
+            yield return StandAndAim(new Vector3(-0.3f, 0.05f, 2.4f), new Vector3(0.1f, 0.2f, 4.4f));
+            yield return new WaitForSeconds(0.6f);
+            yield return Capture("char-fallen");
         }
 
         [UnityTest]

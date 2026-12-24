@@ -1,0 +1,11 @@
+{
+ "materials": [
+  {
+   "name": "cardboard_box_01",
+   "diffuse": "cardboard_box_01_diff_diff.jpg",
+   "mask": "cardboard_box_01_arm_mask.png",
+   "normal": "cardboard_box_01_nor_gl_nor.jpg",
+   "alpha": "OPAQUE"
+  }
+ ]
+}

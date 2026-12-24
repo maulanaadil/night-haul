@@ -1,0 +1,11 @@
+{
+ "materials": [
+  {
+   "name": "television_02",
+   "diffuse": "television_02_diff_diff.jpg",
+   "mask": "television_02_arm_mask.png",
+   "normal": "television_02_nor_gl_nor.jpg",
+   "alpha": "OPAQUE"
+  }
+ ]
+}

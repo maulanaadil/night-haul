@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using NightHaul.Core;
 using UnityEngine;
 
 namespace NightHaul.Game
@@ -14,11 +15,13 @@ namespace NightHaul.Game
         [SerializeField] string displayName = "You";
         [SerializeField] bool isLocal;
         [SerializeField] Transform head;
+        [SerializeField] MoverFigure figure;
 
         public int PlayerId => playerId;
         public string DisplayName => displayName;
         public bool IsLocal => isLocal;
         public Transform Head => head;
+        public MoverFigure Figure => figure;
         public Vector3 HeadPosition => head != null ? head.position : transform.position + Vector3.up * 1.5f;
 
         public bool IsDead { get; private set; }
@@ -33,19 +36,35 @@ namespace NightHaul.Game
 
         public bool IsTargetable => !IsDead && !IsHidden && isActiveAndEnabled;
 
-        public void Configure(int id, string name, bool local, Transform headTransform)
+        public void Configure(int id, string name, bool local, Transform headTransform, MoverFigure body)
         {
             playerId = id;
             displayName = name;
             isLocal = local;
             head = headTransform;
+            figure = body;
         }
 
-        void Awake() => Carrier = GetComponent<ItemCarrier>();
+        void Awake()
+        {
+            Carrier = GetComponent<ItemCarrier>();
+            // In first person your own body stays out of the way until others need to see it.
+            figure.gameObject.SetActive(!isLocal);
+        }
 
         void OnEnable() => all.Add(this);
 
         void OnDisable() => all.Remove(this);
+
+        public void SetColor(PlayerColor color)
+        {
+            figure.SetColor(color);
+            var hands = GetComponentInChildren<FirstPersonHands>(true);
+            if (hands != null)
+            {
+                hands.SetColor(color);
+            }
+        }
 
         public void Knockback(Vector3 velocity)
         {
@@ -67,6 +86,8 @@ namespace NightHaul.Game
             {
                 Carrier.Drop(Vector3.zero);
             }
+            figure.gameObject.SetActive(true);
+            figure.LieDown();
             Died?.Invoke();
         }
 
