@@ -14,9 +14,9 @@ namespace NightHaul.EditorTools
             Directory.CreateDirectory(folder);
             string To(string name) => Path.Combine(folder, name + ".wav");
 
-            Heartbeat().Save(To("Heartbeat"), 0.95);
-            Creak().Save(To("Creak"), 0.6);
-            EmptyHouse().Save(To("EmptyHouse"), 0.5, true);
+            Heartbeat().Save(To("Heartbeat"), 1);
+            Creak().Save(To("Creak"), 1);
+            EmptyHouse().Save(To("EmptyHouse"), 1, true);
         }
 
         static SoundTrack Heartbeat()

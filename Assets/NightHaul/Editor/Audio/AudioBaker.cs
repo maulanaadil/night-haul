@@ -40,7 +40,8 @@ namespace NightHaul.EditorTools
             var importer = (AudioImporter)AssetImporter.GetAtPath(path);
             // Voices are unpacked up front, because a hitch at the moment of a scream would spoil it. The long wind loop stays packed.
             bool isLong = path.EndsWith("EmptyHouse.wav");
-            importer.forceToMono = true;
+            // Everything is mono already. Forcing it would also make Unity change how loud each file is.
+            importer.forceToMono = false;
             importer.defaultSampleSettings = new AudioImporterSampleSettings
             {
                 loadType = isLong ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.DecompressOnLoad,
