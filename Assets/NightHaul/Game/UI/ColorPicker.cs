@@ -6,9 +6,12 @@ using UnityEngine.UI;
 
 namespace NightHaul.Game
 {
-    /// <summary>Colour swatches with a live picture of the player's figure, shown in the pause menu.</summary>
+    /// <summary>Colour swatches with a live picture of the player's figure, shared by the main menu and the pause menu.</summary>
     public sealed class ColorPicker : MonoBehaviour
     {
+        public const float Width = 680f;
+        public const float Height = 800f;
+
         const int Columns = 6;
         const float Spacing = 104f;
 
@@ -19,40 +22,51 @@ namespace NightHaul.Game
         GameSession session;
         MoverFigure figure;
         Text nameText;
+        Text swapNote;
         GameObject studio;
 
         public Camera Photographer { get; private set; }
 
-        public static ColorPicker Build(RectTransform parent, GameSession session, GameObject figurePrefab, Vector2 position)
+        public static ColorPicker Build(RectTransform parent, GameSession session, GameObject figurePrefab)
         {
             var c = new Vector2(0.5f, 0.5f);
-            var root = UiFactory.Rect(parent, "ColorPicker", c, c, c, position, new Vector2(680f, 900f));
+            var root = UiFactory.Rect(parent, "ColorPicker", c, c, c, Vector2.zero, new Vector2(Width, Height));
             var picker = root.gameObject.AddComponent<ColorPicker>();
             picker.session = session;
             picker.BuildStudio(figurePrefab);
 
-            var picture = UiFactory.Rect(root, "Preview", c, c, c, new Vector2(0f, 150f), new Vector2(480f, 540f)).gameObject.AddComponent<RawImage>();
+            var picture = UiFactory.Rect(root, "Preview", c, c, c, new Vector2(0f, 168f), new Vector2(412f, 464f)).gameObject.AddComponent<RawImage>();
             picture.texture = picker.Photographer.targetTexture;
             picture.raycastTarget = false;
-            picker.nameText = UiFactory.Label(root, "ColorName", "", 42, TextAnchor.MiddleCenter, Color.white, c, c, c, new Vector2(0f, -155f), new Vector2(680f, 60f));
+            UiFactory.Image(UiFactory.Stretch(picture.transform, "Edge"), UiTheme.Edge, UiTheme.Frame);
+            picker.nameText = UiFactory.Heading(root, "ColorName", "", 50, TextAnchor.MiddleCenter, UiTheme.Bone, c, c, c, new Vector2(0f, -100f), new Vector2(Width, 60f));
             for (int i = 0; i < PlayerColors.Palette.Count; i++)
             {
                 picker.AddSwatch(root, i);
             }
-            UiFactory.Label(root, "SwapNote", "Pick a teammate's colour to swap with them.", 26, TextAnchor.MiddleCenter, new Color(1f, 1f, 1f, 0.65f),
-                c, c, c, new Vector2(0f, -425f), new Vector2(680f, 40f));
+            picker.swapNote = UiFactory.Label(root, "SwapNote", "Pick a teammate's colour to swap with them.", 26, TextAnchor.MiddleCenter, UiTheme.Faded,
+                c, c, c, new Vector2(0f, -376f), new Vector2(Width, 40f));
+            picker.studio.SetActive(false);
             return picker;
+        }
+
+        /// <summary>There is one picker; whichever screen is open borrows it.</summary>
+        public void PlaceIn(RectTransform place)
+        {
+            transform.SetParent(place, false);
+            Refresh();
         }
 
         void AddSwatch(RectTransform root, int color)
         {
             var c = new Vector2(0.5f, 0.5f);
-            var at = new Vector2((color % Columns - (Columns - 1) * 0.5f) * Spacing, -245f - color / Columns * Spacing);
-            rings.Add(UiFactory.Image(UiFactory.Rect(root, "Ring", c, c, c, at, new Vector2(98f, 98f)), Color.white, UiFactory.Circle));
+            var at = new Vector2((color % Columns - (Columns - 1) * 0.5f) * Spacing, -190f - color / Columns * Spacing);
+            rings.Add(UiFactory.Image(UiFactory.Rect(root, "Ring", c, c, c, at, new Vector2(98f, 98f)), UiTheme.Bone, UiTheme.Circle));
             var swatch = UiFactory.Button(root, PlayerColors.Palette[color].Name, "", 20, PlayerColors.Palette[color].ToUnity(), c, at, new Vector2(82f, 82f),
                 () => Choose(color));
-            swatch.GetComponent<Image>().sprite = UiFactory.Circle;
+            swatch.GetComponent<Image>().sprite = UiTheme.Circle;
             swatch.GetComponent<Image>().type = Image.Type.Simple;
+            swatch.transform.Find("Edge").gameObject.SetActive(false);
         }
 
         void BuildStudio(GameObject figurePrefab)
@@ -127,6 +141,7 @@ namespace NightHaul.Game
         {
             int chosen = session.Colors.Of(session.LocalPlayer.PlayerId);
             figure.SetColor(PlayerColors.Palette[chosen]);
+            swapNote.enabled = session.Round.Players.Count > 1;
             nameText.text = PlayerColors.Palette[chosen].Name;
             for (int i = 0; i < rings.Count; i++)
             {

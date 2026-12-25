@@ -66,14 +66,14 @@ namespace NightHaul.EditorTools
             renderer.bones = body.Bones.ToArray();
             renderer.rootBone = body.Bones[body.Bone("Bip01 Pelvis")];
             renderer.localBounds = new Bounds(Vector3.zero, Vector3.one * 3.2f);
-            renderer.sharedMaterials = new[] { p.GhostHead, p.GhostHands, p.GhostGown, p.GhostHair };
+            renderer.sharedMaterials = p.GhostLooks[0].Materials;
 
-            var prefab = SavePrefab(figure, body);
+            var prefab = SavePrefab(figure, body, renderer, p);
             Debug.Log($"[NightHaul] Ghost figure: {mesh.triangles.Length / 3} triangles");
             return prefab;
         }
 
-        static GameObject SavePrefab(GameObject figure, Body body)
+        static GameObject SavePrefab(GameObject figure, Body body, SkinnedMeshRenderer skin, HousePalette p)
         {
             Transform B(string name) => body.Bones[body.Bone(name)];
             UnityEngine.Object.DestroyImmediate(figure.GetComponent<Animator>());
@@ -96,7 +96,9 @@ namespace NightHaul.EditorTools
             glow.type = LightType.Point;
             glow.range = 4.5f;
             glow.shadows = LightShadows.None;
-            root.AddComponent<GhostAgent>().Configure(pose, glow);
+            var voice = root.AddComponent<GhostVoice>();
+            voice.Configure(p.GhostGasp);
+            root.AddComponent<GhostAgent>().Configure(pose, glow, skin, voice, p.GhostLooks);
             var prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             UnityEngine.Object.DestroyImmediate(root);
             return prefab;

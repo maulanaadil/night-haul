@@ -26,11 +26,18 @@ namespace NightHaul.Tests
 
         protected virtual bool ShowTouchControls => false;
 
+        /// <summary>Most tests skip the menu and play with the computer-controlled teammate.</summary>
+        protected virtual bool StartInMenu => false;
+
+        protected virtual bool WithTeammate => true;
+
         [UnitySetUp]
         public IEnumerator LoadGame()
         {
             GameSession.ConfigOverride = Config;
             TouchControls.ForceVisible = ShowTouchControls;
+            GameSession.OpenMenu = StartInMenu;
+            GameSession.WithStandIn = WithTeammate;
             SceneManager.LoadScene("Game");
             yield return null;
             yield return null;
@@ -42,7 +49,10 @@ namespace NightHaul.Tests
             Interactor = Player.GetComponent<Interactor>();
             Carrier = Player.GetComponent<ItemCarrier>();
             Bot = UnityEngine.Object.FindFirstObjectByType<TeammateBot>();
-            Bot.Wander = false;
+            if (Bot != null)
+            {
+                Bot.Wander = false;
+            }
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
             {
                 // Without a graphics device there is no texture for the colour picker's camera to draw into.
@@ -56,6 +66,8 @@ namespace NightHaul.Tests
         {
             GameSession.ConfigOverride = null;
             TouchControls.ForceVisible = false;
+            GameSession.OpenMenu = true;
+            GameSession.WithStandIn = false;
             Time.timeScale = 1f;
         }
 

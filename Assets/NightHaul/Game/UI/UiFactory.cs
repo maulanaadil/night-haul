@@ -1,20 +1,13 @@
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.UI;
 
 namespace NightHaul.Game
 {
-    /// <summary>Small helpers for building the placeholder UI in code.</summary>
+    /// <summary>Small helpers for building the UI in code. Sizes are in canvas units, 1080 high.</summary>
     public static class UiFactory
     {
-        static Font font;
-        static Sprite circle;
-        static Sprite rounded;
-
-        public static Font Font => font != null ? font : font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-
-        public static Sprite Circle => circle != null ? circle : circle = MakeRoundedSprite(128, 64, "circle");
-
-        public static Sprite Rounded => rounded != null ? rounded : rounded = MakeRoundedSprite(64, 18, "rounded");
+        static readonly Vector2 Middle = new Vector2(0.5f, 0.5f);
 
         public static RectTransform Rect(Transform parent, string name, Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot,
             Vector2 anchoredPosition, Vector2 size)
@@ -30,9 +23,18 @@ namespace NightHaul.Game
             return rt;
         }
 
-        public static RectTransform Stretch(Transform parent, string name)
+        /// <summary>A box placed from one point of its parent, by the same point of its own.</summary>
+        public static RectTransform Pinned(Transform parent, string name, Vector2 corner, Vector2 position, Vector2 size) =>
+            Rect(parent, name, corner, corner, corner, position, size);
+
+        public static RectTransform Stretch(Transform parent, string name) =>
+            Rect(parent, name, Vector2.zero, Vector2.one, Middle, Vector2.zero, Vector2.zero);
+
+        /// <summary>A full-screen area that keeps clear of notches and rounded corners.</summary>
+        public static RectTransform SafeArea(Transform parent, string name)
         {
-            var rt = Rect(parent, name, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            var rt = Stretch(parent, name);
+            rt.gameObject.AddComponent<SafeAreaFitter>();
             return rt;
         }
 
@@ -41,70 +43,99 @@ namespace NightHaul.Game
             var image = rt.gameObject.AddComponent<Image>();
             image.color = color;
             image.sprite = sprite;
-            image.type = sprite == Rounded ? UnityEngine.UI.Image.Type.Sliced : UnityEngine.UI.Image.Type.Simple;
+            image.type = sprite != null && sprite.border != Vector4.zero ? UnityEngine.UI.Image.Type.Sliced : UnityEngine.UI.Image.Type.Simple;
             image.raycastTarget = raycast;
             return image;
         }
 
-        public static Text Label(Transform parent, string name, string text, int size, TextAnchor anchor, Color color,
-            Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 position, Vector2 boxSize, bool shadow = true)
+        /// <summary>Dark glass with a thin bone edge.</summary>
+        public static Image Glass(RectTransform rt, Color color, bool raycast = false)
         {
-            var rt = Rect(parent, name, anchorMin, anchorMax, pivot, position, boxSize);
+            var image = Image(rt, color, UiTheme.Panel, raycast);
+            Image(Stretch(rt, "Edge"), UiTheme.Edge, UiTheme.Frame);
+            return image;
+        }
+
+        public static Image Icon(Transform parent, Icon icon, Color color, Vector2 anchor, Vector2 position, float size) =>
+            Image(Rect(parent, icon.ToString(), anchor, anchor, Middle, position, new Vector2(size, size)), color, UiIcons.Get(icon));
+
+        public static Text Label(Transform parent, string name, string text, int size, TextAnchor align, Color color,
+            Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 position, Vector2 boxSize) =>
+            Write(Rect(parent, name, anchorMin, anchorMax, pivot, position, boxSize), text, size, align, color, UiTheme.Body);
+
+        public static Text Heading(Transform parent, string name, string text, int size, TextAnchor align, Color color,
+            Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 position, Vector2 boxSize) =>
+            Write(Rect(parent, name, anchorMin, anchorMax, pivot, position, boxSize), text, size, align, color, UiTheme.Heading);
+
+        static Text Write(RectTransform rt, string text, int size, TextAnchor align, Color color, Font font)
+        {
             var label = rt.gameObject.AddComponent<Text>();
-            label.font = Font;
+            label.font = font;
             label.text = text;
             label.fontSize = size;
-            label.alignment = anchor;
+            label.alignment = align;
             label.color = color;
             label.raycastTarget = false;
             label.horizontalOverflow = HorizontalWrapMode.Wrap;
             label.verticalOverflow = VerticalWrapMode.Overflow;
-            if (shadow)
-            {
-                var s = rt.gameObject.AddComponent<Shadow>();
-                s.effectColor = new Color(0f, 0f, 0f, 0.85f);
-                s.effectDistance = new Vector2(2f, -2f);
-            }
+            var shadow = rt.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0f, 0f, 0f, 0.8f);
+            shadow.effectDistance = new Vector2(2f, -2f);
             return label;
         }
 
-        public static Text CenteredLabel(RectTransform parent, string text, int size, Color color)
-        {
-            return Label(parent, "Label", text, size, TextAnchor.MiddleCenter, color, Vector2.zero, Vector2.one,
-                new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
-        }
-
+        /// <summary>A framed button with a centred word on it.</summary>
         public static Button Button(Transform parent, string name, string text, int fontSize, Color color,
-            Vector2 anchor, Vector2 position, Vector2 size, UnityEngine.Events.UnityAction onClick)
+            Vector2 anchor, Vector2 position, Vector2 size, UnityAction onClick)
         {
-            var rt = Rect(parent, name, anchor, anchor, new Vector2(0.5f, 0.5f), position, size);
-            var image = Image(rt, color, Rounded, true);
-            var button = rt.gameObject.AddComponent<Button>();
-            button.targetGraphic = image;
-            button.onClick.AddListener(onClick);
-            CenteredLabel(rt, text, fontSize, Color.white);
+            var rt = Rect(parent, name, anchor, anchor, Middle, position, size);
+            var button = Pressable(rt, Glass(rt, color, true), onClick);
+            Heading(rt, "Label", text, fontSize, TextAnchor.MiddleCenter, UiTheme.Bone, Vector2.zero, Vector2.one, Middle, Vector2.zero, Vector2.zero);
             return button;
         }
 
-        static Sprite MakeRoundedSprite(int size, int radius, string name)
+        public static Button IconButton(Transform parent, string name, Icon icon, Vector2 anchor, Vector2 position, float size, UnityAction onClick)
         {
-            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { name = name, wrapMode = TextureWrapMode.Clamp };
-            var pixels = new Color32[size * size];
-            for (int y = 0; y < size; y++)
-            {
-                for (int x = 0; x < size; x++)
-                {
-                    float cx = Mathf.Clamp(x + 0.5f, radius, size - radius);
-                    float cy = Mathf.Clamp(y + 0.5f, radius, size - radius);
-                    float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(cx, cy));
-                    byte a = (byte)(Mathf.Clamp01(radius - d + 0.5f) * 255f);
-                    pixels[y * size + x] = new Color32(255, 255, 255, a);
-                }
-            }
-            tex.SetPixels32(pixels);
-            tex.Apply(false, true);
-            var border = new Vector4(radius, radius, radius, radius);
-            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, border);
+            var rt = Rect(parent, name, anchor, anchor, Middle, position, new Vector2(size, size));
+            var button = Pressable(rt, Glass(rt, UiTheme.Glass, true), onClick);
+            Icon(rt, icon, UiTheme.Bone, Middle, Vector2.zero, size * 0.56f);
+            return button;
+        }
+
+        /// <summary>A line of the main menu: a big word with a small note under it, on a stroke that fades out to the right.</summary>
+        public static Button MenuButton(Transform parent, string name, string text, string note, Color stroke, Vector2 position, Vector2 size, UnityAction onClick)
+        {
+            var corner = new Vector2(0f, 1f);
+            var rt = Pinned(parent, name, corner, position, size);
+            var button = Pressable(rt, Image(rt, stroke, UiTheme.Fade, true), onClick);
+            Image(Rect(rt, "Mark", Vector2.zero, corner, new Vector2(0f, 0.5f), Vector2.zero, new Vector2(7f, 0f)), UiTheme.Danger);
+            Heading(rt, "Label", text, 62, TextAnchor.MiddleLeft, UiTheme.Bone, Vector2.zero, Vector2.one, Middle, new Vector2(20f, 16f), new Vector2(-40f, 0f));
+            Label(rt, "Note", note, 26, TextAnchor.LowerLeft, UiTheme.Faded, Vector2.zero, Vector2.one, Middle, new Vector2(20f, 4f), new Vector2(-40f, -20f));
+            return button;
+        }
+
+        static Button Pressable(RectTransform rt, Image image, UnityAction onClick)
+        {
+            var button = rt.gameObject.AddComponent<Button>();
+            button.targetGraphic = image;
+            var colors = button.colors;
+            colors.highlightedColor = new Color(1f, 1f, 1f, 1f);
+            colors.selectedColor = Color.white;
+            colors.pressedColor = new Color(0.7f, 0.7f, 0.7f, 1f);
+            colors.disabledColor = Color.white;
+            colors.fadeDuration = 0.06f;
+            button.colors = colors;
+            button.navigation = new Navigation { mode = Navigation.Mode.None };
+            rt.gameObject.AddComponent<PressFeedback>();
+            button.onClick.AddListener(onClick);
+            return button;
+        }
+
+        /// <summary>Greys out a button that can't be used yet.</summary>
+        public static void Disable(Button button)
+        {
+            button.interactable = false;
+            button.gameObject.AddComponent<CanvasGroup>().alpha = 0.45f;
         }
     }
 }

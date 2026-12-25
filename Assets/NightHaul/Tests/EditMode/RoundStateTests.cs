@@ -12,9 +12,25 @@ namespace NightHaul.Tests
         static RoundState NewRound(int target = 300, float duration = 60f)
         {
             var round = new RoundState(new RoundConfig { TargetScore = target, DurationSeconds = duration });
+            round.Begin();
             round.AddPlayer(You, "You");
             round.AddPlayer(Mate, "Teammate");
             return round;
+        }
+
+        [Test]
+        public void Nothing_counts_until_the_round_begins()
+        {
+            var round = new RoundState(new RoundConfig());
+            round.AddPlayer(You, "You");
+            round.Tick(100f);
+            Assert.AreEqual(0f, round.Elapsed);
+            Assert.AreEqual(0, round.DesiredGhostCount);
+            Assert.IsFalse(round.TryDeliver(1, "Clock", 180, You));
+            Assert.IsFalse(round.KillByGhost(You));
+            round.Begin();
+            round.Tick(1f);
+            Assert.AreEqual(1f, round.Elapsed);
         }
 
         [Test]

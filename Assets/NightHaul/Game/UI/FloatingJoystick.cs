@@ -74,7 +74,7 @@ namespace NightHaul.Game
             var offset = Vector2.ClampMagnitude(local - origin, radius);
             knob.anchoredPosition = origin + offset;
             Value = offset / radius;
-            ring.GetComponent<UnityEngine.UI.Image>().color = AtEdge ? new Color(1f, 0.7f, 0.3f, 0.5f) : new Color(1f, 1f, 1f, 0.25f);
+            ring.GetComponent<UnityEngine.UI.Image>().color = AtEdge ? UiTheme.Gold : UiTheme.Faded;
         }
 
         void SetVisible(bool visible)

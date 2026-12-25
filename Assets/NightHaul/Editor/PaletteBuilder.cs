@@ -1,4 +1,5 @@
 using System.Linq;
+using NightHaul.Core;
 using NightHaul.Game;
 using UnityEditor;
 using UnityEngine;
@@ -67,10 +68,6 @@ namespace NightHaul.EditorTools
                     Plain("BookRed", 0x6E2A24, 0.3f), Plain("BookGreen", 0x2E4434, 0.3f), Plain("BookBlue", 0x2A3850, 0.3f),
                     Plain("BookTan", 0x9A7A50, 0.25f), Plain("BookCream", 0xB8AA8C, 0.2f),
                 },
-                GhostHead = Plain("GhostHead", 0xFFFFFF, 0.34f, 0f, new Color(0.75f, 0.8f, 0.85f) * 0.5f),
-                GhostHands = Plain("GhostHands", 0xFFFFFF, 0.36f),
-                GhostGown = Plain("GhostGown", 0xC2BCB0, 0.12f),
-                GhostHair = Plain("GhostHair", 0xFFFFFF, 0.5f),
                 Models = ArtLibrary.LoadModels(),
                 Skin = Plain("Skin", 0xF0509A, 0.72f),
                 SkinShade = Plain("SkinShade", 0x7A2A50, 0.6f),
@@ -91,7 +88,9 @@ namespace NightHaul.EditorTools
             p.Roof.SetFloat("_Smoothness", 0.5f);
             MaterialModes.Transparent(p.Glass);
             SetAlpha(p.Glass, 0.22f);
-            PaintGhost(p);
+            AudioBaker.Bake(p);
+            p.GhostLooks = GhostLooks();
+            p.Logo = LogoPainter.Create();
             p.Ghost = GhostFigureBuilder.Build(p);
             Tint(p, "old_tyre", new Color(0.16f, 0.16f, 0.17f));
             Tint(p, "fern_02", new Color(1.5f, 1.25f, 0.85f));
@@ -115,22 +114,50 @@ namespace NightHaul.EditorTools
             return p;
         }
 
-        static void PaintGhost(HousePalette p)
+        /// <summary>One set of textures, dyed three ways.</summary>
+        static GhostLook[] GhostLooks()
         {
             Texture2D Source(string file) => AssetDatabase.LoadAssetAtPath<Texture2D>($"{ArtImporter.ThirdParty}Rocketbox/{file}.jpg");
-            ArtLibrary.SetMaps(p.GhostHead, GhostPainter.Head(Source("head_diff")), null, Source("head_nor"));
-            ArtLibrary.SetMaps(p.GhostHands, GhostPainter.Hands(Source("hands_diff")), null, Source("hands_nor"));
-            ArtLibrary.SetMaps(p.GhostGown, GhostPainter.Gown(), null, null);
-            ArtLibrary.SetMaps(p.GhostHair, GhostPainter.Hair(), null, null);
-            p.GhostHead.SetTexture("_EmissionMap", GhostPainter.EyeGlow());
+            var head = GhostPainter.Head(Source("head_diff"));
+            var hands = GhostPainter.Hands(Source("hands_diff"));
+            var gown = GhostPainter.Gown();
+            var hair = GhostPainter.Hair();
+            var eyes = GhostPainter.EyeGlow();
+
+            var strands = Plain("GhostHair", 0xFFFFFF, 0.5f, 1f);
+            ArtLibrary.SetMaps(strands, hair, null, null);
+            strands.SetFloat("_Smoothness", 0.5f);
             // Metallic, so the shine takes the strands' own dark colours instead of greying them out.
-            p.GhostHair.SetFloat("_Metallic", 1f);
-            p.GhostHair.SetFloat("_Smoothness", 0.5f);
-            p.GhostHair.SetFloat("_EnvironmentReflections", 0f);
-            p.GhostHair.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
-            p.GhostGown.SetFloat("_Smoothness", 0.1f);
-            MaterialModes.Cutout(p.GhostGown);
-            MaterialModes.Cutout(p.GhostHair);
+            strands.SetFloat("_EnvironmentReflections", 0f);
+            strands.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
+            MaterialModes.Cutout(strands);
+
+            GhostLook Look(GhostKind kind, uint skin, uint cloth, Color stare, Color glow)
+            {
+                var face = Plain($"Ghost{kind}Head", skin, 0.3f, 0f, stare);
+                ArtLibrary.SetMaps(face, head, null, Source("head_nor"));
+                face.SetTexture("_EmissionMap", eyes);
+                var fingers = Plain($"Ghost{kind}Hands", skin, 0.3f);
+                ArtLibrary.SetMaps(fingers, hands, null, Source("hands_nor"));
+                var dress = Plain($"Ghost{kind}Gown", cloth, 0.1f);
+                ArtLibrary.SetMaps(dress, gown, null, null);
+                dress.SetFloat("_Smoothness", 0.1f);
+                MaterialModes.Cutout(dress);
+                return new GhostLook
+                {
+                    Materials = new[] { face, fingers, dress, strands },
+                    Glow = glow,
+                    Laugh = AudioBaker.Load($"Laugh{kind}"),
+                    Murmur = AudioBaker.Load($"Murmur{kind}"),
+                    Shriek = AudioBaker.Load($"Shriek{kind}"),
+                };
+            }
+            return new[]
+            {
+                Look(GhostKind.Putih, 0xFFFFFF, 0xC2BCB0, new Color(0.75f, 0.8f, 0.85f) * 0.5f, new Color(0.55f, 0.75f, 1f)),
+                Look(GhostKind.Merah, 0xC9C4C4, 0xA8161A, new Color(1f, 0.78f, 0.4f) * 0.7f, new Color(0.95f, 0.68f, 0.66f)),
+                Look(GhostKind.Hitam, 0x8C8C98, 0x0F0E12, new Color(1f, 0.05f, 0.02f) * 3f, new Color(0.56f, 0.46f, 0.95f)),
+            };
         }
 
         static void Tint(HousePalette p, string model, Color color)

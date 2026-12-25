@@ -5,6 +5,7 @@ namespace NightHaul.Core
 {
     public enum RoundPhase
     {
+        Waiting,
         Playing,
         Ended,
     }
@@ -45,18 +46,21 @@ namespace NightHaul.Core
         public readonly int AttackerId;
         public readonly string ItemName;
 
-        DamageSource(DamageKind kind, int attackerId, string itemName)
+        public readonly string GhostName;
+
+        DamageSource(DamageKind kind, int attackerId, string itemName, string ghostName = null)
         {
             Kind = kind;
             AttackerId = attackerId;
             ItemName = itemName;
+            GhostName = ghostName;
         }
 
         public static DamageSource Shove(int attackerId) => new DamageSource(DamageKind.Shove, attackerId, null);
 
         public static DamageSource Thrown(int attackerId, string itemName) => new DamageSource(DamageKind.ThrownItem, attackerId, itemName);
 
-        public static DamageSource Ghost() => new DamageSource(DamageKind.Ghost, -1, null);
+        public static DamageSource Ghost(string name) => new DamageSource(DamageKind.Ghost, -1, null, name);
     }
 
     public sealed class PlayerRecord
@@ -128,7 +132,7 @@ namespace NightHaul.Core
         }
 
         public RoundConfig Config { get; }
-        public RoundPhase Phase { get; private set; } = RoundPhase.Playing;
+        public RoundPhase Phase { get; private set; } = RoundPhase.Waiting;
         public RoundOutcome Outcome { get; private set; } = RoundOutcome.None;
         public RoundEndReason EndReason { get; private set; } = RoundEndReason.None;
         public float Elapsed { get; private set; }
@@ -176,6 +180,15 @@ namespace NightHaul.Core
             playersById.Add(id, record);
             players.Add(record);
             return record;
+        }
+
+        /// <summary>Starts the clock. Until then nothing counts: no time, no ghosts, no score.</summary>
+        public void Begin()
+        {
+            if (Phase == RoundPhase.Waiting)
+            {
+                Phase = RoundPhase.Playing;
+            }
         }
 
         public PlayerRecord GetPlayer(int id) => playersById.TryGetValue(id, out var p) ? p : null;
@@ -235,7 +248,7 @@ namespace NightHaul.Core
             return result;
         }
 
-        public bool KillByGhost(int targetId)
+        public bool KillByGhost(int targetId, string ghostName = null)
         {
             var target = GetPlayer(targetId);
             if (!IsPlaying || target == null || target.Fate != PlayerFate.Alive)
@@ -244,7 +257,7 @@ namespace NightHaul.Core
             }
             int applied = target.Health;
             target.Health = 0;
-            var source = DamageSource.Ghost();
+            var source = DamageSource.Ghost(ghostName);
             PlayerDamaged?.Invoke(target, new DamageResult(applied, true), source);
             Die(target, source);
             return true;
@@ -280,7 +293,7 @@ namespace NightHaul.Core
             switch (source.Kind)
             {
                 case DamageKind.Ghost:
-                    return "Caught by a ghost";
+                    return $"Caught by {source.GhostName ?? "a ghost"}";
                 case DamageKind.Shove:
                     return $"Shoved by {NameOf(source.AttackerId)}";
                 case DamageKind.ThrownItem:

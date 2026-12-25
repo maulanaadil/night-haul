@@ -8,7 +8,7 @@ namespace NightHaul.Core
         public int MaxPlayers = 4;
         public int MaxHealth = 100;
 
-        public int MaxGhosts = 6;
+        public int MaxGhosts = GhostKinds.Count;
 
         /// <summary>Quiet time at the start, so players can get inside first. Change it here and nowhere else.</summary>
         public float FirstGhostDelaySeconds = 40f;

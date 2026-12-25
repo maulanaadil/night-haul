@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using NightHaul.Core;
 using NightHaul.Game;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -26,9 +27,19 @@ namespace NightHaul.EditorTools
             AddLight(new Vector3(40f, 150f, 0f), 1f, LightShadows.Soft);
             AddLight(new Vector3(10f, -120f, 0f), 0.35f, LightShadows.None);
             Shoot(palette.Mover, "mover", 0.85f, 2.05f);
-            Shoot(palette.Ghost, "ghost", 0.92f, 2.1f, figure => figure.GetComponentInChildren<GhostFigure>().Pose(0f, 0f, 0f, 1f));
-            Shoot(palette.Ghost, "ghostface", 1.5f, 0.75f, figure => figure.GetComponentInChildren<GhostFigure>().Pose(0f, 1f, 0f, 1f));
-            Shoot(palette.Ghost, "ghostchase", 0.95f, 2.2f, figure => figure.GetComponentInChildren<GhostFigure>().Pose(1f, 1f, 16f, 1f));
+            foreach (GhostKind kind in Enum.GetValues(typeof(GhostKind)))
+            {
+                string name = $"ghost-{kind}".ToLowerInvariant();
+                Shoot(palette.Ghost, name, 0.92f, 2.1f, figure => Pose(figure, kind, 0f, 0f, 0f));
+                Shoot(palette.Ghost, name + "-face", 1.5f, 0.75f, figure => Pose(figure, kind, 0f, 1f, 0f));
+                Shoot(palette.Ghost, name + "-chase", 0.95f, 2.2f, figure => Pose(figure, kind, 1f, 1f, 16f));
+            }
+        }
+
+        static void Pose(GameObject ghost, GhostKind kind, float rage, float notice, float drag)
+        {
+            ghost.GetComponent<GhostAgent>().Wear(kind);
+            ghost.GetComponentInChildren<GhostFigure>().Pose(rage, notice, drag, 1f);
         }
 
         static void AddLight(Vector3 angles, float intensity, LightShadows shadows)

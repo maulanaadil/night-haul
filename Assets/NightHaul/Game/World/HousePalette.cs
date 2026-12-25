@@ -14,7 +14,10 @@ namespace NightHaul.Game
         public Material Shade, VanPaint, VanGlow, HeadLamp, TailLamp, Candle;
         public Material Rubble, Leaf, Sheet, Flame, Bark, Cobweb, Damp, BloodTrail, BloodHands;
         public Material[] Books;
-        public Material GhostHead, GhostHands, GhostGown, GhostHair;
+        public GhostLook[] GhostLooks;
+        public AudioClip GhostGasp;
+        public HauntAudio Audio;
+        public Texture2D Logo;
         public GameObject Ghost;
         public Dictionary<string, GameObject> Models;
         public Material Skin, SkinShade, Canvas, HeadTorch;

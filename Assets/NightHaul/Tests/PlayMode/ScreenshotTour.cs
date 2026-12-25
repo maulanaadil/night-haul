@@ -18,8 +18,10 @@ namespace NightHaul.Tests
     [Explicit, Category("Screenshots")]
     public class ScreenshotTour : GameTestBase
     {
-        const int Width = 2400;
         const int Height = 1080;
+
+        /// <summary>A long phone unless a shot asks for something else.</summary>
+        int Width = 2400;
 
         protected override bool ShowTouchControls => true;
 
@@ -31,9 +33,10 @@ namespace NightHaul.Tests
         IEnumerator Capture(string name)
         {
             yield return null;
+            var camera = Session.Stage != null ? Session.Stage.View : Player.View;
             var view = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32);
-            Player.View.targetTexture = view;
-            Render(Player.View, view);
+            camera.targetTexture = view;
+            Render(camera, view);
 
             // The HUD is drawn over the finished picture, so bloom and colour grading leave it alone, as on a phone.
             var canvas = Session.Hud.Canvas;
@@ -72,7 +75,7 @@ namespace NightHaul.Tests
             Directory.CreateDirectory(OutputFolder);
             File.WriteAllBytes(Path.Combine(OutputFolder, name + ".png"), tex.EncodeToPNG());
 
-            Player.View.targetTexture = null;
+            camera.targetTexture = null;
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             Object.Destroy(picture.gameObject);
             Object.Destroy(hudCamera.gameObject);
@@ -84,6 +87,58 @@ namespace NightHaul.Tests
 
         static void Render(Camera camera, RenderTexture target) =>
             RenderPipeline.SubmitRenderRequest(camera, new RenderPipeline.StandardRequest { destination = target });
+
+        void PhotographPlayer()
+        {
+            var photographer = Session.Hud.ColorPicker.Photographer;
+            Render(photographer, photographer.targetTexture);
+        }
+
+        [UnityTest]
+        public IEnumerator Menus()
+        {
+            Session.ReturnToMenu();
+            yield return null;
+            yield return null;
+            Session = GameSession.Current;
+            var menu = Session.Hud.Menu;
+            yield return new WaitForSeconds(2.5f);
+            yield return Capture("menu-home");
+            menu.MultiplayerButton.onClick.Invoke();
+            yield return Capture("menu-multiplayer");
+            menu.CharacterButton.onClick.Invoke();
+            yield return null;
+            PhotographPlayer();
+            yield return Capture("menu-character");
+            menu.SettingsButton.onClick.Invoke();
+            yield return Capture("menu-settings");
+
+            Width = 1440;
+            menu.BackButton.onClick.Invoke();
+            yield return Capture("menu-home-tablet");
+            menu.MultiplayerButton.onClick.Invoke();
+            yield return Capture("menu-multiplayer-tablet");
+            Width = 2400;
+        }
+
+        [UnityTest]
+        public IEnumerator ThreeGhosts()
+        {
+            Player.Teleport(new Vector3(0f, 0.05f, 2.4f), 0f, 3f);
+            var kinds = new[] { (GhostKind.Hitam, -1.15f, 7f), (GhostKind.Putih, 0f, 6.2f), (GhostKind.Merah, 1.15f, 7f) };
+            foreach (var (kind, x, z) in kinds)
+            {
+                var ghost = Session.SpawnGhost(new Vector3(x, 0f, z), 180f, kind);
+                yield return null;
+                ghost.enabled = false;
+                ghost.GetComponentInChildren<GhostFigure>().Pose(0f, 0.6f, 0f, 1f + x);
+            }
+            yield return new WaitForSeconds(0.6f);
+            yield return Capture("ghosts-lit");
+            Player.SetFlashlight(false);
+            yield return new WaitForSeconds(0.4f);
+            yield return Capture("ghosts-dark");
+        }
 
         [UnityTest]
         public IEnumerator Rooms()
@@ -219,8 +274,7 @@ namespace NightHaul.Tests
             Session.Hud.ColorPicker.Choose(6);
             yield return null;
             yield return null;
-            var photographer = Session.Hud.ColorPicker.Photographer;
-            Render(photographer, photographer.targetTexture);
+            PhotographPlayer();
             yield return Capture("char-picker");
             Session.Hud.ColorPicker.Choose(0);
             Session.SetPaused(false);

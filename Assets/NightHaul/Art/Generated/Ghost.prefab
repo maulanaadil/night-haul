@@ -659,9 +659,9 @@ SkinnedMeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: a36f59a2460c248a6a78df4349aad808, type: 2}
-  - {fileID: 2100000, guid: 48c95584d2bd54c41b7106ac8c18e29d, type: 2}
-  - {fileID: 2100000, guid: d90ae707c86fa4206852d66bda833af5, type: 2}
+  - {fileID: 2100000, guid: 5bb7a9f3ece40453b8c3099a476c5bbb, type: 2}
+  - {fileID: 2100000, guid: b54577eabbca5452b8c58624fbc2cd55, type: 2}
+  - {fileID: 2100000, guid: 90dcce240418d421b9a81e6549d30cb7, type: 2}
   - {fileID: 2100000, guid: 094e802a73a7e48d6844c3ee84e688b9, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
@@ -2440,6 +2440,7 @@ GameObject:
   m_Component:
   - component: {fileID: 5362386848857263712}
   - component: {fileID: 101383507254649840}
+  - component: {fileID: 8484916760711210738}
   - component: {fileID: 3293558546582026196}
   m_Layer: 0
   m_Name: Ghost
@@ -2487,6 +2488,19 @@ NavMeshAgent:
   m_BaseOffset: 0
   m_WalkableMask: 4294967295
   m_ObstacleAvoidanceType: 4
+--- !u!114 &8484916760711210738
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7371757510862339515}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6b04a261fe45645cc991d70ae143d678, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: NightHaul.Game::NightHaul.Game.GhostVoice
+  gasp: {fileID: 8300000, guid: 204f0a758999849cc849abd4de82affd, type: 3}
 --- !u!114 &3293558546582026196
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2501,6 +2515,36 @@ MonoBehaviour:
   m_EditorClassIdentifier: NightHaul.Game::NightHaul.Game.GhostAgent
   figure: {fileID: 4453608773183833536}
   glow: {fileID: 4748365090176717555}
+  body: {fileID: 5861135203841128333}
+  voice: {fileID: 8484916760711210738}
+  looks:
+  - Materials:
+    - {fileID: 2100000, guid: 5bb7a9f3ece40453b8c3099a476c5bbb, type: 2}
+    - {fileID: 2100000, guid: b54577eabbca5452b8c58624fbc2cd55, type: 2}
+    - {fileID: 2100000, guid: 90dcce240418d421b9a81e6549d30cb7, type: 2}
+    - {fileID: 2100000, guid: 094e802a73a7e48d6844c3ee84e688b9, type: 2}
+    Glow: {r: 0.55, g: 0.75, b: 1, a: 1}
+    Laugh: {fileID: 8300000, guid: cb1a58e0db0714c11bb4c50cb2e129a7, type: 3}
+    Murmur: {fileID: 8300000, guid: 938da2d3450664c8a98996502ce6d758, type: 3}
+    Shriek: {fileID: 8300000, guid: 9ce87f02e3b7e43e2bacbec44374059a, type: 3}
+  - Materials:
+    - {fileID: 2100000, guid: 21e4b95e3191c4dc4b927313007aa794, type: 2}
+    - {fileID: 2100000, guid: 8b14bcb75ff2041c29d9e7990d415632, type: 2}
+    - {fileID: 2100000, guid: be96d875750c14baaaf012709d5cb662, type: 2}
+    - {fileID: 2100000, guid: 094e802a73a7e48d6844c3ee84e688b9, type: 2}
+    Glow: {r: 0.95, g: 0.68, b: 0.66, a: 1}
+    Laugh: {fileID: 8300000, guid: 95efa1971978e4c099d21699c73d7b3b, type: 3}
+    Murmur: {fileID: 8300000, guid: 6cd6486f162f84fec81ba45a5125614e, type: 3}
+    Shriek: {fileID: 8300000, guid: 0cce20756293f430e883d6454113d22e, type: 3}
+  - Materials:
+    - {fileID: 2100000, guid: b04eeec325a6d49e3be20ae6b097f1ee, type: 2}
+    - {fileID: 2100000, guid: 195bdd56243544fd6a012f50ab1880e2, type: 2}
+    - {fileID: 2100000, guid: 67bf2bbaea747424fb92c63f1d2456c2, type: 2}
+    - {fileID: 2100000, guid: 094e802a73a7e48d6844c3ee84e688b9, type: 2}
+    Glow: {r: 0.56, g: 0.46, b: 0.95, a: 1}
+    Laugh: {fileID: 8300000, guid: 4358ea94ff9ae4999bd91a169b1f42e3, type: 3}
+    Murmur: {fileID: 8300000, guid: c8a8ea164dfd143bf9b67b81cbaaf020, type: 3}
+    Shriek: {fileID: 8300000, guid: 0cd41bce7a6514ede885d618fbc495cf, type: 3}
 --- !u!1 &7589269493565063273
 GameObject:
   m_ObjectHideFlags: 0

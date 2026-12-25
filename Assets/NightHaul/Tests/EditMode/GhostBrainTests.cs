@@ -188,6 +188,21 @@ namespace NightHaul.Tests
             Assert.AreEqual(1, GhostSpawnSchedule.DesiredCount(config, first));
             Assert.AreEqual(1, GhostSpawnSchedule.DesiredCount(config, first + config.GhostIntervalSeconds - 0.1f));
             Assert.AreEqual(2, GhostSpawnSchedule.DesiredCount(config, first + config.GhostIntervalSeconds));
+            Assert.AreEqual(3, GhostSpawnSchedule.DesiredCount(config, config.DurationSeconds), "Never more than three.");
+        }
+
+        [Test]
+        public void Every_kuntilanak_outpaces_walking_but_not_running()
+        {
+            const float walk = 3f, run = 5.2f;
+            for (int i = 0; i < GhostKinds.Count; i++)
+            {
+                var kind = GhostKinds.ForArrival(i);
+                Assert.Greater(GhostKinds.Tuning(kind).ChaseSpeed, walk, GhostKinds.NameOf(kind));
+                Assert.Less(GhostKinds.Tuning(kind).ChaseSpeed, run, GhostKinds.NameOf(kind));
+            }
+            Assert.Greater(GhostKinds.Tuning(GhostKind.Merah).ChaseSpeed, GhostKinds.Tuning(GhostKind.Putih).ChaseSpeed);
+            Assert.Greater(GhostKinds.Tuning(GhostKind.Hitam).SightRangeDark, GhostKinds.Tuning(GhostKind.Putih).SightRangeDark);
         }
 
         [Test]

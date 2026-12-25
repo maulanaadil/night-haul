@@ -8,6 +8,8 @@ namespace NightHaul.Game
     public sealed class TouchButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
     {
         Image background;
+        Image ring;
+        Image picture;
         Text label;
         Color baseColor;
         bool pressed;
@@ -17,9 +19,11 @@ namespace NightHaul.Game
 
         public Text Label => label;
 
-        public void Configure(Image image, Text text)
+        public void Configure(Image image, Image outline, Image icon, Text text)
         {
             background = image;
+            ring = outline;
+            picture = icon;
             label = text;
             baseColor = image.color;
         }
@@ -31,6 +35,8 @@ namespace NightHaul.Game
                 label.text = text;
             }
         }
+
+        public void SetIcon(Icon icon) => picture.sprite = UiIcons.Get(icon);
 
         public void SetInteractable(bool on)
         {
@@ -68,23 +74,37 @@ namespace NightHaul.Game
             return was;
         }
 
+        void Update()
+        {
+            float goal = held && interactable ? 0.93f : 1f;
+            float scale = Mathf.Lerp(transform.localScale.x, goal, 1f - Mathf.Exp(-28f * Time.unscaledDeltaTime));
+            transform.localScale = new Vector3(scale, scale, 1f);
+        }
+
         void Refresh()
         {
             var c = baseColor;
             if (toggledOn)
             {
-                c = Color.Lerp(c, new Color(1f, 0.85f, 0.4f, c.a), 0.6f);
+                c = Color.Lerp(c, new Color(UiTheme.Gold.r, UiTheme.Gold.g, UiTheme.Gold.b, c.a), 0.32f);
             }
             if (held)
             {
-                c = Color.Lerp(c, Color.white, 0.35f);
+                c = Color.Lerp(c, UiTheme.Bone, 0.3f);
             }
             if (!interactable)
             {
                 c.a *= 0.35f;
             }
             background.color = c;
-            label.color = interactable ? Color.white : new Color(1f, 1f, 1f, 0.45f);
+            var ink = toggledOn ? UiTheme.Gold : UiTheme.Bone;
+            ink.a = interactable ? 1f : 0.4f;
+            label.color = ink;
+            picture.color = ink;
+            if (ring != null)
+            {
+                ring.color = toggledOn ? UiTheme.Gold : UiTheme.Edge;
+            }
         }
     }
 }

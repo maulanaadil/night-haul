@@ -20,6 +20,13 @@ namespace NightHaul.Game
 
         /// <summary>Set before loading the scene to change the round rules (tests use short rounds).</summary>
         public static RoundConfig ConfigOverride;
+
+        /// <summary>Whether the next load of the scene opens the main menu or goes straight into a round.</summary>
+        public static bool OpenMenu = true;
+
+        /// <summary>Puts the computer-controlled teammate in the round. Only tests need it; a solo round is played alone.</summary>
+        public static bool WithStandIn;
+
         public static GameSession Current { get; private set; }
 
         [SerializeField] NavMeshSurface navSurface;
@@ -27,6 +34,8 @@ namespace NightHaul.Game
         [SerializeField] GameObject figurePrefab;
         [SerializeField] PlayerAgent localPlayer;
         [SerializeField] DeliveryZone van;
+        [SerializeField] HauntAudio audioClips;
+        [SerializeField] Texture2D logo;
 
         readonly List<GhostAgent> ghosts = new List<GhostAgent>();
         readonly List<System.Numerics.Vector3> patrolPoints = new List<System.Numerics.Vector3>();
@@ -43,22 +52,31 @@ namespace NightHaul.Game
         public IReadOnlyList<GhostAgent> Ghosts => ghosts;
         public Hud Hud { get; private set; }
         public SpectatorCamera Spectator { get; private set; }
+        public DangerSense Danger { get; private set; }
+        public MenuStage Stage { get; private set; }
+        public HauntAudio Audio => audioClips;
+        public Texture2D Logo => logo;
+        public bool InMenu => Round.Phase == RoundPhase.Waiting;
         public bool IsPaused { get; private set; }
         public bool WantsCursorCapture => Round != null && Round.IsPlaying && !IsPaused && !localPlayer.IsDead;
 
-        public void Configure(NavMeshSurface surface, GameObject ghost, GameObject figure, PlayerAgent local, DeliveryZone zone)
+        public void Configure(NavMeshSurface surface, GameObject ghost, GameObject figure, PlayerAgent local, DeliveryZone zone, HauntAudio clips, Texture2D title)
         {
             navSurface = surface;
             ghostPrefab = ghost;
             figurePrefab = figure;
             localPlayer = local;
             van = zone;
+            audioClips = clips;
+            logo = title;
         }
 
         void Awake()
         {
             Current = this;
             Time.timeScale = 1f;
+            AudioListener.pause = false;
+            AudioListener.volume = GameSettings.Volume;
             Application.targetFrameRate = 60;
             for (int layer = 0; layer < 32; layer++)
             {
@@ -75,17 +93,20 @@ namespace NightHaul.Game
             Round.PlayerDied += OnPlayerDied;
             Round.RoundEnded += OnRoundEnded;
             LocalController = localPlayer.GetComponent<PlayerController>();
+            var standIn = FindFirstObjectByType<TeammateBot>();
+            if (standIn != null)
+            {
+                standIn.gameObject.SetActive(WithStandIn);
+            }
         }
 
         void Start()
         {
-            Round.AddPlayer(localPlayer.PlayerId, localPlayer.DisplayName);
             Colors.Join(localPlayer.PlayerId, PlayerPrefs.GetInt(ColorPrefKey, 0));
             foreach (var agent in PlayerAgent.All)
             {
-                if (agent != localPlayer && Round.GetPlayer(agent.PlayerId) == null)
+                if (agent != localPlayer)
                 {
-                    Round.AddPlayer(agent.PlayerId, agent.DisplayName);
                     Colors.Join(agent.PlayerId, TeammateColor);
                 }
             }
@@ -101,14 +122,35 @@ namespace NightHaul.Game
 
             Spectator = LocalController.View.gameObject.AddComponent<SpectatorCamera>();
             Spectator.enabled = false;
+            Danger = DangerSense.Create(this, audioClips.Heartbeat);
+            HouseSounds.Create(gameObject, audioClips, LocalController.View.transform);
             Hud = Hud.Create(this);
-            Hud.Toast($"Haul ${Round.Target:N0} of loot to the van. Ghosts kill on touch: hide, run or distract them.", 6f);
+            if (OpenMenu)
+            {
+                Stage = MenuStage.Create(this, ghostPrefab);
+                Hud.Menu.Open();
+            }
+            else
+            {
+                BeginRound();
+            }
+        }
 
-            var ambience = gameObject.AddComponent<AudioSource>();
-            ambience.clip = SoundBank.Ambience;
-            ambience.loop = true;
-            ambience.volume = 0.35f;
-            ambience.Play();
+        /// <summary>Leaves the menu and starts the clock.</summary>
+        public void BeginRound()
+        {
+            if (Stage != null)
+            {
+                Stage.Close();
+                Stage = null;
+            }
+            foreach (var agent in PlayerAgent.All)
+            {
+                Round.AddPlayer(agent.PlayerId, agent.DisplayName);
+            }
+            Round.Begin();
+            Hud.EnterRound();
+            Hud.Toast($"Haul ${Round.Target:N0} of loot to the van. If a kuntilanak touches you, you die: hide, run or distract her.", 6f);
         }
 
         void OnDestroy()
@@ -118,6 +160,7 @@ namespace NightHaul.Game
                 Current = null;
             }
             Time.timeScale = 1f;
+            AudioListener.pause = false;
         }
 
         void Update()
@@ -129,8 +172,8 @@ namespace NightHaul.Game
             Round.Tick(Time.deltaTime);
             while (Round.IsPlaying && ghosts.Count < Round.DesiredGhostCount && spawnPoints.Count > 0)
             {
-                SpawnGhost(PickSpawnPoint(), 0f);
-                Hud.Toast(ghosts.Count == 1 ? "Something is in the house..." : "Another ghost has appeared.", 3f);
+                var arrived = SpawnGhost(PickSpawnPoint(), 0f);
+                Hud.Toast($"{arrived.DisplayName} is in the house.", 3.5f);
             }
         }
 
@@ -161,14 +204,18 @@ namespace NightHaul.Game
             return best.position;
         }
 
-        public GhostAgent SpawnGhost(Vector3 position, float yawDegrees)
+        /// <summary>Brings in the next kuntilanak in order of arrival.</summary>
+        public GhostAgent SpawnGhost(Vector3 position, float yawDegrees) =>
+            SpawnGhost(position, yawDegrees, GhostKinds.ForArrival(ghosts.Count));
+
+        public GhostAgent SpawnGhost(Vector3 position, float yawDegrees, GhostKind kind)
         {
             if (NavMesh.SamplePosition(position, out var hit, 3f, NavMesh.AllAreas))
             {
                 position = hit.position;
             }
             var agent = Instantiate(ghostPrefab, position, Quaternion.Euler(0f, yawDegrees, 0f)).GetComponent<GhostAgent>();
-            agent.Init(this, patrolPoints, ghostSeed++);
+            agent.Init(this, patrolPoints, kind, ghostSeed++);
             ghosts.Add(agent);
             return agent;
         }
@@ -195,9 +242,17 @@ namespace NightHaul.Game
 
         public void GhostTouched(GhostAgent ghost, PlayerAgent victim)
         {
-            if (Round.KillByGhost(victim.PlayerId))
+            if (!Round.KillByGhost(victim.PlayerId, ghost != null ? ghost.DisplayName : null))
             {
-                SoundBank.PlayAt(SoundBank.Death, victim.transform.position, 1f);
+                return;
+            }
+            if (victim.IsLocal)
+            {
+                SoundBank.Play2D(audioClips.Caught);
+            }
+            else
+            {
+                SoundBank.PlayAt(audioClips.Caught, victim.transform.position);
             }
         }
 
@@ -226,7 +281,7 @@ namespace NightHaul.Game
         {
             if (next == GhostState.Chase && ghost.ChaseTargetId == localPlayer.PlayerId && !localPlayer.IsDead)
             {
-                Hud.Toast("It sees you! Run or hide!", 2f);
+                Hud.Toast($"{ghost.DisplayName} sees you! Run or hide!", 2f);
             }
         }
 
@@ -252,14 +307,20 @@ namespace NightHaul.Game
         {
             IsPaused = paused && Round.IsPlaying;
             Time.timeScale = IsPaused ? 0f : 1f;
+            AudioListener.pause = IsPaused;
             if (IsPaused)
             {
                 KeyboardMouseInput.ReleaseCursor();
             }
         }
 
-        public void PlayAgain()
+        public void PlayAgain() => Reload(false);
+
+        public void ReturnToMenu() => Reload(true);
+
+        static void Reload(bool menu)
         {
+            OpenMenu = menu;
             Time.timeScale = 1f;
             SceneManager.LoadScene(SceneManager.GetActiveScene().name);
         }

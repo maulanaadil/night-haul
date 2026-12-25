@@ -16,13 +16,15 @@ namespace NightHaul.Game
         const float TouchHeight = 1.8f;
         const float RepathDistance = 0.4f;
 
-        static readonly Color PatrolColor = new Color(0.55f, 0.75f, 1f);
         static readonly Color NoticeColor = new Color(1f, 0.85f, 0.3f);
         static readonly Color SearchColor = new Color(1f, 0.55f, 0.2f);
         static readonly Color ChaseColor = new Color(1f, 0.15f, 0.1f);
 
         [SerializeField] GhostFigure figure;
         [SerializeField] Light glow;
+        [SerializeField] SkinnedMeshRenderer body;
+        [SerializeField] GhostVoice voice;
+        [SerializeField] GhostLook[] looks;
 
         NavMeshAgent agent;
         GhostBrain brain;
@@ -31,20 +33,36 @@ namespace NightHaul.Game
         float lastHeard;
         Vector3 lastDestination = new Vector3(float.MaxValue, 0f, 0f);
 
+        public GhostKind Kind { get; private set; }
+        public string DisplayName => GhostKinds.NameOf(Kind);
+        public GhostVoice Voice => voice;
         public GhostState State => brain != null ? brain.State : GhostState.Patrol;
         public int ChaseTargetId => brain != null && brain.State == GhostState.Chase ? brain.TargetId : -1;
         public GhostBrain Brain => brain;
         public readonly List<GhostState> History = new List<GhostState>();
 
-        public void Configure(GhostFigure body, Light light)
+        /// <summary>Looks are in the order of <see cref="GhostKind"/>.</summary>
+        public void Configure(GhostFigure pose, Light light, SkinnedMeshRenderer skin, GhostVoice mouth, GhostLook[] kinds)
         {
-            figure = body;
+            figure = pose;
             glow = light;
+            body = skin;
+            voice = mouth;
+            looks = kinds;
         }
 
-        public void Init(GameSession owner, IReadOnlyList<System.Numerics.Vector3> patrolPoints, int seed)
+        /// <summary>Puts on the skin, gown and glow of one kind.</summary>
+        public void Wear(GhostKind kind)
+        {
+            Kind = kind;
+            body.sharedMaterials = looks[(int)kind].Materials;
+            glow.color = looks[(int)kind].Glow;
+        }
+
+        public void Init(GameSession owner, IReadOnlyList<System.Numerics.Vector3> patrolPoints, GhostKind kind, int seed)
         {
             session = owner;
+            Wear(kind);
             agent = GetComponent<NavMeshAgent>();
             agent.radius = 0.35f;
             agent.height = 1.9f;
@@ -54,7 +72,7 @@ namespace NightHaul.Game
             agent.autoBraking = true;
             agent.obstacleAvoidanceType = ObstacleAvoidanceType.LowQualityObstacleAvoidance;
 
-            brain = new GhostBrain(patrolPoints, new GhostTuning(), seed);
+            brain = new GhostBrain(patrolPoints, GhostKinds.Tuning(kind), seed);
             brain.StateChanged += OnStateChanged;
             History.Add(brain.State);
 
@@ -65,9 +83,9 @@ namespace NightHaul.Game
             hum.minDistance = 1.5f;
             hum.maxDistance = 14f;
             hum.rolloffMode = AudioRolloffMode.Linear;
-            hum.volume = 0.55f;
+            hum.volume = 0.35f;
             hum.Play();
-            SoundBank.PlayAt(SoundBank.Spawn, transform.position, 0.8f);
+            voice.Begin(looks[(int)kind]);
             lastHeard = Time.time;
         }
 
@@ -83,6 +101,7 @@ namespace NightHaul.Game
                 {
                     agent.isStopped = true;
                 }
+                hum.Stop();
                 return;
             }
 
@@ -90,6 +109,7 @@ namespace NightHaul.Game
             var intent = brain.Tick(percept);
             Act(intent);
             Animate();
+            voice.Tick(brain.State);
 
             if (intent.KillTargetId >= 0)
             {
@@ -192,24 +212,21 @@ namespace NightHaul.Game
             }
         }
 
-        static Color StateColor(GhostState state)
+        Color StateColor(GhostState state)
         {
             switch (state)
             {
                 case GhostState.Notice: return NoticeColor;
                 case GhostState.Chase: return ChaseColor;
                 case GhostState.Search: return SearchColor;
-                default: return PatrolColor;
+                default: return looks[(int)Kind].Glow;
             }
         }
 
         void OnStateChanged(GhostState previous, GhostState next)
         {
             History.Add(next);
-            if (next == GhostState.Chase)
-            {
-                SoundBank.PlayAt(SoundBank.Scream, transform.position, 1f, Random.Range(0.9f, 1.1f));
-            }
+            voice.React(next);
             session?.OnGhostStateChanged(this, previous, next);
         }
 

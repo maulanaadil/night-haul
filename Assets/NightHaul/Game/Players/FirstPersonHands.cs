@@ -45,6 +45,7 @@ namespace NightHaul.Game
         {
             agent = GetComponentInParent<PlayerAgent>();
             fullGlow = glow.intensity;
+            torchHand.localPosition = TorchHand;
         }
 
         public void SetColor(PlayerColor color)

@@ -53,7 +53,7 @@ namespace NightHaul.Game
 
             var session = new GameObject("Game Session").AddComponent<GameSession>();
             session.transform.SetParent(level.transform);
-            session.Configure(surface, p.Ghost, p.Mover, player, zone);
+            session.Configure(surface, p.Ghost, p.Mover, player, zone, p.Audio, p.Logo);
             return level;
         }
 

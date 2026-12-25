@@ -97,7 +97,7 @@ namespace NightHaul.Tests
             CollectionAssert.IsSubsetOf(new[] { GhostState.Notice, GhostState.Chase }, ghost.History);
             var me = Record(GameSession.LocalPlayerId);
             Assert.AreEqual(PlayerFate.Dead, me.Fate);
-            Assert.AreEqual("Caught by a ghost", me.DeathCause);
+            Assert.AreEqual("Caught by Kuntilanak Putih", me.DeathCause);
             Assert.IsTrue(Session.Spectator.IsActive, "Dead players spectate.");
             Assert.IsTrue(Session.Round.IsPlaying, "The teammate is still alive.");
 
@@ -339,15 +339,31 @@ namespace NightHaul.Tests
         }
 
         [UnityTest]
+        public IEnumerator Each_ghost_wears_its_own_gown_and_uses_its_own_voice()
+        {
+            var ghosts = new[] { new Vector3(0f, 0f, 12f), new Vector3(-6f, 0f, 4.8f), new Vector3(4.5f, 0f, 9.4f) }
+                .Select(place => Session.SpawnGhost(place, 0f)).ToArray();
+            yield return null;
+            Assert.AreEqual(3, ghosts.Select(g => g.GetComponentInChildren<SkinnedMeshRenderer>().sharedMaterials[2]).Distinct().Count());
+            Assert.AreEqual(3, ghosts.Select(g => g.Voice.Current).Distinct().Count());
+            CollectionAssert.AreEqual(new[] { "LaughPutih", "LaughMerah", "LaughHitam" }, ghosts.Select(g => g.Voice.Current.name));
+
+            Session.SetPaused(true);
+            Assert.IsTrue(AudioListener.pause, "Pausing silences the house.");
+            Session.SetPaused(false);
+            Assert.IsFalse(AudioListener.pause);
+        }
+
+        [UnityTest]
         public IEnumerator Ghosts_appear_over_time()
         {
             Assert.AreEqual(0, Session.Ghosts.Count);
             Session.Round.Config.FirstGhostDelaySeconds = 0.2f;
             Session.Round.Config.GhostIntervalSeconds = 0.2f;
-            Session.Round.Config.MaxGhosts = 3;
             yield return WaitFor(() => Session.Ghosts.Count == 3, 3f, "three ghosts to spawn");
             yield return new WaitForSeconds(0.5f);
             Assert.AreEqual(3, Session.Ghosts.Count, "The cap holds.");
+            CollectionAssert.AreEqual(new[] { GhostKind.Putih, GhostKind.Merah, GhostKind.Hitam }, Session.Ghosts.Select(g => g.Kind), "One of each.");
             Assert.IsTrue(Session.Ghosts.All(g => g.GetComponent<UnityEngine.AI.NavMeshAgent>().isOnNavMesh));
         }
     }

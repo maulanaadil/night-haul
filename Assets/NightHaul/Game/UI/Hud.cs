@@ -8,13 +8,14 @@ using UnityEngine.UI;
 
 namespace NightHaul.Game
 {
-    /// <summary>Everything on screen: score, timer, prompts, touch controls, death, pause and results.</summary>
+    /// <summary>What you see while playing: loot, time, ghosts, health, prompts and touch controls. Also owns the other screens.</summary>
     public sealed class Hud : MonoBehaviour
     {
-        static readonly Color Panel = new Color(0.03f, 0.04f, 0.07f, 0.72f);
-        static readonly Color Gold = new Color(1f, 0.84f, 0.4f);
-        static readonly Color Danger = new Color(1f, 0.35f, 0.3f);
-        static readonly Color Good = new Color(0.45f, 0.95f, 0.55f);
+        static readonly Vector2 Middle = new Vector2(0.5f, 0.5f);
+        static readonly Vector2 Top = new Vector2(0.5f, 1f);
+
+        // Outline colours for the three ghosts at the top of the screen, in order of GhostKind.
+        static readonly Color[] KindColors = { UiTheme.Bone, new Color(0.95f, 0.22f, 0.2f), new Color(0.62f, 0.5f, 0.98f) };
 
         struct ToastLine
         {
@@ -22,42 +23,26 @@ namespace NightHaul.Game
             public float Until;
         }
 
-        GameSession session;
-        Canvas canvas;
-        RectTransform safeArea;
-        Rect appliedSafeArea;
-
-        Text scoreText;
-        Image scoreFill;
-        Text timerText;
-        Text ghostText;
-        Text healthText;
-        Text focusText;
-        Text carryText;
-        Text toastText;
-        Text hintText;
-        Image crosshair;
-        Image damageFlash;
-        RectTransform hiddenOverlay;
-        RectTransform deathBanner;
-        Text deathText;
-        Text spectateText;
-        RectTransform pausePanel;
-        Text sensitivityText;
-        Text touchToggleText;
-        RectTransform resultsPanel;
-        RectTransform gameplayRoot;
-
         readonly List<ToastLine> toasts = new List<ToastLine>();
         readonly StringBuilder builder = new StringBuilder();
+        readonly List<Image> ghostIcons = new List<Image>();
+
+        GameSession session;
+        RectTransform play, hiddenOverlay, deathBanner, carryPanel;
+        Text scoreText, timerText, healthText, focusText, carryText, toastText, hintText, deathText, spectateText;
+        Image scoreFill, healthFill, heart, crosshair, damageFlash, dangerEdge, blackout;
+        ResultsScreen results;
+        PauseMenu pause;
 
         public TouchControls Touch { get; private set; }
-        public Canvas Canvas => canvas;
-        public bool ResultsVisible => resultsPanel != null && resultsPanel.gameObject.activeSelf;
-        public Text ResultsTitle { get; private set; }
-        public Text ResultsScore { get; private set; }
-        public Button PlayAgainButton { get; private set; }
+        public Canvas Canvas { get; private set; }
+        public MainMenu Menu { get; private set; }
         public ColorPicker ColorPicker { get; private set; }
+        public bool ResultsVisible => results.gameObject.activeSelf;
+        public Text ResultsTitle => results.Title;
+        public Text ResultsScore => results.Score;
+        public Button PlayAgainButton => results.PlayAgainButton;
+        public Button MainMenuButton => results.MainMenuButton;
         public string LastToast => toasts.Count > 0 ? toasts[toasts.Count - 1].Text : string.Empty;
 
         public static Hud Create(GameSession session)
@@ -75,226 +60,233 @@ namespace NightHaul.Game
             go.AddComponent<GraphicRaycaster>();
             var hud = go.AddComponent<Hud>();
             hud.session = session;
-            hud.canvas = canvas;
+            hud.Canvas = canvas;
             hud.Build();
             return hud;
         }
 
         static void EnsureEventSystem()
         {
-            if (EventSystem.current != null || Object.FindFirstObjectByType<EventSystem>() != null)
+            if (EventSystem.current != null || FindFirstObjectByType<EventSystem>() != null)
             {
                 return;
             }
             var es = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
-            Object.DontDestroyOnLoad(es);
+            DontDestroyOnLoad(es);
         }
+
+        // ---------- building ----------
 
         void Build()
         {
             var root = (RectTransform)transform;
-            damageFlash = UiFactory.Image(UiFactory.Stretch(root, "DamageFlash"), new Color(0.8f, 0f, 0f, 0f));
-
-            hiddenOverlay = UiFactory.Stretch(root, "HiddenOverlay");
-            hiddenOverlay.gameObject.SetActive(false);
-
-            safeArea = UiFactory.Stretch(root, "SafeArea");
-            ApplySafeArea();
-
-            gameplayRoot = UiFactory.Stretch(safeArea, "Gameplay");
-            Touch = TouchControls.Build(gameplayRoot);
+            play = UiFactory.Stretch(root, "Play");
+            dangerEdge = UiFactory.Image(UiFactory.Stretch(play, "DangerEdge"), Color.clear, UiTheme.Vignette);
+            damageFlash = UiFactory.Image(UiFactory.Stretch(play, "DamageFlash"), Color.clear);
+            BuildHidden();
+            var safe = UiFactory.SafeArea(play, "SafeArea");
+            Touch = TouchControls.Build(safe);
             Touch.gameObject.SetActive(TouchControls.ShouldShowByDefault);
-            BuildTopBar(safeArea);
-            BuildCenter(safeArea, root);
-            BuildDeath(safeArea);
-            BuildPause(root);
-            BuildResults(root);
+            BuildTopBar(safe);
+            BuildPrompts(safe);
+            BuildDeath(safe);
+            play.gameObject.SetActive(false);
+
+            // The picker waits here, switched off, until a screen borrows it.
+            var shelf = UiFactory.Stretch(root, "Shelf");
+            shelf.gameObject.SetActive(false);
+            ColorPicker = ColorPicker.Build(shelf, session, session.FigurePrefab);
+            pause = PauseMenu.Build(root, session, Touch, ColorPicker);
+            results = ResultsScreen.Build(root, session);
+            Menu = MainMenu.Build(root, session, Touch, ColorPicker);
+            blackout = UiFactory.Image(UiFactory.Stretch(root, "Blackout"), Color.clear);
         }
 
         void BuildTopBar(RectTransform parent)
         {
-            var scorePanel = UiFactory.Rect(parent, "Score", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(30f, -24f), new Vector2(470f, 112f));
-            UiFactory.Image(scorePanel, Panel, UiFactory.Rounded);
-            scoreText = UiFactory.Label(scorePanel, "ScoreText", "", 40, TextAnchor.UpperLeft, Gold,
-                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(24f, -12f), new Vector2(-48f, 56f));
-            var barBack = UiFactory.Rect(scorePanel, "Bar", new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 0f), new Vector2(24f, 18f), new Vector2(-48f, 18f));
-            UiFactory.Image(barBack, new Color(1f, 1f, 1f, 0.15f), UiFactory.Rounded);
-            var fill = UiFactory.Rect(barBack, "Fill", new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero);
-            scoreFill = UiFactory.Image(fill, Gold, UiFactory.Rounded);
+            var topLeft = new Vector2(0f, 1f);
+            var topRight = Vector2.one;
+            var left = new Vector2(0f, 0.5f);
 
-            var timerPanel = UiFactory.Rect(parent, "Timer", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -24f), new Vector2(260f, 112f));
-            UiFactory.Image(timerPanel, Panel, UiFactory.Rounded);
-            timerText = UiFactory.Label(timerPanel, "TimerText", "", 52, TextAnchor.UpperCenter, Color.white,
-                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -6f), new Vector2(0f, 62f));
-            ghostText = UiFactory.Label(timerPanel, "GhostText", "", 26, TextAnchor.LowerCenter, new Color(0.75f, 0.85f, 1f),
-                new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 10f), new Vector2(0f, 34f));
+            var loot = UiFactory.Pinned(parent, "Loot", topLeft, new Vector2(30f, -26f), new Vector2(440f, 108f));
+            UiFactory.Glass(loot, UiTheme.Glass);
+            UiFactory.Icon(loot, Icon.Sack, UiTheme.Gold, left, new Vector2(56f, 0f), 72f);
+            scoreText = UiFactory.Heading(loot, "ScoreText", "", 48, TextAnchor.MiddleLeft, UiTheme.Gold, Vector2.zero, Vector2.one, Middle, new Vector2(43f, 13f), new Vector2(-126f, 0f));
+            scoreFill = Bar(loot, 106f, UiTheme.Gold);
 
-            var healthPanel = UiFactory.Rect(parent, "Health", new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-150f, -24f), new Vector2(250f, 112f));
-            UiFactory.Image(healthPanel, Panel, UiFactory.Rounded);
-            healthText = UiFactory.Label(healthPanel, "HealthText", "", 36, TextAnchor.MiddleCenter, Color.white,
-                Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
-            UiFactory.Button(parent, "Pause", "II", 40, Panel, new Vector2(1f, 1f), new Vector2(-75f, -80f), new Vector2(112f, 112f), () => session.SetPaused(true));
+            timerText = UiFactory.Heading(parent, "TimerText", "", 92, TextAnchor.UpperCenter, UiTheme.Bone, Top, Top, Top, new Vector2(0f, -14f), new Vector2(320f, 100f));
+            int most = session.Round.Config.MaxGhosts;
+            for (int i = 0; i < most; i++)
+            {
+                ghostIcons.Add(UiFactory.Icon(parent, Icon.Ghost, UiTheme.Edge, Top, new Vector2((i - (most - 1) * 0.5f) * 62f, -142f), 54f));
+            }
+
+            UiFactory.IconButton(parent, "Pause", Icon.Pause, topRight, new Vector2(-84f, -80f), 108f, () => session.SetPaused(true));
+            var health = UiFactory.Pinned(parent, "Health", topRight, new Vector2(-154f, -26f), new Vector2(286f, 108f));
+            UiFactory.Glass(health, UiTheme.Glass);
+            heart = UiFactory.Icon(health, Icon.Heart, UiTheme.Danger, left, new Vector2(54f, 0f), 66f);
+            healthText = UiFactory.Heading(health, "HealthText", "", 48, TextAnchor.MiddleLeft, UiTheme.Bone, Vector2.zero, Vector2.one, Middle, new Vector2(43f, 13f), new Vector2(-126f, 0f));
+            healthFill = Bar(health, 106f, UiTheme.Danger);
         }
 
-        void BuildCenter(RectTransform parent, RectTransform screen)
+        static Image Bar(RectTransform panel, float from, Color color)
+        {
+            var back = UiFactory.Rect(panel, "Bar", Vector2.zero, new Vector2(1f, 0f), Vector2.zero, new Vector2(from, 21f), new Vector2(-from - 28f, 9f));
+            UiFactory.Image(back, new Color(1f, 1f, 1f, 0.14f));
+            return UiFactory.Image(UiFactory.Rect(back, "Fill", Vector2.zero, Vector2.up, new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero), color);
+        }
+
+        void BuildPrompts(RectTransform safe)
         {
             // The crosshair marks where the camera aims, so it centres on the whole screen, not the safe area.
-            var c = new Vector2(0.5f, 0.5f);
-            var cross = UiFactory.Rect(screen, "Crosshair", c, c, c, Vector2.zero, new Vector2(12f, 12f));
-            crosshair = UiFactory.Image(cross, new Color(1f, 1f, 1f, 0.7f), UiFactory.Circle);
-            focusText = UiFactory.Label(screen, "Focus", "", 36, TextAnchor.UpperCenter, Color.white, c, c, new Vector2(0.5f, 1f), new Vector2(0f, -40f), new Vector2(1100f, 100f));
-            toastText = UiFactory.Label(parent, "Toasts", "", 34, TextAnchor.UpperCenter, Color.white,
-                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -160f), new Vector2(1200f, 200f));
+            crosshair = UiFactory.Image(UiFactory.Rect(play, "Crosshair", Middle, Middle, Middle, Vector2.zero, new Vector2(12f, 12f)), UiTheme.Faded, UiTheme.Circle);
+            focusText = UiFactory.Label(play, "Focus", "", 36, TextAnchor.UpperCenter, UiTheme.Bone, Middle, Middle, Top, new Vector2(0f, -40f), new Vector2(1100f, 100f));
+            toastText = UiFactory.Label(safe, "Toasts", "", 34, TextAnchor.UpperCenter, UiTheme.Bone, Top, Top, Top, new Vector2(0f, -190f), new Vector2(1000f, 200f));
 
-            var carry = UiFactory.Rect(parent, "Carry", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 36f), new Vector2(1060f, 80f));
-            UiFactory.Image(carry, Panel, UiFactory.Rounded);
-            carryText = UiFactory.CenteredLabel(carry, "", 32, Gold);
+            var bottom = new Vector2(0.5f, 0f);
+            carryPanel = UiFactory.Pinned(safe, "Carry", bottom, new Vector2(-60f, 34f), new Vector2(760f, 104f));
+            UiFactory.Glass(carryPanel, UiTheme.Glass);
+            carryText = UiFactory.Label(carryPanel, "Label", "", 31, TextAnchor.MiddleCenter, UiTheme.Gold, Vector2.zero, Vector2.one, Middle, Vector2.zero, new Vector2(-40f, 0f));
 
-            hintText = UiFactory.Label(parent, "KeyboardHint",
-                "WASD move · Shift run · C crouch · E / right-click grab, drop, hide, deliver · Left-click / Q shove, throw · F light · L leave · Tab next view · Esc pause cursor",
-                22, TextAnchor.LowerLeft, new Color(1f, 1f, 1f, 0.55f),
-                new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(30f, 20f), new Vector2(760f, 120f));
+            hintText = UiFactory.Label(safe, "KeyboardHint",
+                "WASD move · Shift run · C crouch · E / right-click grab, drop, hide, deliver · Left-click / Q shove, throw · F light · L leave · Tab next view · Esc free cursor",
+                22, TextAnchor.LowerLeft, UiTheme.Faded, Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(30f, 20f), new Vector2(620f, 120f));
         }
 
         void BuildDeath(RectTransform parent)
         {
-            deathBanner = UiFactory.Rect(parent, "Death", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -150f), new Vector2(1100f, 170f));
-            UiFactory.Image(deathBanner, new Color(0.25f, 0.02f, 0.02f, 0.8f), UiFactory.Rounded);
-            deathText = UiFactory.Label(deathBanner, "DeathText", "", 46, TextAnchor.UpperCenter, Danger,
-                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -16f), new Vector2(-40f, 60f));
-            spectateText = UiFactory.Label(deathBanner, "Spectating", "", 30, TextAnchor.LowerCenter, Color.white,
-                new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 18f), new Vector2(-40f, 80f));
+            deathBanner = UiFactory.Pinned(parent, "Death", Top, new Vector2(0f, -196f), new Vector2(1000f, 190f));
+            UiFactory.Glass(deathBanner, new Color(0.22f, 0.015f, 0.02f, 0.88f));
+            deathText = UiFactory.Heading(deathBanner, "DeathText", "", 58, TextAnchor.UpperCenter, UiTheme.Danger, Vector2.zero, Vector2.one, Middle, new Vector2(0f, -14f), new Vector2(-40f, 0f));
+            spectateText = UiFactory.Label(deathBanner, "Spectating", "", 30, TextAnchor.LowerCenter, UiTheme.Bone, Vector2.zero, Vector2.one, Middle, new Vector2(0f, 20f), new Vector2(-40f, 0f));
             deathBanner.gameObject.SetActive(false);
         }
 
-        void BuildPause(RectTransform parent)
+        void BuildHidden()
         {
-            pausePanel = UiFactory.Stretch(parent, "Pause");
-            UiFactory.Image(pausePanel, new Color(0.01f, 0.012f, 0.02f, 0.94f), null, true);
-            var c = new Vector2(0.5f, 0.5f);
-            const float menu = 420f;
-            ColorPicker = ColorPicker.Build(pausePanel, session, session.FigurePrefab, new Vector2(-430f, 0f));
-            UiFactory.Label(pausePanel, "Title", "PAUSED", 80, TextAnchor.MiddleCenter, Color.white, c, c, c, new Vector2(menu, 300f), new Vector2(900f, 120f));
-            sensitivityText = UiFactory.Label(pausePanel, "Sensitivity", "", 40, TextAnchor.MiddleCenter, Color.white, c, c, c, new Vector2(menu, 150f), new Vector2(900f, 80f));
-            UiFactory.Button(pausePanel, "Slower", "-", 60, Panel, c, new Vector2(menu - 330f, 150f), new Vector2(120f, 110f), () => ChangeSensitivity(-0.1f));
-            UiFactory.Button(pausePanel, "Faster", "+", 60, Panel, c, new Vector2(menu + 330f, 150f), new Vector2(120f, 110f), () => ChangeSensitivity(0.1f));
-            var toggle = UiFactory.Button(pausePanel, "TouchToggle", "", 34, Panel, c, new Vector2(menu, 10f), new Vector2(560f, 110f), ToggleTouch);
-            touchToggleText = toggle.GetComponentInChildren<Text>();
-            UiFactory.Button(pausePanel, "Resume", "RESUME", 44, new Color(0.2f, 0.45f, 0.35f, 0.95f), c, new Vector2(menu - 160f, -170f), new Vector2(300f, 120f), () => session.SetPaused(false));
-            UiFactory.Button(pausePanel, "Restart", "RESTART", 44, new Color(0.45f, 0.2f, 0.2f, 0.95f), c, new Vector2(menu + 160f, -170f), new Vector2(300f, 120f), session.PlayAgain);
-            pausePanel.gameObject.SetActive(false);
+            hiddenOverlay = UiFactory.Stretch(play, "HiddenOverlay");
+            var dark = new Color(0f, 0f, 0f, 0.8f);
+            UiFactory.Image(UiFactory.Rect(hiddenOverlay, "Top", new Vector2(0f, 0.88f), Vector2.one, Middle, Vector2.zero, Vector2.zero), dark);
+            UiFactory.Image(UiFactory.Rect(hiddenOverlay, "Bottom", Vector2.zero, new Vector2(1f, 0.12f), Middle, Vector2.zero, Vector2.zero), dark);
+            var bottom = new Vector2(0.5f, 0f);
+            UiFactory.Icon(hiddenOverlay, Icon.Hide, UiTheme.Safe, bottom, new Vector2(-330f, 66f), 60f);
+            UiFactory.Label(hiddenOverlay, "HiddenText", "Hidden. She can't see or touch you.", 34, TextAnchor.MiddleCenter, UiTheme.Safe, bottom, bottom, Middle, new Vector2(20f, 66f), new Vector2(700f, 60f));
+            hiddenOverlay.gameObject.SetActive(false);
         }
 
-        void BuildResults(RectTransform parent)
-        {
-            resultsPanel = UiFactory.Stretch(parent, "Results");
-            UiFactory.Image(resultsPanel, new Color(0.01f, 0.01f, 0.03f, 0.9f), null, true);
-            var c = new Vector2(0.5f, 0.5f);
-            ResultsTitle = UiFactory.Label(resultsPanel, "Title", "", 130, TextAnchor.MiddleCenter, Good, c, c, c, new Vector2(0f, 360f), new Vector2(1400f, 160f));
-            UiFactory.Label(resultsPanel, "Reason", "", 40, TextAnchor.MiddleCenter, Color.white, c, c, c, new Vector2(0f, 250f), new Vector2(1500f, 70f));
-            ResultsScore = UiFactory.Label(resultsPanel, "Score", "", 56, TextAnchor.MiddleCenter, Gold, c, c, c, new Vector2(0f, 150f), new Vector2(1500f, 90f));
-            UiFactory.Label(resultsPanel, "Delivered", "", 32, TextAnchor.UpperCenter, new Color(0.85f, 0.85f, 0.9f), c, c, c, new Vector2(0f, 30f), new Vector2(1500f, 110f));
-            UiFactory.Label(resultsPanel, "Team", "", 34, TextAnchor.UpperCenter, Color.white, c, c, c, new Vector2(0f, -110f), new Vector2(1500f, 170f));
-            PlayAgainButton = UiFactory.Button(resultsPanel, "PlayAgain", "PLAY AGAIN", 52, new Color(0.2f, 0.45f, 0.35f, 0.95f), c, new Vector2(0f, -340f), new Vector2(480f, 130f), session.PlayAgain);
-            resultsPanel.gameObject.SetActive(false);
-        }
-
-        void ApplySafeArea()
-        {
-            var area = Screen.safeArea;
-            if (area == appliedSafeArea || Screen.width <= 0 || Screen.height <= 0)
-            {
-                return;
-            }
-            appliedSafeArea = area;
-            safeArea.anchorMin = new Vector2(area.xMin / Screen.width, area.yMin / Screen.height);
-            safeArea.anchorMax = new Vector2(area.xMax / Screen.width, area.yMax / Screen.height);
-        }
+        // ---------- every frame ----------
 
         void Update()
         {
-            ApplySafeArea();
-            var round = session.Round;
+            blackout.color = Color.Lerp(Color.clear, blackout.color, Mathf.Exp(-3.2f * Time.unscaledDeltaTime));
+            if (session.InMenu)
+            {
+                return;
+            }
             var local = session.LocalPlayer;
-            var record = round.GetPlayer(local.PlayerId);
-
-            scoreText.text = $"LOOT ${round.Score:N0} / ${round.Target:N0}";
-            scoreFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(round.Score / (float)Mathf.Max(1, round.Target)), 1f);
-            scoreFill.color = round.TargetReached ? Good : Gold;
-            timerText.text = RoundSummary.FormatTime(round.TimeRemaining);
-            timerText.color = round.TimeRemaining <= 60f ? Danger : Color.white;
-            int ghosts = session.Ghosts.Count;
-            ghostText.text = ghosts == 0 ? "No ghosts yet" : ghosts == 1 ? "1 ghost" : $"{ghosts} ghosts";
-            healthText.text = record != null ? $"HEALTH {record.Health}" : "";
-            healthText.color = record != null && record.Health < 50 ? Danger : Color.white;
-
-            var dmg = damageFlash.color;
-            dmg.a = Mathf.MoveTowards(dmg.a, 0f, Time.unscaledDeltaTime * 1.5f);
-            damageFlash.color = dmg;
-
-            UpdateToasts();
-            bool alive = !local.IsDead && round.IsPlaying;
+            bool alive = !local.IsDead && session.Round.IsPlaying;
             bool touchVisible = Touch.gameObject.activeSelf;
-            hintText.gameObject.SetActive(!touchVisible && alive && !Application.isMobilePlatform);
+            UpdateTopBar(session.Round, session.Round.GetPlayer(local.PlayerId));
+            UpdateDanger();
+            UpdateToasts();
+            hintText.enabled = !touchVisible && alive && !Application.isMobilePlatform;
             UpdatePrompts(alive, touchVisible);
-            UpdateHidden(alive);
-            if (deathBanner.gameObject.activeSelf && session.Spectator != null && session.Spectator.IsActive)
+            hiddenOverlay.gameObject.SetActive(alive && session.LocalController.HidingIn != null);
+            if (deathBanner.gameObject.activeSelf && session.Spectator.IsActive)
             {
                 spectateText.text = $"Spectating {session.Spectator.TargetName}. {(touchVisible ? "Tap NEXT VIEW" : "Press Tab")} to switch.";
             }
-            if (pausePanel.gameObject.activeSelf != session.IsPaused)
+            pause.Show(session.IsPaused);
+            play.gameObject.SetActive(!session.IsPaused && session.Round.IsPlaying);
+        }
+
+        void UpdateTopBar(RoundState round, PlayerRecord me)
+        {
+            scoreText.text = $"${round.Score:N0} / ${round.Target:N0}";
+            SetBar(scoreFill, round.Score / (float)Mathf.Max(1, round.Target));
+            scoreText.color = scoreFill.color = round.TargetReached ? UiTheme.Safe : UiTheme.Gold;
+            timerText.text = RoundSummary.FormatTime(round.TimeRemaining);
+            timerText.color = round.TimeRemaining <= 60f ? UiTheme.Danger : UiTheme.Bone;
+
+            for (int i = 0; i < ghostIcons.Count; i++)
             {
-                pausePanel.gameObject.SetActive(session.IsPaused);
-                RefreshPause();
+                bool here = i < session.Ghosts.Count;
+                bool hunting = here && session.Ghosts[i].ChaseTargetId >= 0;
+                ghostIcons[i].color = here ? KindColors[(int)session.Ghosts[i].Kind] : UiTheme.Edge;
+                ghostIcons[i].transform.localScale = Vector3.one * (hunting ? 1.18f + 0.12f * Mathf.Sin(Time.time * 14f) : 1f);
             }
+
+            healthText.text = me.Health.ToString();
+            SetBar(healthFill, me.Health / (float)round.Config.MaxHealth);
+            healthText.color = me.Health < 50 ? UiTheme.Danger : UiTheme.Bone;
+        }
+
+        static void SetBar(Image fill, float amount) => fill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(amount), 1f);
+
+        void UpdateDanger()
+        {
+            float level = session.Danger.Level;
+            float beat = 0.8f + 0.2f * Mathf.Sin(Time.time * Mathf.Lerp(6f, 14f, level));
+            dangerEdge.color = new Color(0.28f, 0f, 0.005f, level * 0.6f * beat);
+            heart.transform.localScale = Vector3.one * (1f + level * 0.16f * beat);
+            var flash = damageFlash.color;
+            flash.a = Mathf.MoveTowards(flash.a, 0f, Time.unscaledDeltaTime * 1.5f);
+            damageFlash.color = flash;
         }
 
         void UpdatePrompts(bool alive, bool touchVisible)
         {
             var interactor = session.LocalController.GetComponent<Interactor>();
             var carrier = session.LocalPlayer.Carrier;
-            crosshair.gameObject.SetActive(alive && session.LocalController.HidingIn == null);
-            crosshair.rectTransform.sizeDelta = interactor.Action == ContextAction.Grab || interactor.Action == ContextAction.Hide ? new Vector2(22f, 22f) : new Vector2(12f, 12f);
+            crosshair.enabled = alive && session.LocalController.HidingIn == null;
+            bool onTarget = interactor.Action == ContextAction.Grab || interactor.Action == ContextAction.Hide;
+            crosshair.rectTransform.sizeDelta = Vector2.one * (onTarget ? 22f : 12f);
+            crosshair.color = onTarget ? UiTheme.Gold : UiTheme.Faded;
 
-            string focus = "";
-            if (alive && interactor.FocusedItem != null)
+            string focus = alive ? Focus(interactor, touchVisible) : "";
+            bool canLeave = alive && interactor.AtVan;
+            if (canLeave && !touchVisible)
             {
-                var d = interactor.FocusedItem.Definition;
-                focus = $"{d.DisplayName}   ${d.Value:N0} · {d.WeightKg:0.#} kg{(d.IsHeavy ? " · heavy" : "")}";
-                if (!touchVisible)
-                {
-                    focus += "\n[E] Grab";
-                }
-            }
-            else if (alive && interactor.FocusedSpot != null)
-            {
-                focus = touchVisible ? $"{interactor.FocusedSpot.Label}" : $"{interactor.FocusedSpot.Label}\n[E] Hide";
+                focus = (focus.Length > 0 ? focus + "\n" : "") + "[L] Leave in the van";
             }
             focusText.text = focus;
 
-            var held = carrier.Held;
-            carryText.transform.parent.gameObject.SetActive(alive && held != null);
-            if (held != null)
+            carryPanel.gameObject.SetActive(alive && carrier.HasItem);
+            if (carrier.HasItem)
             {
-                var d = held.Definition;
-                string note = !carrier.CanRun ? "too heavy to run" : (d.IsHeavy ? "heavy, slows you down" : "light");
-                string where = interactor.AtVan ? "  ·  at the van: DELIVER" : "";
-                carryText.text = $"Carrying {d.DisplayName}  ${d.Value:N0}  ({note}){where}";
+                var d = carrier.Held.Definition;
+                string note = !carrier.CanRun ? "Too heavy to run" : d.IsHeavy ? "Heavy, slows you down" : "Light";
+                carryText.text = $"{d.DisplayName}  ${d.Value:N0}\n<size=26>{(interactor.AtVan ? "At the van. Deliver it!" : note)}</size>";
             }
+            if (touchVisible)
+            {
+                UpdateTouch(interactor, carrier, canLeave);
+            }
+        }
 
-            bool canLeave = alive && interactor.AtVan;
-            if (!touchVisible)
+        static string Focus(Interactor interactor, bool touchVisible)
+        {
+            if (interactor.FocusedItem != null)
             {
-                if (canLeave)
-                {
-                    focusText.text = (focus.Length > 0 ? focus + "\n" : "") + "[L] Leave in the van";
-                }
-                return;
+                var d = interactor.FocusedItem.Definition;
+                return $"{d.DisplayName}   ${d.Value:N0} · {d.WeightKg:0.#} kg{(d.IsHeavy ? " · heavy" : "")}{(touchVisible ? "" : "\n[E] Grab")}";
             }
-            Touch.Context.SetLabel(ContextLabel(interactor.Action));
+            if (interactor.FocusedSpot != null)
+            {
+                return interactor.FocusedSpot.Label + (touchVisible ? "" : "\n[E] Hide");
+            }
+            return "";
+        }
+
+        void UpdateTouch(Interactor interactor, ItemCarrier carrier, bool canLeave)
+        {
+            var (label, icon) = ContextLook(interactor.Action);
+            Touch.Context.SetLabel(label);
+            Touch.Context.SetIcon(icon);
             Touch.Context.SetInteractable(interactor.Action != ContextAction.None);
             bool free = session.LocalController.HidingIn == null;
             Touch.Action.SetLabel(carrier.HasItem ? "THROW" : "SHOVE");
+            Touch.Action.SetIcon(carrier.HasItem ? Icon.Throw : Icon.Shove);
             Touch.Action.SetInteractable(free);
             Touch.Crouch.SetInteractable(free);
             Touch.Flashlight.SetInteractable(free);
@@ -303,41 +295,17 @@ namespace NightHaul.Game
             Touch.Leave.gameObject.SetActive(canLeave);
         }
 
-        static string ContextLabel(ContextAction action)
+        static (string, Icon) ContextLook(ContextAction action)
         {
             switch (action)
             {
-                case ContextAction.Grab: return "GRAB";
-                case ContextAction.Drop: return "DROP";
-                case ContextAction.Deliver: return "DELIVER";
-                case ContextAction.Hide: return "HIDE";
-                case ContextAction.LeaveHiding: return "COME\nOUT";
-                default: return "USE";
+                case ContextAction.Grab: return ("GRAB", Icon.Hand);
+                case ContextAction.Drop: return ("DROP", Icon.Drop);
+                case ContextAction.Deliver: return ("DELIVER", Icon.Van);
+                case ContextAction.Hide: return ("HIDE", Icon.Hide);
+                case ContextAction.LeaveHiding: return ("COME OUT", Icon.Exit);
+                default: return ("USE", Icon.Hand);
             }
-        }
-
-        void UpdateHidden(bool alive)
-        {
-            var spot = session.LocalController.HidingIn;
-            bool show = alive && spot != null;
-            if (hiddenOverlay.gameObject.activeSelf == show)
-            {
-                return;
-            }
-            hiddenOverlay.gameObject.SetActive(show);
-            if (!show)
-            {
-                return;
-            }
-            foreach (Transform child in hiddenOverlay)
-            {
-                Destroy(child.gameObject);
-            }
-            var dark = new Color(0f, 0f, 0f, 0.7f);
-            UiFactory.Image(UiFactory.Rect(hiddenOverlay, "Top", new Vector2(0f, 0.86f), Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero), dark);
-            UiFactory.Image(UiFactory.Rect(hiddenOverlay, "Bottom", Vector2.zero, new Vector2(1f, 0.14f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero), dark);
-            UiFactory.Label(hiddenOverlay, "HiddenText", "HIDDEN: ghosts can't see or touch you", 34, TextAnchor.MiddleCenter, Good,
-                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 40f), new Vector2(1200f, 60f));
         }
 
         void UpdateToasts()
@@ -345,8 +313,7 @@ namespace NightHaul.Game
             float now = Time.unscaledTime;
             toasts.RemoveAll(t => t.Until < now);
             builder.Clear();
-            int start = Mathf.Max(0, toasts.Count - 3);
-            for (int i = start; i < toasts.Count; i++)
+            for (int i = Mathf.Max(0, toasts.Count - 3); i < toasts.Count; i++)
             {
                 if (builder.Length > 0)
                 {
@@ -354,7 +321,18 @@ namespace NightHaul.Game
                 }
                 builder.Append(toasts[i].Text);
             }
-            toastText.text = builder.ToString();
+            // The death banner takes the same place.
+            toastText.text = deathBanner.gameObject.activeSelf ? "" : builder.ToString();
+        }
+
+        // ---------- what the session tells it ----------
+
+        /// <summary>Swaps the menu for the game, coming up out of black.</summary>
+        public void EnterRound()
+        {
+            Menu.Close();
+            play.gameObject.SetActive(true);
+            blackout.color = Color.black;
         }
 
         public void Toast(string text, float seconds)
@@ -370,7 +348,7 @@ namespace NightHaul.Game
         public void ShowDeath(string cause)
         {
             deathBanner.gameObject.SetActive(true);
-            deathText.text = $"YOU DIED: {cause}";
+            deathText.text = cause;
             spectateText.text = "";
             damageFlash.color = new Color(0.6f, 0f, 0f, 0.6f);
             Touch.SetSpectating(true);
@@ -378,41 +356,9 @@ namespace NightHaul.Game
 
         public void ShowResults(RoundState round)
         {
-            var summary = RoundSummary.Build(round);
-            gameplayRoot.gameObject.SetActive(false);
-            pausePanel.gameObject.SetActive(false);
-            hiddenOverlay.gameObject.SetActive(false);
-            deathBanner.gameObject.SetActive(false);
-            focusText.text = "";
-            toastText.gameObject.SetActive(false);
-            resultsPanel.gameObject.SetActive(true);
-            resultsPanel.SetAsLastSibling();
-            ResultsTitle.text = summary.Title;
-            ResultsTitle.color = summary.Success ? Good : Danger;
-            resultsPanel.Find("Reason").GetComponent<Text>().text = summary.Reason;
-            ResultsScore.text = summary.ScoreLine;
-            resultsPanel.Find("Delivered").GetComponent<Text>().text = summary.DeliveredLine;
-            resultsPanel.Find("Team").GetComponent<Text>().text = string.Join("\n", summary.PlayerLines);
-        }
-
-        void ChangeSensitivity(float delta)
-        {
-            InputHub.LookSensitivity = Mathf.Round((InputHub.LookSensitivity + delta) * 10f) / 10f;
-            RefreshPause();
-        }
-
-        void ToggleTouch()
-        {
-            bool on = !Touch.gameObject.activeSelf;
-            Touch.gameObject.SetActive(on);
-            PlayerPrefs.SetInt(TouchControls.PrefKey, on ? 1 : 0);
-            RefreshPause();
-        }
-
-        void RefreshPause()
-        {
-            sensitivityText.text = $"Look sensitivity  {InputHub.LookSensitivity:0.0}x";
-            touchToggleText.text = Touch.gameObject.activeSelf ? "Touch controls: ON" : "Touch controls: OFF";
+            play.gameObject.SetActive(false);
+            pause.Show(false);
+            results.Show(round);
         }
     }
 }

@@ -26,7 +26,7 @@ namespace NightHaul.Game
                     return "the van";
                 }
                 var agent = t.GetComponent<PlayerAgent>();
-                return agent != null ? agent.DisplayName : "a ghost";
+                return agent != null ? agent.DisplayName : t.GetComponent<GhostAgent>().DisplayName;
             }
         }
 
