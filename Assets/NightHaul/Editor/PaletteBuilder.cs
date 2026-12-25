@@ -147,9 +147,9 @@ namespace NightHaul.EditorTools
                 {
                     Materials = new[] { face, fingers, dress, strands },
                     Glow = glow,
-                    Laugh = AudioBaker.Load($"Laugh{kind}"),
-                    Murmur = AudioBaker.Load($"Murmur{kind}"),
-                    Shriek = AudioBaker.Load($"Shriek{kind}"),
+                    Laugh = AudioBaker.LoadVoice($"Laugh{kind}"),
+                    Murmur = AudioBaker.LoadVoice($"Murmur{kind}"),
+                    Shriek = AudioBaker.LoadVoice($"Shriek{kind}"),
                 };
             }
             return new[]

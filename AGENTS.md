@@ -37,7 +37,8 @@ Characters are generated too, during the bake, into `Art/Generated`:
 First-person hands are on the `FirstPerson` layer with their own light, so the flashlight doesn't burn them out.
 Menu **Night Haul > Preview Characters** takes studio shots of both characters without a bake.
 
-Voices are synthesised during the bake into `Art/Generated/Audio`: `Editor/Audio/HauntSounds.cs` has the recipes, `VoiceTrack.cs` the throat model, `AudioBaker.cs` the import settings.
+The ghosts' voices are real CC0 recordings, made into `Art/ThirdParty/FSD50K` by `Tools/make_voices.py`. It lists several takes per voice; the first is used. Run it, then re-bake.
+The heartbeat, creaks and wind are synthesised during the bake into `Art/Generated/Audio`: `Editor/Audio/HauntSounds.cs` has the recipes, `SoundTrack.cs` the instrument, `AudioBaker.cs` the import settings.
 `Game/Ghosts/GhostVoice.cs` decides when a ghost speaks, `DangerSense.cs` plays the heartbeat. Small effects (steps, grabs, clicks) are made at run time in `SoundBank.cs`.
 
 Round tuning (time, target, ghost timing) is in `Core/RoundConfig.cs`. To move the first ghost, change `FirstGhostDelaySeconds` there; no re-bake needed.
@@ -63,6 +64,9 @@ $U -batchmode -nographics -projectPath . -runTests -testPlatform PlayMode -testR
 
 # Screenshots (2400x1080) to .context/screenshots. Needs graphics: no -nographics.
 $U -batchmode -projectPath . -runTests -testPlatform PlayMode -testFilter NightHaul.Tests.ScreenshotTour -testResults Logs/shots.xml -logFile Logs/shots.log
+
+# Make the ghosts' voices again (needs ffmpeg). With --all DIR it writes every take to listen to.
+python3 Tools/make_voices.py
 
 # Download the Poly Haven models and textures again (needs ffmpeg; skips files that exist)
 python3 Tools/fetch_assets.py
@@ -102,7 +106,7 @@ To use the touch controls, switch them on in the pause menu, or use the Device S
 
 ## Rules
 
-- Downloaded art must be free for commercial use without sign-in (CC0 or public domain first, MIT if needed). Add it to `Tools/fetch_assets.py` and `ThirdPartyNotices.txt`. No Asset Store. Sounds stay synthesised.
+- Downloaded art must be free for commercial use without sign-in (CC0 or public domain first, MIT if needed). Add it to `Tools/fetch_assets.py` and `ThirdPartyNotices.txt`. No Asset Store. Voices are recordings under the same licences (adults only, list them in the notices); other sounds are synthesised.
 - No Fusion, Vivox or accounts yet. Don't add a networking abstraction in advance.
 - Bundle ID stays `com.example.nighthaul`. Never commit `Library/`, `Temp/`, `Builds/`, licences or signing details.
 - Don't write `.cs` files into `Assets/` while a batch Unity process is running; it compiles half-written files.

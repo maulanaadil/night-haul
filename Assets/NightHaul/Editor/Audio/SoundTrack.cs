@@ -17,12 +17,6 @@ namespace NightHaul.EditorTools
             Width = width;
         }
 
-        public static readonly Vowel Ee = new Vowel(380, 2750, 3350, 4300);
-        public static readonly Vowel Ah = new Vowel(920, 1450, 2900, 4100);
-        public static readonly Vowel Eh = new Vowel(640, 2150, 3000, 4200);
-        public static readonly Vowel Oo = new Vowel(400, 900, 2700, 3900);
-        public static readonly Vowel Mm = new Vowel(290, 1050, 2250, 3300, 2.2);
-
         public static Vowel Between(Vowel a, Vowel b, double t) =>
             new Vowel(Mix(a.F1, b.F1, t), Mix(a.F2, b.F2, t), Mix(a.F3, b.F3, t), Mix(a.F4, b.F4, t), Mix(a.Width, b.Width, t));
 
@@ -30,17 +24,17 @@ namespace NightHaul.EditorTools
     }
 
     /// <summary>
-    /// A mono recording that voices are sung into. A voice is a buzzing source (the vocal folds) plus breath,
-    /// shaped by four mouth resonances, which is what makes it sound like a throat and not like a siren.
+    /// A mono recording that sounds are drawn into. Creaks and wind are a buzz or plain air shaped by four resonances,
+    /// the way a mouth or a hollow wall shapes them.
     /// </summary>
-    sealed class VoiceTrack
+    sealed class SoundTrack
     {
         public const int Rate = 32000;
 
         readonly Random random;
         double[] samples;
 
-        public VoiceTrack(double seconds, int seed)
+        public SoundTrack(double seconds, int seed)
         {
             samples = new double[(int)(seconds * Rate)];
             random = new Random(seed);
@@ -113,34 +107,6 @@ namespace NightHaul.EditorTools
             }
         }
 
-        /// <summary>Overdrives the recording so loud parts tear.</summary>
-        public void Distort(double drive)
-        {
-            Level(1);
-            for (int i = 0; i < samples.Length; i++)
-            {
-                samples[i] = Math.Tanh(samples[i] * drive);
-            }
-        }
-
-        /// <summary>A copy at half speed underneath, so the voice seems to come from something bigger.</summary>
-        public void AddUndertone(double amount)
-        {
-            var source = (double[])samples.Clone();
-            const int grain = 2048;
-            for (int start = 0; start + grain < samples.Length; start += grain / 2)
-            {
-                for (int i = 0; i < grain; i++)
-                {
-                    double window = 0.5 - 0.5 * Math.Cos(2 * Math.PI * i / grain);
-                    double at = start + i * 0.5;
-                    int index = (int)at;
-                    double value = source[index] + (source[index + 1] - source[index]) * (at - index);
-                    samples[start + i] += value * window * amount;
-                }
-            }
-        }
-
         /// <summary>The sound of an empty house: a cloud of echoes that lose their highs.</summary>
         public void Echo(double seconds, double wet)
         {
@@ -168,24 +134,6 @@ namespace NightHaul.EditorTools
                     lines[d][i % delays[d]] = samples[i] + (dull[d] - sum * 2.0 / delays.Length) * gains[d];
                 }
                 samples[i] += tail * wet;
-            }
-        }
-
-        /// <summary>Echoes that arrive before the voice does.</summary>
-        public void Foreshadow(double seconds, double wet)
-        {
-            var dry = (double[])samples.Clone();
-            Array.Reverse(samples);
-            var reversed = (double[])samples.Clone();
-            Echo(seconds, 1);
-            for (int i = 0; i < samples.Length; i++)
-            {
-                samples[i] -= reversed[i];
-            }
-            Array.Reverse(samples);
-            for (int i = 0; i < samples.Length; i++)
-            {
-                samples[i] = dry[i] + samples[i] * wet;
             }
         }
 

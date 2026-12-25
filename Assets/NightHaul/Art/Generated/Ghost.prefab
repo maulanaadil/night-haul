@@ -2500,7 +2500,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6b04a261fe45645cc991d70ae143d678, type: 3}
   m_Name: 
   m_EditorClassIdentifier: NightHaul.Game::NightHaul.Game.GhostVoice
-  gasp: {fileID: 8300000, guid: 204f0a758999849cc849abd4de82affd, type: 3}
+  gasp: {fileID: 8300000, guid: 665e5c136883f468393299a561024d8c, type: 3}
 --- !u!114 &3293558546582026196
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2524,27 +2524,27 @@ MonoBehaviour:
     - {fileID: 2100000, guid: 90dcce240418d421b9a81e6549d30cb7, type: 2}
     - {fileID: 2100000, guid: 094e802a73a7e48d6844c3ee84e688b9, type: 2}
     Glow: {r: 0.55, g: 0.75, b: 1, a: 1}
-    Laugh: {fileID: 8300000, guid: cb1a58e0db0714c11bb4c50cb2e129a7, type: 3}
-    Murmur: {fileID: 8300000, guid: 938da2d3450664c8a98996502ce6d758, type: 3}
-    Shriek: {fileID: 8300000, guid: 9ce87f02e3b7e43e2bacbec44374059a, type: 3}
+    Laugh: {fileID: 8300000, guid: 4dedd23774c0c470fa15fe0bcd431388, type: 3}
+    Murmur: {fileID: 8300000, guid: 6e8fda8d330dd4727b68745cf0cd6d40, type: 3}
+    Shriek: {fileID: 8300000, guid: a43fcacb6c0c94476b8a0292f50100c7, type: 3}
   - Materials:
     - {fileID: 2100000, guid: 21e4b95e3191c4dc4b927313007aa794, type: 2}
     - {fileID: 2100000, guid: 8b14bcb75ff2041c29d9e7990d415632, type: 2}
     - {fileID: 2100000, guid: be96d875750c14baaaf012709d5cb662, type: 2}
     - {fileID: 2100000, guid: 094e802a73a7e48d6844c3ee84e688b9, type: 2}
     Glow: {r: 0.95, g: 0.68, b: 0.66, a: 1}
-    Laugh: {fileID: 8300000, guid: 95efa1971978e4c099d21699c73d7b3b, type: 3}
-    Murmur: {fileID: 8300000, guid: 6cd6486f162f84fec81ba45a5125614e, type: 3}
-    Shriek: {fileID: 8300000, guid: 0cce20756293f430e883d6454113d22e, type: 3}
+    Laugh: {fileID: 8300000, guid: c9afd41c3e6904860be2cc9781044342, type: 3}
+    Murmur: {fileID: 8300000, guid: 89511b6ff1ca34ed3baff124b1c1bba5, type: 3}
+    Shriek: {fileID: 8300000, guid: 0308a944a96434d8b8535df285133ecd, type: 3}
   - Materials:
     - {fileID: 2100000, guid: b04eeec325a6d49e3be20ae6b097f1ee, type: 2}
     - {fileID: 2100000, guid: 195bdd56243544fd6a012f50ab1880e2, type: 2}
     - {fileID: 2100000, guid: 67bf2bbaea747424fb92c63f1d2456c2, type: 2}
     - {fileID: 2100000, guid: 094e802a73a7e48d6844c3ee84e688b9, type: 2}
     Glow: {r: 0.56, g: 0.46, b: 0.95, a: 1}
-    Laugh: {fileID: 8300000, guid: 4358ea94ff9ae4999bd91a169b1f42e3, type: 3}
-    Murmur: {fileID: 8300000, guid: c8a8ea164dfd143bf9b67b81cbaaf020, type: 3}
-    Shriek: {fileID: 8300000, guid: 0cd41bce7a6514ede885d618fbc495cf, type: 3}
+    Laugh: {fileID: 8300000, guid: 8685857a538ed47db9e174a70e08459f, type: 3}
+    Murmur: {fileID: 8300000, guid: 1849aa216cffd4cf1a81f9ce754f7621, type: 3}
+    Shriek: {fileID: 8300000, guid: b39f73f63f126484ab4c84c290c77cff, type: 3}
 --- !u!1 &7589269493565063273
 GameObject:
   m_ObjectHideFlags: 0

@@ -1,35 +1,39 @@
 using System.IO;
+using System.Linq;
 using NightHaul.Game;
 using UnityEditor;
 using UnityEngine;
 
 namespace NightHaul.EditorTools
 {
-    /// <summary>Records <see cref="HauntSounds"/> to files and sets how phones load them.</summary>
+    /// <summary>Records <see cref="HauntSounds"/> to files, and sets how phones load them and the ghosts' recorded voices.</summary>
     static class AudioBaker
     {
         const string Folder = "Assets/NightHaul/Art/Generated/Audio";
+        const string VoiceFolder = "Assets/NightHaul/Art/ThirdParty/FSD50K";
 
         public static void Bake(HousePalette p)
         {
             HauntSounds.WriteAll(Folder);
             AssetDatabase.Refresh();
-            foreach (string path in Directory.GetFiles(Folder, "*.wav"))
+            foreach (string path in Directory.GetFiles(Folder, "*.wav").Concat(Directory.GetFiles(VoiceFolder, "*.wav")))
             {
                 Import(path.Replace('\\', '/'));
             }
-            p.GhostGasp = Load("Gasp");
+            p.GhostGasp = LoadVoice("Gasp");
             p.Audio = new HauntAudio
             {
                 EmptyHouse = Load("EmptyHouse"),
                 Heartbeat = Load("Heartbeat"),
-                Caught = Load("Caught"),
+                Caught = LoadVoice("Caught"),
                 Creak = Load("Creak"),
-                MenuLaugh = Load("LaughPutih"),
+                MenuLaugh = LoadVoice("LaughPutih"),
             };
         }
 
-        public static AudioClip Load(string name) => AssetDatabase.LoadAssetAtPath<AudioClip>($"{Folder}/{name}.wav");
+        public static AudioClip LoadVoice(string name) => AssetDatabase.LoadAssetAtPath<AudioClip>($"{VoiceFolder}/{name}.wav");
+
+        static AudioClip Load(string name) => AssetDatabase.LoadAssetAtPath<AudioClip>($"{Folder}/{name}.wav");
 
         static void Import(string path)
         {
