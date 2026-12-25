@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 """Downloads the free art listed below and converts it for URP. Needs ffmpeg. Close Unity first.
 
-Poly Haven files are CC0. URP Lit wants metallic in RGB and smoothness in alpha, so each
+Poly Haven files and the Dot Colon fonts are CC0. URP Lit wants metallic in RGB and smoothness in alpha, so each
 Poly Haven "arm" map (occlusion, roughness, metallic) is repacked into a *_mask.png.
 """
 import concurrent.futures as cf
+import io
 import json
 import pathlib
 import subprocess
 import sys
 import urllib.request
+import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "Assets/NightHaul/Art/ThirdParty/PolyHaven"
@@ -42,6 +44,8 @@ TEXTURES = [
 # Microsoft Rocketbox (MIT). The ghost's face and hands start from this woman; the rest of her is replaced.
 ROCKETBOX = "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_03"
 GHOST_TEXTURES = {"head_diff": "f003_head_color", "head_nor": "f003_head_normal", "hands_diff": "f003_body_color", "hands_nor": "f003_body_normal"}
+# Dot Colon fonts (CC0): our file name -> (archive, file inside it)
+FONTS = {"Ferrum.otf": ("ferrum_0200", "ferrum.otf"), "Vegur.otf": ("vegur_0701", "Vegur-Bold.otf")}
 SKY = "qwantani_moon_noon_puresky"
 
 
@@ -148,6 +152,18 @@ def ghost():
     return "ghost"
 
 
+def fonts():
+    folder = OUT.parent / "DotColon/Resources"
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, (archive, member) in FONTS.items():
+        target = folder / name
+        if not target.exists():
+            with zipfile.ZipFile(io.BytesIO(get(f"https://dotcolon.net/files/fonts/{archive}.zip"))) as pack:
+                inside = next(n for n in pack.namelist() if n.split("/")[-1] == member)
+                target.write_bytes(pack.read(inside))
+    return "fonts"
+
+
 def main():
     info = api("assets?t=textures")
     with cf.ThreadPoolExecutor(8) as pool:
@@ -155,6 +171,7 @@ def main():
         jobs.update({pool.submit(surface, n, info): n for n in TEXTURES})
         jobs[pool.submit(sky)] = SKY
         jobs[pool.submit(ghost)] = "ghost"
+        jobs[pool.submit(fonts)] = "fonts"
         failed = 0
         for job in cf.as_completed(jobs):
             try:
