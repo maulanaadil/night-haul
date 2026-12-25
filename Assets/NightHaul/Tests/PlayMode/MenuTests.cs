@@ -1,8 +1,11 @@
 using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
 using NightHaul.Core;
 using NightHaul.Game;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.AI;
 using UnityEngine.TestTools;
 
 namespace NightHaul.Tests
@@ -73,6 +76,70 @@ namespace NightHaul.Tests
             yield return Frames(2);
             Assert.IsTrue(GameSession.Current.InMenu);
             Assert.IsTrue(GameSession.Current.Hud.Menu.IsOpen);
+        }
+
+        [UnityTest]
+        public IEnumerator Leaving_alone_ends_the_round()
+        {
+            Session.BeginRound();
+            yield return Frames(2);
+            Assert.IsTrue(Session.Deliver(Item("teapot"), PlayerAgent));
+            Player.Teleport(Session.Van.transform.position.Flat(), 0f);
+            yield return Frames(3);
+            Input.PressLeave();
+            yield return Frames(2);
+            Assert.AreEqual(RoundEndReason.Extracted, Session.Round.EndReason);
+            Assert.AreEqual(RoundOutcome.Success, Session.Round.Outcome);
+            Assert.AreEqual(PlayerFate.Escaped, Session.Round.Players[0].Fate);
+            Assert.IsTrue(Session.Hud.ResultsVisible);
+        }
+
+        [UnityTest]
+        public IEnumerator One_person_can_reach_the_real_target_in_time_without_running()
+        {
+            const float walkSpeed = 3f;
+            const float handlingSeconds = 4f;
+            Session.BeginRound();
+            yield return Frames(2);
+
+            var trips = new List<(int Value, float Seconds)>();
+            foreach (var item in LootItem.All)
+            {
+                float metres = WalkingDistance(Session.Van.transform.position, item.transform.position);
+                float back = walkSpeed * CarryRules.SpeedMultiplier(item.Definition.WeightKg);
+                trips.Add((item.Definition.Value, metres / walkSpeed + metres / back + handlingSeconds));
+            }
+
+            var real = new RoundConfig();
+            int score = 0;
+            float seconds = 0f;
+            foreach (var trip in trips.OrderByDescending(t => t.Value / t.Seconds))
+            {
+                if (score >= real.TargetScore)
+                {
+                    break;
+                }
+                score += trip.Value;
+                seconds += trip.Seconds;
+            }
+            TestContext.WriteLine($"Solo: ${score} in {seconds:0} s of {real.DurationSeconds:0} s");
+            Assert.GreaterOrEqual(score, real.TargetScore);
+            Assert.Less(seconds, real.DurationSeconds * 0.6f, "Leaves time to search, hide and take detours.");
+        }
+
+        static float WalkingDistance(Vector3 from, Vector3 to)
+        {
+            Assert.IsTrue(NavMesh.SamplePosition(from.Flat(), out var start, 3f, NavMesh.AllAreas), $"No floor near {from}");
+            Assert.IsTrue(NavMesh.SamplePosition(to.Flat(), out var end, 3f, NavMesh.AllAreas), $"No floor near {to}");
+            var path = new NavMeshPath();
+            NavMesh.CalculatePath(start.position, end.position, NavMesh.AllAreas, path);
+            Assert.AreEqual(NavMeshPathStatus.PathComplete, path.status, $"No way to {to}");
+            float metres = 0f;
+            for (int i = 1; i < path.corners.Length; i++)
+            {
+                metres += Vector3.Distance(path.corners[i - 1], path.corners[i]);
+            }
+            return metres;
         }
 
         [UnityTest]
