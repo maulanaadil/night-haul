@@ -8,9 +8,16 @@ Design brief: `docs/game-brief.md`.
 - `Assets/NightHaul/Core` — plain C# rules (round, scoring, damage, ghost brain). No `UnityEngine` references; keep it that way so Fusion can drive it later.
 - `Assets/NightHaul/Game` — MonoBehaviours: input, player, items, ghosts, world, UI.
 - `Assets/NightHaul/Editor` — project setup, scene baker (materials, mesh merging, light bake), art import, build scripts.
-- `Assets/NightHaul/Art/ThirdParty` — downloaded CC0/MIT art. `Art/Generated` and `Scenes/Game/` — bake output. Don't hand-edit any of them.
+- `Assets/NightHaul/Art/ThirdParty` — downloaded CC0/MIT art and fonts. `Art/Generated` and `Scenes/Game/` — bake output. Don't hand-edit any of them.
 - `Assets/StreamingAssets/ThirdPartyNotices.txt` — sources and licences of all third-party art; ships in the build.
 - `Assets/NightHaul/Tests/EditMode` / `PlayMode` — tests.
+
+There is one scene. `GameSession` opens on the main menu (`RoundPhase.Waiting`); `BeginRound` starts the clock. Play again skips the menu.
+Set `GameSession.OpenMenu = false` before loading to go straight into a round, and `WithStandIn = true` for the computer-controlled teammate (tests do both). A solo round is played alone.
+
+- `Game/World/MenuStage.cs` the view behind the menu · `Game/UI/MainMenu.cs`, `PauseMenu.cs`, `ResultsScreen.cs`, `SettingsPanel.cs`, `Hud.cs` one file per screen
+- `Game/UI/UiTheme.cs` colours, fonts, panels · `UiIcons.cs` icons drawn in code · `UiFactory.cs` buttons and labels
+- Create room and Join with code are switched off until Photon is connected.
 
 The scene is generated. Change it in code, then re-bake. Don't hand-edit `Game.unity`.
 
@@ -24,10 +31,14 @@ Characters are generated too, during the bake, into `Art/Generated`:
 - `Editor/MoverFigureBuilder.cs` the players' body, plus the first-person hands; sculpted with `SoftSculpt.cs`. Moved by `Game/Players/MoverFigure.cs`
 - `Editor/GhostFigureBuilder.cs` the kuntilanak: Rocketbox head and hands, generated gown and hair. Moved by `Game/Ghosts/GhostFigure.cs`
 - `Editor/GhostPainter.cs`, `DecayPainter.cs` textures painted in code (skin, gown, hair, webs, damp, blood)
-- `Core/PlayerColors.cs` the 12 player colours and who wears which; `Game/UI/ColorPicker.cs` the picker in the pause menu
+- `Core/GhostKind.cs` the three kuntilanak (Putih, Merah, Hitam), their speeds and senses; `PaletteBuilder.GhostLooks` dyes the gown for each
+- `Core/PlayerColors.cs` the 12 player colours and who wears which; `Game/UI/ColorPicker.cs` the picker in the main menu and pause menu
 
 First-person hands are on the `FirstPerson` layer with their own light, so the flashlight doesn't burn them out.
 Menu **Night Haul > Preview Characters** takes studio shots of both characters without a bake.
+
+Voices are synthesised during the bake into `Art/Generated/Audio`: `Editor/Audio/HauntSounds.cs` has the recipes, `VoiceTrack.cs` the throat model, `AudioBaker.cs` the import settings.
+`Game/Ghosts/GhostVoice.cs` decides when a ghost speaks, `DangerSense.cs` plays the heartbeat. Small effects (steps, grabs, clicks) are made at run time in `SoundBank.cs`.
 
 Round tuning (time, target, ghost timing) is in `Core/RoundConfig.cs`. To move the first ghost, change `FirstGhostDelaySeconds` there; no re-bake needed.
 Light: `Game/Players/FlashlightBeam.cs` dims the flashlight up close, `DarkAdaptedEyes.cs` brightens the view under the bed.
