@@ -32,7 +32,10 @@ MODELS = {
     "old_tyre": 512, "mantel_clock_01": 1024, "antique_ceramic_vase_01": 1024,
     "fancy_picture_frame_01": 1024, "tea_set_01": 1024, "boombox": 1024,
     "wheelchair_01": 1024, "wooden_crate_01": 512, "cardboard_box_01": 512, "painted_wooden_chair_02": 512,
-    "wooden_ladder": 512, "wooden_bucket_01": 512, "television_02": 512, 
+    "wooden_ladder": 512, "wooden_bucket_01": 512, "television_02": 512,
+    "dining_table": 1024, "SchoolDesk_01": 512, "vintage_day_bed": 1024, "painted_wooden_nightstand": 512, "Shelf_01": 512,
+    "worn_metal_rack": 512, "wine_barrel_01": 512, "barrel_stove": 512, "trashbag": 512, "ceiling_fan": 512,
+    "vintage_suitcase": 512, "rubber_duck_toy": 256, "covered_car": 1024,
 }
 TEXTURES = [
     "patterned_brick_floor", "asphalt_02", "weathered_planks", "dark_wood",
@@ -40,6 +43,7 @@ TEXTURES = [
     "velour_velvet", "long_white_tiles", "red_brick_03", "rough_linen",
     "peeling_painted_wall", "damaged_plaster", "worn_plaster_wall", "worn_mossy_plasterwall", "decrepit_wallpaper", "old_planks_02",
     "wood_planks_dirt", "worn_tile_floor", "withered_grass", "concrete_debris",
+    "damaged_concrete_floor", "rough_plaster_brick_02", "old_linoleum_flooring_01",
 ]
 # Microsoft Rocketbox (MIT). The ghost's face and hands start from this woman; the rest of her is replaced.
 ROCKETBOX = "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Avatars/Adults/Female_Adult_03"

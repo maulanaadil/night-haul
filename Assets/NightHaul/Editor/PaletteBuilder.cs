@@ -13,18 +13,32 @@ namespace NightHaul.EditorTools
 
         public static HousePalette Create()
         {
+            var flowers = WallpaperPainter.Flowers();
+            var stripes = WallpaperPainter.Stripes();
             var p = new HousePalette
             {
                 WoodFloor = Surface("WoodFloor", "old_planks_02", 0xC4BCB0),
                 Parquet = Surface("Parquet", "wood_planks_dirt", 0x98A0A8),
                 KitchenFloor = Surface("KitchenFloor", "worn_tile_floor", 0xFFFFFF),
                 Ceiling = Surface("Ceiling", "worn_mossy_plasterwall", 0xB4AEA2),
-                Siding = Surface("Siding", "old_planks_02", 0xD2CCC0),
+                Siding = Surface("Siding", "old_planks_02", 0x8CA4BC),
                 Roof = Surface("Roof", "grey_roof_tiles", 0xB0B0B8),
-                LivingWall = Surface("LivingWall", "decrepit_wallpaper", 0xC8D0B4),
+                LivingWall = Wallpaper("LivingWall", flowers, 0xB8B08C),
+                DiningWall = Wallpaper("DiningWall", flowers, 0xA88478),
+                MasterWall = Wallpaper("MasterWall", flowers, 0x90A098),
+                ChildWall = Wallpaper("ChildWall", stripes, 0xB4A8A0),
+                LandingWall = Wallpaper("LandingWall", stripes, 0x94A088),
+                ClosetWall = Surface("ClosetWall", "peeling_painted_wall", 0xB0A09C),
+                LaundryWall = Surface("LaundryWall", "peeling_painted_wall", 0xA8B4A8),
+                BathWall = Surface("BathWall", "long_white_tiles", 0x9CA89C),
+                StairWall = Surface("StairWall", "worn_plaster_wall", 0xD8CCB0),
+                CellarWall = Surface("CellarWall", "rough_plaster_brick_02", 0xA8A098),
+                BathFloor = Surface("BathFloor", "worn_tile_floor", 0xB8C0B8),
+                Linoleum = Surface("Linoleum", "old_linoleum_flooring_01", 0xB8B4A8),
+                Concrete = Surface("Concrete", "damaged_concrete_floor", 0xA8A8A8),
+                Paint = Surface("Paint", "weathered_planks", 0xFFFAF0),
                 KitchenWall = Surface("KitchenWall", "damaged_plaster", 0xC4C0B4),
                 StudyWall = Surface("StudyWall", "worn_plaster_wall", 0xA8BCC4),
-                BedroomWall = Surface("BedroomWall", "peeling_painted_wall", 0xB0A09C),
                 HallWall = Surface("HallWall", "worn_plaster_wall", 0xE4D8BC),
                 WallTile = Surface("WallTile", "long_white_tiles", 0xA8A48C),
                 DarkWood = Surface("DarkWood", "dark_wood", 0x9A9C96),
@@ -173,6 +187,15 @@ namespace NightHaul.EditorTools
         {
             var material = Plain(name, tint, 1f);
             ArtLibrary.ApplySurface(material, surface);
+            return material;
+        }
+
+        /// <summary>A printed pattern over the bumps of real torn wallpaper.</summary>
+        static Material Wallpaper(string name, Texture2D pattern, uint tint)
+        {
+            var material = Surface(name, "decrepit_wallpaper", tint);
+            material.SetTexture("_BaseMap", pattern);
+            material.SetTextureScale("_BaseMap", Vector2.one / WallpaperPainter.MetresPerTile);
             return material;
         }
 

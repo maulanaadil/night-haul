@@ -8,7 +8,16 @@ namespace NightHaul.Game
     {
         public static void BuildGround(Transform parent, HousePalette p)
         {
-            Box(parent, "Yard", new Vector3(0f, -0.05f, 2f), new Vector3(34f, 0.1f, 34f), p.Grass);
+            // Four strips round the house, reaching a little way under its walls: the cellar stairs go down through the middle.
+            const float Under = 0.1f;
+            foreach (var strip in new[]
+            {
+                Rect.MinMaxRect(-17f, -15f, 17f, Under), Rect.MinMaxRect(-17f, HousePlan.Back - Under, 17f, 19f),
+                Rect.MinMaxRect(-17f, Under, HousePlan.Left + Under, HousePlan.Back - Under), Rect.MinMaxRect(HousePlan.Right - Under, Under, 17f, HousePlan.Back - Under),
+            })
+            {
+                Box(parent, "Yard", new Vector3(strip.center.x, -0.05f, strip.center.y), new Vector3(strip.width, 0.1f, strip.height), p.Grass);
+            }
             Box(parent, "Path", new Vector3(0f, -0.04f, -3f), new Vector3(1.8f, 0.1f, 6f), p.Path);
             Box(parent, "Drive", new Vector3(0f, -0.043f, -9.2f), new Vector3(33f, 0.1f, 6.4f), p.Asphalt);
 

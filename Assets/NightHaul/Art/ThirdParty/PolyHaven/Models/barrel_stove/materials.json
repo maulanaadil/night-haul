@@ -1,0 +1,11 @@
+{
+ "materials": [
+  {
+   "name": "barrel_stove",
+   "diffuse": "barrel_stove_diff_diff.jpg",
+   "mask": "barrel_stove_arm_mask.png",
+   "normal": "barrel_stove_nor_gl_nor.jpg",
+   "alpha": "OPAQUE"
+  }
+ ]
+}

@@ -146,7 +146,7 @@ namespace NightHaul.Game
         }
 
         static void Damp(Transform r, HousePalette p, Vector3 wall, float yaw, float width) =>
-            Card(r, "Damp", wall + Vector3.up * (HouseShell.WallHeight - 0.98f), Quaternion.Euler(0f, yaw, 0f), new Vector2(width, 1.8f), p.Damp);
+            Card(r, "Damp", wall + Vector3.up * (HousePlan.WallHeight - 0.98f), Quaternion.Euler(0f, yaw, 0f), new Vector2(width, 1.8f), p.Damp);
 
         /// <summary>A web across each top corner of a room.</summary>
         static void Webs(Transform r, HousePalette p, Rect room)
@@ -155,7 +155,7 @@ namespace NightHaul.Game
             float inset = 0.13f + Size * 0.3f;
             foreach (var (x, z, yaw) in new[] { (room.xMin, room.yMin, 45f), (room.xMin, room.yMax, 135f), (room.xMax, room.yMax, 225f), (room.xMax, room.yMin, 315f) })
             {
-                var centre = new Vector3(Mathf.MoveTowards(x, room.center.x, inset), HouseShell.WallHeight - 0.42f, Mathf.MoveTowards(z, room.center.y, inset));
+                var centre = new Vector3(Mathf.MoveTowards(x, room.center.x, inset), HousePlan.WallHeight - 0.42f, Mathf.MoveTowards(z, room.center.y, inset));
                 Card(r, "Cobweb", centre, Quaternion.Euler(-22f, yaw, 0f) * Quaternion.Euler(0f, 0f, 45f), new Vector2(Size, Size), p.Cobweb);
             }
         }
@@ -191,7 +191,7 @@ namespace NightHaul.Game
                 float angle = -i * Mathf.PI * 2f / points;
                 outline[i] = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius * Next(random, 0.62f, 1.08f);
             }
-            float ceiling = HouseShell.WallHeight;
+            float ceiling = HousePlan.WallHeight;
             var hole = Part(r, "Ceiling Hole", ProceduralMesh.Extrude(outline, Vector2.zero, 0.02f, 0.004f), new Vector3(at.x, ceiling - 0.004f, at.y), p.Black);
             hole.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
             for (int i = 0; i < 9; i++)

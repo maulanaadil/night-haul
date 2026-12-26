@@ -10,7 +10,7 @@ namespace NightHaul.EditorTools
     {
         public static float Noise(float u, float v, float scale) => Mathf.Clamp01(Mathf.PerlinNoise(u * scale + 31.7f, v * scale + 11.3f));
 
-        public static Texture2D Create(string name, int size, Func<float, float, Color> brush)
+        public static Texture2D Create(string name, int size, Func<float, float, Color> brush, bool tiles = false)
         {
             var pixels = new Color[size * size];
             for (int y = 0; y < size; y++)
@@ -33,7 +33,7 @@ namespace NightHaul.EditorTools
             importer.alphaTestReferenceValue = 0.45f;
             importer.anisoLevel = 4;
             importer.wrapModeU = TextureWrapMode.Repeat;
-            importer.wrapModeV = TextureWrapMode.Clamp;
+            importer.wrapModeV = tiles ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
             foreach (var platform in new[] { "Android", "iPhone" })
             {
                 importer.SetPlatformTextureSettings(new TextureImporterPlatformSettings

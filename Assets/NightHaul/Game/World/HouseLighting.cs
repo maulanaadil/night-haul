@@ -32,8 +32,8 @@ namespace NightHaul.Game
             Flickering(lights, "Kitchen Light", new Vector3(-6f, 2.2f, 10.4f), new Color(0.72f, 0.95f, 0.95f), 3f, 0.3f);
 
             var fittings = Group(parent, "Light Fittings");
-            Model(fittings, p, "lantern_chandelier_01", new Vector3(0f, HouseShell.WallHeight, 7f), 0f, 0.8f).transform.localRotation *= Quaternion.Euler(9f, 0f, 7f);
-            Model(fittings, p, "modern_ceiling_lamp_01", new Vector3(-6f, HouseShell.WallHeight - 0.82f, 10.4f), 0f, 0.7f);
+            Model(fittings, p, "lantern_chandelier_01", new Vector3(0f, HousePlan.WallHeight, 7f), 0f, 0.8f).transform.localRotation *= Quaternion.Euler(9f, 0f, 7f);
+            Model(fittings, p, "modern_ceiling_lamp_01", new Vector3(-6f, HousePlan.WallHeight - 0.82f, 10.4f), 0f, 0.7f);
             Trim(fittings, "Porch Bracket", new Vector3(0f, 2.46f, -0.2f), new Vector3(0.16f, 0.1f, 0.2f), p.Steel);
             Round(fittings, "Porch Globe", new Vector3(0f, 2.28f, -0.3f), p.Enamel,
                 new Vector2(0f, 0f), new Vector2(0.05f, 0.015f), new Vector2(0.075f, 0.07f), new Vector2(0.06f, 0.12f), new Vector2(0.03f, 0.14f));

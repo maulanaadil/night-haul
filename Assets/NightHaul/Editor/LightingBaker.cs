@@ -14,12 +14,6 @@ namespace NightHaul.EditorTools
         const string Generated = "Assets/NightHaul/Art/Generated/";
         const string SkyTexture = ArtImporter.ThirdParty + "PolyHaven/Sky/qwantani_moon_noon_puresky.hdr";
 
-        static readonly (string Name, Rect Floor)[] Rooms =
-        {
-            ("Living Room", new Rect(-10f, 0f, 8f, 7f)), ("Kitchen", new Rect(-10f, 7f, 8f, 7f)), ("Hallway", new Rect(-2f, 0f, 4f, 14f)),
-            ("Study", new Rect(2f, 0f, 8f, 7f)), ("Bedroom", new Rect(2f, 7f, 8f, 7f)),
-        };
-
         public static void Prepare(GameObject level)
         {
             SetSky();
@@ -111,7 +105,8 @@ namespace NightHaul.EditorTools
                     bool cutout = renderer.sharedMaterial != null && renderer.sharedMaterial.IsKeywordEnabled("_ALPHATEST_ON");
                     float size = renderer.bounds.size.magnitude;
                     bool imported = !IsGenerated(renderer);
-                    renderer.receiveGI = cutout || (imported && size < 0.6f) ? ReceiveGI.LightProbes : ReceiveGI.Lightmaps;
+                    bool thin = renderer.transform.IsChildOf(level.Find("World/Balustrades")) || renderer.transform.parent.name == "Porch";
+                    renderer.receiveGI = cutout || thin || (imported && size < 0.6f) ? ReceiveGI.LightProbes : ReceiveGI.Lightmaps;
                     renderer.scaleInLightmap = LightmapScale(renderer);
                 }
             }
@@ -138,10 +133,11 @@ namespace NightHaul.EditorTools
                 case "Leaf":
                 case "Rubble":
                     return 0.5f;
-                case "Ceiling" when renderer.transform.parent.name == "Walls":
+                case "Ceiling" when renderer.transform.parent.name.EndsWith("Walls"):
                     // Cornices are a texel or two wide at normal scale, which shows as bright beads.
                     return 3f;
                 case "DarkWood":
+                case "Paint" when renderer.transform.parent.name.EndsWith("Walls"):
                     return 1.6f;
                 default:
                     return 1f;
@@ -152,9 +148,9 @@ namespace NightHaul.EditorTools
         {
             Physics.SyncTransforms();
             var points = new List<Vector3>();
-            foreach (var (_, floor) in Rooms)
+            foreach (var room in HousePlan.Rooms)
             {
-                Fill(points, floor, 1.15f, new[] { 0.35f, 1.25f, 2.3f });
+                Fill(points, room.Floor, 1.15f, new[] { room.Y + 0.35f, room.Y + 1.25f, room.Y + 2.3f });
             }
             Fill(points, new Rect(-15f, -14f, 30f, 13.5f), 3f, new[] { 0.4f, 2f, 4.5f });
             var group = new GameObject("Light Probes").AddComponent<LightProbeGroup>();
@@ -188,14 +184,15 @@ namespace NightHaul.EditorTools
         {
             var parent = new GameObject("Reflection Probes").transform;
             parent.SetParent(level, false);
-            foreach (var (name, floor) in Rooms)
+            foreach (var room in HousePlan.Rooms)
             {
-                var probe = new GameObject(name).AddComponent<ReflectionProbe>();
+                var floor = room.Floor;
+                var probe = new GameObject(room.Name).AddComponent<ReflectionProbe>();
                 probe.transform.SetParent(parent, false);
-                probe.transform.localPosition = new Vector3(floor.center.x, 1.5f, floor.center.y);
+                probe.transform.localPosition = new Vector3(floor.center.x, room.Y + 1.5f, floor.center.y);
                 probe.mode = ReflectionProbeMode.Baked;
-                probe.size = new Vector3(floor.width, HouseShell.WallHeight + 0.4f, floor.height);
-                probe.center = new Vector3(0f, HouseShell.WallHeight * 0.5f - 1.5f, 0f);
+                probe.size = new Vector3(floor.width, HousePlan.StoreyHeight, floor.height);
+                probe.center = new Vector3(0f, HousePlan.WallHeight * 0.5f - 1.5f, 0f);
                 probe.boxProjection = true;
                 probe.resolution = 128;
                 probe.hdr = true;

@@ -210,7 +210,7 @@ namespace NightHaul.Game
 
         public GhostAgent SpawnGhost(Vector3 position, float yawDegrees, GhostKind kind)
         {
-            if (NavMesh.SamplePosition(position, out var hit, 3f, NavMesh.AllAreas))
+            if (NavMesh.SamplePosition(position, out var hit, 2f, NavMesh.AllAreas))
             {
                 position = hit.position;
             }

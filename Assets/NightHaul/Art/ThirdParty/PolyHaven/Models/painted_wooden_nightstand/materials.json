@@ -1,0 +1,11 @@
+{
+ "materials": [
+  {
+   "name": "painted_wooden_nightstand",
+   "diffuse": "painted_wooden_nightstand_diff_diff.jpg",
+   "mask": "painted_wooden_nightstand_arm_mask.png",
+   "normal": "painted_wooden_nightstand_nor_gl_nor.jpg",
+   "alpha": "OPAQUE"
+  }
+ ]
+}

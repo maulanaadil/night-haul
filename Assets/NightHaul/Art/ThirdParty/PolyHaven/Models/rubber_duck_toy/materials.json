@@ -1,0 +1,11 @@
+{
+ "materials": [
+  {
+   "name": "rubber_duck_toy",
+   "diffuse": "rubber_duck_toy_diff_diff.jpg",
+   "mask": "rubber_duck_toy_arm_mask.png",
+   "normal": "rubber_duck_toy_nor_gl_nor.jpg",
+   "alpha": "OPAQUE"
+  }
+ ]
+}

@@ -28,6 +28,9 @@ namespace NightHaul.Core
         public float CrouchSightFactor = 0.6f;
         public float FieldOfViewDegrees = 120f;
         public float CloseSenseRange = 2.2f;
+
+        /// <summary>How often a patrol moves on within the same storey instead of taking the stairs.</summary>
+        public float StayOnFloorChance = 0.75f;
     }
 
     /// <summary>What a ghost sensed this tick. Built by the engine side (raycasts, distances).</summary>
@@ -113,6 +116,9 @@ namespace NightHaul.Core
     /// </summary>
     public sealed class GhostBrain
     {
+        /// <summary>Two places closer in height than this are on the same storey.</summary>
+        const float SameFloor = 1.2f;
+
         readonly IReadOnlyList<Vector3> patrolPoints;
         readonly GhostTuning tuning;
         readonly Random random;
@@ -180,7 +186,7 @@ namespace NightHaul.Core
             {
                 BeginNotice(false, -1, p.NoisePosition);
             }
-            else if (p.ReachedDestination || Flat(p.Position - patrolPoints[patrolIndex]) < 0.6f)
+            else if (p.ReachedDestination || Apart(p.Position, patrolPoints[patrolIndex]) < 0.6f)
             {
                 AdvancePatrol();
             }
@@ -249,7 +255,7 @@ namespace NightHaul.Core
                 BeginPatrol(p.Position);
                 return;
             }
-            if (p.ReachedDestination || Flat(p.Position - searchPoint) < 0.5f)
+            if (p.ReachedDestination || Apart(p.Position, searchPoint) < 0.5f)
             {
                 searchPoint = searchCenter + RandomOffset(tuning.SearchRadius);
             }
@@ -318,7 +324,7 @@ namespace NightHaul.Core
             float best = float.MaxValue;
             for (int i = 0; i < patrolPoints.Count; i++)
             {
-                float d = Flat(from - patrolPoints[i]);
+                float d = Apart(from, patrolPoints[i]);
                 if (d < best)
                 {
                     best = d;
@@ -334,8 +340,20 @@ namespace NightHaul.Core
             {
                 return;
             }
-            int next = random.Next(patrolPoints.Count - 1);
-            patrolIndex = next >= patrolIndex ? next + 1 : next;
+            bool stay = random.NextDouble() < tuning.StayOnFloorChance;
+            var choices = new List<int>();
+            for (int pass = 0; pass < 2 && choices.Count == 0; pass++)
+            {
+                for (int i = 0; i < patrolPoints.Count; i++)
+                {
+                    bool here = Math.Abs(patrolPoints[i].Y - patrolPoints[patrolIndex].Y) < SameFloor;
+                    if (i != patrolIndex && (here || !stay || pass > 0))
+                    {
+                        choices.Add(i);
+                    }
+                }
+            }
+            patrolIndex = choices[random.Next(choices.Count)];
         }
 
         void Enter(GhostState next)
@@ -356,7 +374,13 @@ namespace NightHaul.Core
             return new Vector3((float)(Math.Cos(angle) * r), 0f, (float)(Math.Sin(angle) * r));
         }
 
-        static float Flat(Vector3 v) => (float)Math.Sqrt(v.X * v.X + v.Z * v.Z);
+        /// <summary>Roughly how far there is to walk. A place one storey up or down is a trip by the stairs, not "here".</summary>
+        static float Apart(Vector3 a, Vector3 b)
+        {
+            var v = a - b;
+            float climb = Math.Max(0f, Math.Abs(v.Y) - SameFloor);
+            return (float)Math.Sqrt(v.X * v.X + v.Z * v.Z) + climb * 5f;
+        }
     }
 
     /// <summary>More ghosts over time, up to the configured cap.</summary>

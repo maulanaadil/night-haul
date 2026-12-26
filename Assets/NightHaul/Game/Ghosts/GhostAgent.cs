@@ -13,7 +13,7 @@ namespace NightHaul.Game
     public sealed class GhostAgent : MonoBehaviour
     {
         const float EyeHeight = 1.5f;
-        const float TouchHeight = 1.8f;
+        const float TouchHeight = 1.2f;
         const float RepathDistance = 0.4f;
 
         static readonly Color NoticeColor = new Color(1f, 0.85f, 0.3f);

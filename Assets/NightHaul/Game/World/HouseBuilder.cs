@@ -25,13 +25,14 @@ namespace NightHaul.Game
 
             HouseYard.BuildGround(world, p);
             HouseShell.Build(world, p);
+            HouseExterior.Build(world, p);
             var furniture = new GameObject("Furniture").transform;
             furniture.SetParent(world);
             var modifier = furniture.gameObject.AddComponent<NavMeshModifier>();
             modifier.overrideArea = true;
             modifier.area = 1;
-            HouseFurniture.Build(furniture, p);
-            HouseDecay.Build(furniture, p);
+            //HouseFurniture.Build(furniture, p);
+            //HouseDecay.Build(furniture, p);
             HouseYard.BuildPlants(furniture, p);
             HouseYard.BuildVan(furniture, p);
             HouseLighting.Build(level.transform, p);
@@ -65,10 +66,10 @@ namespace NightHaul.Game
             patrol.SetParent(parent, false);
             var points = new[]
             {
-                new Vector3(-6f, 0f, 4.8f), new Vector3(-4f, 0f, 2f), new Vector3(-4.5f, 0f, 9.4f), new Vector3(-8f, 0f, 11.8f),
-                new Vector3(0f, 0f, 1.5f), new Vector3(0f, 0f, 7f), new Vector3(0f, 0f, 12.6f),
-                new Vector3(4.5f, 0f, 2.2f), new Vector3(8f, 0f, 2.5f), new Vector3(4.5f, 0f, 9.4f), new Vector3(8.8f, 0f, 10.2f),
-                new Vector3(3f, 0f, -2f),
+                new Vector3(-5f, 0f, 4.6f), new Vector3(-3.4f, 0f, 9.4f), new Vector3(-1f, 0f, 1.6f), new Vector3(-0.9f, 0f, 10.4f), new Vector3(3.2f, 0f, 2.2f), new Vector3(4.4f, 0f, 9.8f),
+                new Vector3(-3.4f, 3f, 3.4f), new Vector3(-5f, 3f, 7f), new Vector3(-4f, 3f, 10f), new Vector3(-1f, 3f, 2.4f), new Vector3(-0.6f, 3f, 10f), new Vector3(4.4f, 3f, 2.6f), new Vector3(3.6f, 3f, 9.4f),
+                new Vector3(-3f, -3f, 3f), new Vector3(-2.6f, -3f, 9.6f), new Vector3(4.2f, -3f, 2.4f), new Vector3(4.2f, -3f, 9.4f),
+                new Vector3(4.2f, 0f, -3f),
             };
             foreach (var point in points)
             {
@@ -80,7 +81,7 @@ namespace NightHaul.Game
 
             var spawns = new GameObject("Ghost Spawns").transform;
             spawns.SetParent(parent, false);
-            foreach (var point in new[] { new Vector3(-8.3f, 0f, 12.2f), new Vector3(4f, 0f, 13f), new Vector3(8.8f, 0f, 1f) })
+            foreach (var point in new[] { new Vector3(-6.8f, 0f, 8.4f), new Vector3(-6.6f, 3f, 11f), new Vector3(4.2f, -3f, 11f) })
             {
                 var go = new GameObject("Ghost Spawn");
                 go.transform.SetParent(spawns, false);
@@ -91,16 +92,16 @@ namespace NightHaul.Game
 
         static readonly Dictionary<string, (Vector3 Position, float Yaw)> ItemPlaces = new Dictionary<string, (Vector3, float)>
         {
-            { "candlestick", (new Vector3(-6f, 0.47f, 2.8f), 0f) },
-            { "clock", (new Vector3(-9.6f, 1.22f, 4.5f), 90f) },
-            { "painting", (new Vector3(-4.1f, 0.02f, 0.36f), 0f) },
-            { "teapot", (new Vector3(-6.3f, 0.92f, 10.4f), 20f) },
-            { "radio", (new Vector3(-4.6f, 0.92f, 13.5f), 165f) },
-            { "jewellery-box", (new Vector3(6.2f, 0.77f, 6.3f), 170f) },
-            { "globe", (new Vector3(8.2f, 0.02f, 1.4f), -60f) },
-            { "safe", (new Vector3(9.3f, 0.02f, 6.4f), -90f) },
-            { "vase", (new Vector3(2.33f, 0.92f, 8.4f), 90f) },
-            { "gramophone", (new Vector3(3f, 0.02f, 13.2f), 150f) },
+            { "candlestick", (new Vector3(-5f, 0.47f, 3f), 0f) },
+            { "clock", (new Vector3(-7.6f, 1.22f, 4.2f), 90f) },
+            { "radio", (new Vector3(-3.4f, 0.92f, 11.5f), 165f) },
+            { "teapot", (new Vector3(5.2f, 0.9f, 3.8f), 20f) },
+            { "painting", (new Vector3(5f, 0.02f, 0.36f), 0f) },
+            { "jewellery-box", (new Vector3(-2.42f, 3.92f, 0.95f), -90f) },
+            { "vase", (new Vector3(-1.62f, 3.79f, 7.3f), 90f) },
+            { "globe", (new Vector3(7.2f, 3.02f, 6.2f), -60f) },
+            { "gramophone", (new Vector3(-7.2f, 3.02f, 11.2f), 130f) },
+            { "safe", (new Vector3(5.9f, -2.98f, 11.4f), 200f) },
         };
 
         static void BuildItems(Transform parent, HousePalette p)

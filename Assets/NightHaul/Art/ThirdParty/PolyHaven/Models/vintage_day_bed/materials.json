@@ -1,0 +1,11 @@
+{
+ "materials": [
+  {
+   "name": "vintage_day_bed",
+   "diffuse": "vintage_day_bed_diff_diff.jpg",
+   "mask": "vintage_day_bed_arm_mask.png",
+   "normal": "vintage_day_bed_nor_gl_nor.jpg",
+   "alpha": "OPAQUE"
+  }
+ ]
+}

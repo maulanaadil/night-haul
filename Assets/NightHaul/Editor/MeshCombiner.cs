@@ -43,7 +43,7 @@ namespace NightHaul.EditorTools
             var roots = new List<Transform>();
             foreach (Transform section in level.Find("World"))
             {
-                bool split = section.name == "Furniture" || section.name == "Floors";
+                bool split = section.name is "Furniture" or "Floors" or "Ceilings" or "Walls" or "Balustrades";
                 roots.AddRange(split ? section.Cast<Transform>() : new[] { section });
             }
             roots.Add(level.Find("Light Fittings"));

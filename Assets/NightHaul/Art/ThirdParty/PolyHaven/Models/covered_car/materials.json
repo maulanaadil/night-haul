@@ -1,0 +1,18 @@
+{
+ "materials": [
+  {
+   "name": "covered_car",
+   "diffuse": "covered_car_diff_diff.jpg",
+   "mask": "covered_car_arm_mask.png",
+   "normal": "covered_car_nor_gl_nor.jpg",
+   "alpha": "OPAQUE"
+  },
+  {
+   "name": "covered_car",
+   "diffuse": "covered_car_diff_diff.jpg",
+   "mask": "covered_car_arm_mask.png",
+   "normal": "covered_car_nor_gl_nor.jpg",
+   "alpha": "OPAQUE"
+  }
+ ]
+}

@@ -1,0 +1,11 @@
+{
+ "materials": [
+  {
+   "name": "ceiling_fan",
+   "diffuse": "ceiling_fan_diff_diff.jpg",
+   "mask": "ceiling_fan_arm_mask.png",
+   "normal": "ceiling_fan_nor_gl_nor.jpg",
+   "alpha": "OPAQUE"
+  }
+ ]
+}

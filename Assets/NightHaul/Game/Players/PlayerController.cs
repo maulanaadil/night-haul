@@ -174,7 +174,8 @@ namespace NightHaul.Game
             var input = new Vector3(intent.Move.x, 0f, intent.Move.y);
             var velocity = transform.TransformDirection(input) * speed;
 
-            verticalSpeed = controller.isGrounded ? -2f : verticalSpeed + Gravity * Time.deltaTime;
+            // Presses down harder the faster you go, so running down the stairs follows the steps instead of hopping.
+            verticalSpeed = controller.isGrounded ? -Mathf.Max(2f, speed * magnitude) : verticalSpeed + Gravity * Time.deltaTime;
             velocity.y = verticalSpeed;
             velocity += knockback;
             knockback = Vector3.MoveTowards(knockback, Vector3.zero, 20f * Time.deltaTime);

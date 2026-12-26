@@ -53,6 +53,52 @@ namespace NightHaul.Tests
         }
 
         [Test]
+        public void A_patrol_point_one_floor_up_is_not_reached_from_below()
+        {
+            var above = new Vector3(0, 3, 0);
+            var brain = new GhostBrain(new[] { above, above }, new GhostTuning(), seed: 1);
+            var elsewhere = new GhostBrain(new[] { above, new Vector3(9, 3, 0) }, new GhostTuning(), seed: 1);
+            var first = elsewhere.Tick(Nothing()).Destination;
+            Run(elsewhere, Nothing(), 3f);
+            Assert.AreEqual(first, elsewhere.Tick(Nothing()).Destination, "It keeps walking there until it is on that floor.");
+            Assert.AreEqual(above, brain.Tick(Nothing()).Destination);
+        }
+
+        [Test]
+        public void After_a_search_it_picks_up_the_patrol_on_its_own_floor()
+        {
+            var points = new[] { new Vector3(0, 3, 0), new Vector3(6, 0, 0) };
+            var brain = new GhostBrain(points, new GhostTuning(), seed: 3);
+            brain.Tick(Hearing(new Vector3(1, 0, 0)));
+            Run(brain, Nothing(), brain.Tuning.NoticeSeconds + brain.Tuning.SearchSeconds + 0.5f);
+            Assert.AreEqual(GhostState.Patrol, brain.State);
+            Assert.AreEqual(points[1], brain.Tick(Nothing()).Destination, "The nearer point is through the ceiling.");
+        }
+
+        [Test]
+        public void A_patrol_mostly_stays_on_one_floor_but_does_use_the_stairs()
+        {
+            var points = new List<Vector3>();
+            for (int i = 0; i < 12; i++)
+            {
+                points.Add(new Vector3(i % 4 * 5, i / 4 * 3, 0));
+            }
+            var brain = new GhostBrain(points, new GhostTuning(), seed: 5);
+            int changes = 0;
+            var last = brain.Tick(Nothing()).Destination;
+            for (int i = 0; i < 400; i++)
+            {
+                var there = GhostPercept.Empty(last, Dt);
+                there.ReachedDestination = true;
+                var next = brain.Tick(there).Destination;
+                Assert.AreNotEqual(last, next);
+                changes += next.Y != last.Y ? 1 : 0;
+                last = next;
+            }
+            Assert.That(changes, Is.InRange(30, 130));
+        }
+
+        [Test]
         public void Seeing_a_player_makes_it_notice_then_chase()
         {
             var brain = NewBrain();

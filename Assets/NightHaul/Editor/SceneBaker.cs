@@ -14,7 +14,13 @@ namespace NightHaul.EditorTools
         public const string ScenePath = "Assets/NightHaul/Scenes/Game.unity";
 
         [MenuItem("Night Haul/Rebuild Game Scene")]
-        public static void Rebuild()
+        public static void Rebuild() => Rebuild(true);
+
+        /// <summary>For trying out a layout: everything except the baked light. Don't ship the result.</summary>
+        [MenuItem("Night Haul/Rebuild Without Baked Light")]
+        public static void RebuildUnlit() => Rebuild(false);
+
+        static void Rebuild(bool withLight)
         {
             if (!AssetDatabase.IsValidFolder("Assets/NightHaul/Art/Generated"))
             {
@@ -27,7 +33,10 @@ namespace NightHaul.EditorTools
             MeshCombiner.Run(level);
             LightingBaker.Prepare(level);
             EditorSceneManager.SaveScene(scene, ScenePath);
-            LightingBaker.Bake();
+            if (withLight)
+            {
+                LightingBaker.Bake();
+            }
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             AssetDatabase.SaveAssets();

@@ -46,7 +46,10 @@ namespace NightHaul.Game
             float worst = 0f;
             foreach (var ghost in session.Ghosts)
             {
-                float distance = Vector3.Distance(ghost.transform.position, player.transform.position);
+                // A floor in between counts for more than the few metres it measures.
+                var apart = ghost.transform.position - player.transform.position;
+                apart.y *= 2.5f;
+                float distance = apart.magnitude;
                 float near = Mathf.InverseLerp(FeltFrom, WorstAt, distance);
                 worst = Mathf.Max(worst, ghost.ChaseTargetId == player.PlayerId ? 0.7f + near * 0.3f : near * 0.6f);
             }

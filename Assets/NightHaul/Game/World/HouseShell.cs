@@ -4,10 +4,10 @@ using static NightHaul.Game.HouseParts;
 
 namespace NightHaul.Game
 {
-    /// <summary>Floors, two-sided walls with real windows and doorways, trim, ceiling and roof.</summary>
+    /// <summary>Floors, ceilings and two-sided walls with real windows and doorways, on three storeys.</summary>
     public static class HouseShell
     {
-        public const float WallHeight = 2.8f;
+        const float WallHeight = HousePlan.WallHeight;
         const float Half = 0.1f;
         const float DoorHeight = 2.2f;
         const float SillHeight = 1.05f;
@@ -36,41 +36,171 @@ namespace NightHaul.Game
         public static void Build(Transform parent, HousePalette p)
         {
             var floors = Group(parent, "Floors");
-            Box(floors, "Living Floor", new Vector3(-6f, -0.03f, 3.5f), new Vector3(8f, 0.1f, 7f), p.WoodFloor);
-            Box(floors, "Kitchen Floor", new Vector3(-6f, -0.03f, 10.5f), new Vector3(8f, 0.1f, 7f), p.KitchenFloor);
-            Box(floors, "Hall Floor", new Vector3(0f, -0.03f, 7f), new Vector3(4f, 0.1f, 14f), p.WoodFloor, turnGrain: true);
-            Box(floors, "Study Floor", new Vector3(6f, -0.03f, 3.5f), new Vector3(8f, 0.1f, 7f), p.Parquet);
-            Box(floors, "Bedroom Floor", new Vector3(6f, -0.03f, 10.5f), new Vector3(8f, 0.1f, 7f), p.WoodFloor);
-
-            var walls = Group(parent, "Walls");
-            // Each wall: along X or Z, its fixed position, its span, then the finish on the low and high side.
-            Wall(walls, p, true, 0f, -10f, -2f, p.Siding, p.LivingWall, Opening.Window(-5f));
-            Wall(walls, p, true, 0f, -2f, 2f, p.Siding, p.HallWall, Opening.Door(-0.8f, 0.8f));
-            Wall(walls, p, true, 0f, 2f, 10f, p.Siding, p.StudyWall, Opening.Window(5f));
-            Wall(walls, p, true, 14f, -10f, -2f, p.KitchenWall, p.Siding, Opening.Window(-5f));
-            Wall(walls, p, true, 14f, -2f, 2f, p.HallWall, p.Siding);
-            Wall(walls, p, true, 14f, 2f, 10f, p.BedroomWall, p.Siding, Opening.Window(4f));
-            Wall(walls, p, false, -10f, 0f, 7f, p.Siding, p.LivingWall, Opening.Window(2.2f));
-            Wall(walls, p, false, -10f, 7f, 14f, p.Siding, p.KitchenWall);
-            Wall(walls, p, false, 10f, 0f, 7f, p.StudyWall, p.Siding, Opening.Window(2.5f));
-            Wall(walls, p, false, 10f, 7f, 14f, p.BedroomWall, p.Siding);
-            Wall(walls, p, false, -2f, 0f, 7f, p.LivingWall, p.HallWall, Opening.Door(2.8f, 4.4f));
-            Wall(walls, p, false, -2f, 7f, 14f, p.KitchenWall, p.HallWall, Opening.Door(9.8f, 11.4f));
-            Wall(walls, p, false, 2f, 0f, 7f, p.HallWall, p.StudyWall, Opening.Door(2.8f, 4.4f));
-            Wall(walls, p, false, 2f, 7f, 14f, p.HallWall, p.BedroomWall, Opening.Door(9.8f, 11.4f));
-            Wall(walls, p, true, 7f, -10f, -2f, p.LivingWall, p.KitchenWall, Opening.Door(-7.2f, -5.6f));
-            Wall(walls, p, true, 7f, 2f, 10f, p.StudyWall, p.BedroomWall, Opening.Door(5.6f, 7.2f));
-            foreach (var x in new[] { -10f, 10f })
+            foreach (var room in HousePlan.Rooms)
             {
-                foreach (var z in new[] { 0f, 14f })
+                Floor(floors, p, room);
+            }
+            var walls = Group(parent, "Walls");
+            BasementWalls(walls, p);
+            GroundWalls(walls, p);
+            UpstairsWalls(walls, p);
+            Ceilings(Group(parent, "Ceilings"), p);
+            HouseStairs.Build(Group(parent, "Stairs"), Group(parent, "Balustrades"), p);
+        }
+
+        // ---------- floors and ceilings ----------
+
+        static void Floor(Transform floors, HousePalette p, HousePlan.Room room)
+        {
+            var parent = Group(floors, room.Name + " Floor", Vector3.up * room.Y);
+            switch (room.Name)
+            {
+                case "Hallway":
+                case "Landing":
+                    foreach (var part in AroundStairs(room.Floor))
+                    {
+                        Plane(parent, "Floor", part, -0.03f, p.WoodFloor, GameLayers.Default, turnGrain: true);
+                    }
+                    break;
+                case "Kitchen":
+                    Plane(parent, "Floor", room.Floor, -0.03f, p.KitchenFloor);
+                    break;
+                case "Washroom":
+                case "Bathroom":
+                    Plane(parent, "Floor", room.Floor, -0.03f, p.BathFloor);
+                    break;
+                case "Laundry":
+                    Plane(parent, "Floor", room.Floor, -0.03f, p.Linoleum);
+                    break;
+                case "Office":
+                case "Dining Room":
+                    Plane(parent, "Floor", room.Floor, -0.03f, p.Parquet);
+                    break;
+                default:
+                    Plane(parent, "Floor", room.Floor, -0.03f, room.Level == HousePlan.Basement ? p.Concrete : p.WoodFloor);
+                    break;
+            }
+        }
+
+        static void Plane(Transform parent, string name, Rect area, float y, Material material, int layer = GameLayers.Default, bool turnGrain = false) =>
+            Box(parent, name, new Vector3(area.center.x, y, area.center.y), new Vector3(area.width, 0.1f, area.height), material, layer, turnGrain);
+
+        /// <summary>The pieces of a hall that are left once the stairwell is cut out of it.</summary>
+        static Rect[] AroundStairs(Rect hall)
+        {
+            var well = HousePlan.Stairs;
+            return new[]
+            {
+                Rect.MinMaxRect(hall.xMin, hall.yMin, well.xMin, hall.yMax),
+                Rect.MinMaxRect(well.xMin, hall.yMin, hall.xMax, well.yMin),
+                Rect.MinMaxRect(well.xMin, well.yMax, hall.xMax, hall.yMax),
+            };
+        }
+
+        static void Ceilings(Transform parent, HousePalette p)
+        {
+            var well = HousePlan.Stairs;
+            foreach (int level in new[] { HousePlan.Basement, HousePlan.Ground, HousePlan.Upstairs })
+            {
+                var storey = Group(parent, HousePlan.NameOf(level) + " Ceiling", Vector3.up * HousePlan.HeightOf(level));
+                var whole = level == HousePlan.Basement ? Rect.MinMaxRect(-6.1f, -0.1f, 6.6f, 12.1f) : Rect.MinMaxRect(HousePlan.Left - 0.1f, -0.1f, HousePlan.Right + 0.1f, HousePlan.Back + 0.1f);
+                var parts = level == HousePlan.Upstairs ? new[] { whole } : new[]
                 {
-                    Trim(walls, "Corner Board", new Vector3(x + Mathf.Sign(x) * 0.04f, WallHeight * 0.5f, z + (z > 7f ? 0.04f : -0.04f)), new Vector3(0.26f, WallHeight, 0.26f), p.DarkWood, turnGrain: true);
+                    Rect.MinMaxRect(whole.xMin, whole.yMin, well.xMin, whole.yMax), Rect.MinMaxRect(well.xMax, whole.yMin, whole.xMax, whole.yMax),
+                    Rect.MinMaxRect(well.xMin, whole.yMin, well.xMax, well.yMin), Rect.MinMaxRect(well.xMin, well.yMax, well.xMax, whole.yMax),
+                };
+                foreach (var part in parts)
+                {
+                    Plane(storey, "Ceiling", part, WallHeight + 0.05f, p.Ceiling, GameLayers.IgnoreRaycast);
                 }
             }
+        }
 
-            Box(parent, "Ceiling", new Vector3(0f, WallHeight + 0.05f, 7f), new Vector3(20.4f, 0.1f, 14.4f), p.Ceiling, GameLayers.IgnoreRaycast);
-            FrontDoor(walls, p);
-            BuildRoof(parent, p);
+        // ---------- walls ----------
+        // Each wall: along X or Z, its fixed position, its span, then the finish on the low and high side.
+        // A missing finish leaves that face out, because nobody can ever see it.
+
+        static Transform Wing(Transform walls, int level, string side) =>
+            Group(walls, $"{HousePlan.NameOf(level)} {side} Walls", Vector3.up * HousePlan.HeightOf(level));
+
+        static void BasementWalls(Transform walls, HousePalette p)
+        {
+            var left = Wing(walls, HousePlan.Basement, "Left");
+            var right = Wing(walls, HousePlan.Basement, "Right");
+            var brick = p.CellarWall;
+            Wall(left, p, true, 0f, -6f, 2f, null, brick);
+            Wall(left, p, false, -6f, 0f, 12f, null, brick);
+            Wall(left, p, true, 12f, -6f, 2f, brick, null);
+            Wall(left, p, true, 7.6f, -6f, 2f, brick, brick, Opening.Door(-3.8f, -2.2f));
+            Wall(left, p, false, HousePlan.Stairs.xMin, HousePlan.Stairs.yMin, HousePlan.Stairs.yMax, brick, brick);
+            Wall(right, p, true, 0f, 2f, 6.5f, null, brick);
+            Wall(right, p, false, 6.5f, 0f, 12f, brick, null);
+            Wall(right, p, true, 12f, 2f, 6.5f, brick, null);
+            Wall(right, p, false, 2f, 0f, 12f, brick, brick, Opening.Door(1f, 2.6f), Opening.Door(9f, 10.6f));
+        }
+
+        static void GroundWalls(Transform walls, HousePalette p)
+        {
+            var left = Wing(walls, HousePlan.Ground, "Left");
+            Wall(left, p, true, 0f, -8f, -2f, p.Siding, p.LivingWall, Opening.Window(-6.2f), Opening.Window(-3.8f));
+            Wall(left, p, true, 12f, -8f, -2f, p.KitchenWall, p.Siding, Opening.Window(-5f));
+            Wall(left, p, false, -8f, 0f, 7f, p.Siding, p.LivingWall, Opening.Window(1.6f));
+            Wall(left, p, false, -8f, 7f, 12f, p.Siding, p.KitchenWall);
+            Wall(left, p, true, 7f, -8f, -2f, p.LivingWall, p.KitchenWall, Opening.Door(-4.8f, -3.2f));
+
+            var middle = Wing(walls, HousePlan.Ground, "Hall");
+            Wall(middle, p, true, 0f, -2f, 2f, p.Siding, p.HallWall, Opening.Door(-0.8f, 0.8f));
+            Wall(middle, p, true, 12f, -2f, 2f, p.HallWall, p.Siding);
+            Wall(middle, p, false, -2f, 0f, 7f, p.LivingWall, p.HallWall, Opening.Door(2f, 3.6f));
+            Wall(middle, p, false, -2f, 7f, 12f, p.KitchenWall, p.HallWall, Opening.Door(8.8f, 10.4f));
+            Wall(middle, p, false, 2f, 0f, 3.4f, p.HallWall, p.DiningWall, Opening.Door(1f, 2.6f));
+            Wall(middle, p, false, 2f, 3.4f, 7f, p.StairWall, p.DiningWall);
+            Wall(middle, p, false, 2f, 7f, 7.6f, p.StairWall, p.LaundryWall);
+            Wall(middle, p, false, 2f, 7.6f, 12f, p.HallWall, p.LaundryWall, Opening.Door(8.8f, 10.4f));
+            // The way down to the cellar, under the stairs.
+            Wall(middle, p, true, 7.6f, 0.3f, 2f, p.StairWall, p.HallWall, Opening.Door(0.45f, 1.85f));
+
+            var right = Wing(walls, HousePlan.Ground, "Right");
+            Wall(right, p, true, 0f, 2f, 8f, p.Siding, p.DiningWall, Opening.Window(3.8f), Opening.Window(6.2f));
+            Wall(right, p, false, 8f, 0f, 7f, p.DiningWall, p.Siding, Opening.Window(3.5f));
+            Wall(right, p, false, 8f, 7f, 12f, p.BathWall, p.Siding);
+            Wall(right, p, true, 12f, 2f, 5.6f, p.LaundryWall, p.Siding, Opening.Window(3.8f));
+            Wall(right, p, true, 12f, 5.6f, 8f, p.BathWall, p.Siding);
+            Wall(right, p, true, 7f, 2f, 5.6f, p.DiningWall, p.LaundryWall, Opening.Door(3f, 4.6f));
+            Wall(right, p, true, 7f, 5.6f, 8f, p.DiningWall, p.BathWall);
+            Wall(right, p, false, 5.6f, 7f, 12f, p.LaundryWall, p.BathWall, Opening.Door(9.4f, 11f));
+            FrontDoor(middle, p);
+        }
+
+        static void UpstairsWalls(Transform walls, HousePalette p)
+        {
+            var left = Wing(walls, HousePlan.Upstairs, "Left");
+            Wall(left, p, true, 0f, -8f, -2f, p.Siding, p.MasterWall, Opening.Window(-6.2f), Opening.Window(-3.8f));
+            Wall(left, p, true, 12f, -8f, -2f, p.ChildWall, p.Siding, Opening.Window(-5f));
+            Wall(left, p, false, -8f, 0f, 6f, p.Siding, p.MasterWall, Opening.Window(1.6f));
+            Wall(left, p, false, -8f, 6f, 8f, p.Siding, p.ClosetWall);
+            Wall(left, p, false, -8f, 8f, 12f, p.Siding, p.ChildWall, Opening.Window(10f));
+            Wall(left, p, true, 6f, -8f, -2f, p.MasterWall, p.ClosetWall, Opening.Door(-7.6f, -6f));
+            Wall(left, p, true, 8f, -8f, -2f, p.ClosetWall, p.ChildWall, Opening.Door(-4.2f, -2.6f));
+
+            var middle = Wing(walls, HousePlan.Upstairs, "Landing");
+            Wall(middle, p, true, 0f, -2f, 2f, p.Siding, p.LandingWall, Opening.Window(0f));
+            Wall(middle, p, true, 12f, -2f, 2f, p.LandingWall, p.Siding, Opening.Window(-0.8f));
+            Wall(middle, p, false, -2f, 0f, 6f, p.MasterWall, p.LandingWall, Opening.Door(2f, 3.6f));
+            Wall(middle, p, false, -2f, 6f, 8f, p.ClosetWall, p.LandingWall);
+            Wall(middle, p, false, -2f, 8f, 12f, p.ChildWall, p.LandingWall, Opening.Door(9.4f, 11f));
+            Wall(middle, p, false, 2f, 0f, 7f, p.LandingWall, p.StudyWall, Opening.Door(1f, 2.6f));
+            Wall(middle, p, false, 2f, 7f, 12f, p.LandingWall, p.BathWall, Opening.Door(8.8f, 10.4f));
+
+            var right = Wing(walls, HousePlan.Upstairs, "Right");
+            Wall(right, p, true, 0f, 2f, 8f, p.Siding, p.StudyWall, Opening.Window(3.8f), Opening.Window(6.2f));
+            Wall(right, p, false, 8f, 0f, 7f, p.StudyWall, p.Siding, Opening.Window(3.5f));
+            Wall(right, p, false, 8f, 7f, 12f, p.LaundryWall, p.Siding);
+            Wall(right, p, true, 12f, 2f, 5.6f, p.BathWall, p.Siding, Opening.Window(3.8f));
+            Wall(right, p, true, 12f, 5.6f, 8f, p.LaundryWall, p.Siding);
+            Wall(right, p, true, 7f, 2f, 5.6f, p.StudyWall, p.BathWall);
+            Wall(right, p, true, 7f, 5.6f, 8f, p.StudyWall, p.LaundryWall, Opening.Door(6f, 7.6f));
+            Wall(right, p, false, 5.6f, 7f, 12f, p.BathWall, p.LaundryWall, Opening.Door(9.4f, 11f));
         }
 
         // Everything below is laid out in "wall space": x runs along the wall, z points to its high side.
@@ -87,7 +217,7 @@ namespace NightHaul.Game
                 Slab(wall, p, o.From, o.To, o.Top, WallHeight, back, front);
                 if (o.IsDoor)
                 {
-                    Frame(wall, p, o);
+                    Frame(wall, o, low == p.CellarWall || high == p.CellarWall ? p.DarkWood : p.Paint);
                 }
                 else
                 {
@@ -109,15 +239,20 @@ namespace NightHaul.Game
             float width = x1 - x0;
             foreach (var (material, side) in new[] { (back, -1f), (front, 1f) })
             {
+                if (material == null)
+                {
+                    continue;
+                }
                 Box(wall, "Wall Face", new Vector3(middle, (y0 + y1) * 0.5f, side * Half * 0.5f), new Vector3(width, y1 - y0, Half), material);
-                if (material == p.Siding)
+                bool bare = material == p.Siding || material == p.CellarWall || material == p.StairWall;
+                if (bare)
                 {
                     continue;
                 }
                 float face = side * (Half + 0.012f);
                 if (y0 <= 0f)
                 {
-                    Trim(wall, "Skirting", new Vector3(middle, 0.08f, face), new Vector3(width, 0.16f, 0.024f), p.DarkWood);
+                    Trim(wall, "Skirting", new Vector3(middle, 0.08f, face), new Vector3(width, 0.16f, 0.024f), p.Paint);
                 }
                 if (y1 >= WallHeight)
                 {
@@ -127,21 +262,21 @@ namespace NightHaul.Game
                 if (panelled && y0 <= 0f)
                 {
                     Trim(wall, "Panelling", new Vector3(middle, 0.53f, side * (Half + 0.006f)), new Vector3(width, 0.74f, 0.012f), p.Panel);
-                    Trim(wall, "Dado Rail", new Vector3(middle, 0.92f, side * (Half + 0.02f)), new Vector3(width, 0.05f, 0.04f), p.DarkWood);
+                    Trim(wall, "Dado Rail", new Vector3(middle, 0.92f, side * (Half + 0.02f)), new Vector3(width, 0.05f, 0.04f), p.Paint);
                 }
             }
         }
 
-        static void Frame(Transform wall, HousePalette p, Opening o)
+        static void Frame(Transform wall, Opening o, Material wood)
         {
             const float Depth = 0.28f;
             const float Face = 0.1f;
             foreach (var x in new[] { o.From, o.To })
             {
                 float outward = x < o.Middle ? -1f : 1f;
-                Trim(wall, "Door Jamb", new Vector3(x + outward * (Face * 0.5f - 0.025f), DoorHeight * 0.5f, 0f), new Vector3(Face, DoorHeight, Depth), p.DarkWood, turnGrain: true);
+                Trim(wall, "Door Jamb", new Vector3(x + outward * (Face * 0.5f - 0.025f), DoorHeight * 0.5f, 0f), new Vector3(Face, DoorHeight, Depth), wood, turnGrain: true);
             }
-            Trim(wall, "Door Head", new Vector3(o.Middle, DoorHeight + Face * 0.5f - 0.025f, 0f), new Vector3(o.Width + Face * 2f - 0.05f, Face, Depth), p.DarkWood);
+            Trim(wall, "Door Head", new Vector3(o.Middle, DoorHeight + Face * 0.5f - 0.025f, 0f), new Vector3(o.Width + Face * 2f - 0.05f, Face, Depth), wood);
         }
 
         /// <param name="inward">+1 when the room is on the wall's front side.</param>
@@ -150,19 +285,22 @@ namespace NightHaul.Game
             float height = o.Top - o.Bottom;
             float y = (o.Top + o.Bottom) * 0.5f;
             Solid(wall, "Window Glass", new Vector3(o.Middle, y, 0f), new Vector3(o.Width, height, 0.02f));
-            var random = new System.Random(Mathf.RoundToInt(o.Middle * 10f + wall.position.x + wall.position.z * 3f));
+            var random = new System.Random(Mathf.RoundToInt(o.Middle * 10f + wall.position.x + wall.position.z * 3f + wall.position.y * 7f));
             float Next(float a, float b) => Mathf.Lerp(a, b, (float)random.NextDouble());
             BrokenGlass(wall, p, o, Next);
-            Boards(wall, p, o, -inward * (Half + 0.045f), Next);
+            if (wall.position.y < 1f)
+            {
+                Boards(wall, p, o, -inward * (Half + 0.045f), Next);
+            }
 
             foreach (var x in new[] { o.From, o.To })
             {
-                Trim(wall, "Window Side", new Vector3(x, y, 0f), new Vector3(0.08f, height + 0.16f, 0.26f), p.DarkWood, turnGrain: true);
+                Trim(wall, "Window Side", new Vector3(x, y, 0f), new Vector3(0.08f, height + 0.16f, 0.26f), p.Paint, turnGrain: true);
             }
-            Trim(wall, "Window Head", new Vector3(o.Middle, o.Top, 0f), new Vector3(o.Width, 0.08f, 0.26f), p.DarkWood);
-            Trim(wall, "Window Sill", new Vector3(o.Middle, o.Bottom, 0f), new Vector3(o.Width + 0.2f, 0.06f, 0.36f), p.DarkWood);
-            Trim(wall, "Mullion", new Vector3(o.Middle, y, 0f), new Vector3(0.05f, height, 0.06f), p.DarkWood);
-            Trim(wall, "Transom", new Vector3(o.Middle, y + 0.12f, 0f), new Vector3(o.Width, 0.04f, 0.06f), p.DarkWood);
+            Trim(wall, "Window Head", new Vector3(o.Middle, o.Top, 0f), new Vector3(o.Width, 0.08f, 0.26f), p.Paint);
+            Trim(wall, "Window Sill", new Vector3(o.Middle, o.Bottom, 0f), new Vector3(o.Width + 0.2f, 0.06f, 0.36f), p.Paint);
+            Trim(wall, "Mullion", new Vector3(o.Middle, y, 0f), new Vector3(0.05f, height, 0.06f), p.Paint);
+            Trim(wall, "Transom", new Vector3(o.Middle, y + 0.12f, 0f), new Vector3(o.Width, 0.04f, 0.06f), p.Paint);
 
             float z = inward * (Half + 0.12f);
             Rod(wall, "Curtain Rail", new Vector3(o.From - 0.35f, o.Top + 0.16f, z), new Vector3(o.To + 0.35f, o.Top + 0.16f, z), 0.014f, p.Brass);
@@ -216,29 +354,6 @@ namespace NightHaul.Game
                 Round(leaf, "Door Knob", new Vector3(side * 0.31f, -0.06f, -0.025f), p.Brass,
                     new Vector2(0f, 0f), new Vector2(0.03f, 0.005f), new Vector2(0.012f, 0.02f), new Vector2(0.03f, 0.045f), new Vector2(0.025f, 0.065f), new Vector2(0f, 0.072f))
                     .transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
-            }
-            Trim(walls, "Doorstep", new Vector3(0f, 0.012f, -0.45f), new Vector3(2f, 0.05f, 0.9f), p.Path);
-        }
-
-        static void BuildRoof(Transform parent, HousePalette p)
-        {
-            const float Rise = 2.6f;
-            const float HalfSpan = 7.7f;
-            var roof = Group(parent, "Roof", new Vector3(0f, WallHeight + 0.1f, 7f));
-            float pitch = Mathf.Atan2(Rise, HalfSpan) * Mathf.Rad2Deg;
-            float slope = Mathf.Sqrt(Rise * Rise + HalfSpan * HalfSpan);
-            foreach (var side in new[] { -1f, 1f })
-            {
-                var slab = Trim(roof, "Roof Slope", new Vector3(0f, Rise * 0.5f, side * HalfSpan * 0.5f), new Vector3(21.2f, 0.12f, slope), p.Roof);
-                slab.transform.localRotation = Quaternion.Euler(side * pitch, 0f, 0f);
-                Trim(roof, "Gutter", new Vector3(0f, -0.02f, side * (HalfSpan + 0.04f)), new Vector3(21.2f, 0.14f, 0.12f), p.DarkWood);
-            }
-            foreach (var side in new[] { -1f, 1f })
-            {
-                var gable = Part(roof, "Gable", ProceduralMesh.Extrude(
-                    new[] { new Vector2(-7.1f, 0f), new Vector2(0f, 2.4f), new Vector2(7.1f, 0f) }, new Vector2(0f, 0.8f), 0.2f, 0.01f),
-                    new Vector3(side * 10f, 0f, 0f), p.Siding);
-                gable.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
             }
         }
     }

@@ -1,0 +1,11 @@
+{
+ "materials": [
+  {
+   "name": "SchoolDesk_01",
+   "diffuse": "SchoolDesk_01_diff_diff.jpg",
+   "mask": "SchoolDesk_01_arm_mask.png",
+   "normal": "SchoolDesk_01_nor_gl_nor.jpg",
+   "alpha": "OPAQUE"
+  }
+ ]
+}
