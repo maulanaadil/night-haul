@@ -43,7 +43,7 @@ namespace NightHaul.EditorTools
             var roots = new List<Transform>();
             foreach (Transform section in level.Find("World"))
             {
-                bool split = section.name is "Furniture" or "Floors" or "Ceilings" or "Walls" or "Balustrades";
+                bool split = section.name is "Furniture" or "Floors" or "Ceilings" or "Walls" or "Balustrades" or "Webs" or "Candles";
                 roots.AddRange(split ? section.Cast<Transform>() : new[] { section });
             }
             roots.Add(level.Find("Light Fittings"));
@@ -84,7 +84,7 @@ namespace NightHaul.EditorTools
             }
             float texels = Mathf.Sqrt(area) * LightingBaker.TexelsPerMetre;
             UnwrapParam.SetDefaults(out var settings);
-            settings.packMargin = Mathf.Clamp(4f / Mathf.Max(texels, 1f), 0.002f, 0.06f);
+            settings.packMargin = Mathf.Clamp(7f / Mathf.Max(texels, 1f), 0.004f, 0.06f);
             Unwrapping.GenerateSecondaryUVSet(mesh, settings);
         }
 

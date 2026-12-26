@@ -123,7 +123,28 @@ namespace NightHaul.EditorTools
             string material = renderer.sharedMaterial.name;
             // Boards, curtains and glass belong to the walls too, but you can see past them.
             bool wallFace = part.EndsWith("Walls") && (material.EndsWith("Wall") || material == "Siding");
-            return wallFace || part.EndsWith("Floor") || part.EndsWith("Ceiling");
+            return wallFace || part.EndsWith("Floor") || part.EndsWith("Ceiling") || part == "Stairs";
+        }
+
+        /// <summary>
+        /// The flashlight is the only light that casts shadows during play, and it redraws everything that throws one.
+        /// Small and finely modelled things keep the shadow that was baked and skip that. Call it after the bake.
+        /// </summary>
+        public static void LimitFlashlightShadows(Transform level)
+        {
+            const float Small = 0.9f;
+            const int Detailed = 12000;
+            foreach (var part in level.Find("World").GetComponentsInChildren<MeshRenderer>())
+            {
+                bool rail = part.transform.IsChildOf(level.Find("World/Balustrades"));
+                bool small = part.bounds.size.magnitude < Small || part.GetComponent<MeshFilter>().sharedMesh.triangles.Length / 3 > Detailed;
+                bool trim = part.sharedMaterial.name is "Paint" or "Brass" or "Steel" or "Glass" or "Candle" or "Leaf" or "Rubble" or "Cobweb" or "Damp"
+                    or "BloodTrail" or "BloodHands" or "Rug" or "RugBorder" or "Ceiling" or "Siding" or "Panel" or "Fence" or "Black" or "BlackWater" or "Embers" || part.sharedMaterial.name.StartsWith("Book");
+                if (!rail && (small || trim))
+                {
+                    part.shadowCastingMode = ShadowCastingMode.Off;
+                }
+            }
         }
 
         /// <summary>Works out which rooms can be seen from where, so a phone skips the other two storeys.</summary>

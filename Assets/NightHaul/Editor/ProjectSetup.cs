@@ -53,7 +53,7 @@ namespace NightHaul.EditorTools
             so.FindProperty("m_AdditionalLightsPerObjectLimit").intValue = 8;
             so.FindProperty("m_AdditionalLightShadowsSupported").boolValue = true;
             so.FindProperty("m_AdditionalLightsShadowmapResolution").intValue = 1024;
-            so.FindProperty("m_ShadowDistance").floatValue = 20f;
+            so.FindProperty("m_ShadowDistance").floatValue = 9f;
             so.FindProperty("m_SoftShadowsSupported").boolValue = false;
             so.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(pipeline);

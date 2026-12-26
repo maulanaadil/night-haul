@@ -22,7 +22,9 @@ namespace NightHaul.Game
             // Nobody pays the electricity bill: candles, a dying bulb in each hall and a kitchen lamp that won't settle.
             foreach (var candle in HouseDecay.Candles)
             {
-                Lamp(lights, "Candlelight", candle + new Vector3(0f, 0.5f, 0f), new Color(1f, 0.6f, 0.28f), 6.5f, 1.9f);
+                // A light touching a wall burns a spot so bright that the bake throws stray patches of it around the room.
+                var clearOfChimney = candle == HouseDecay.MantelCandle ? new Vector3(0.3f, 0f, 0f) : Vector3.zero;
+                Lamp(lights, "Candlelight", candle + clearOfChimney + new Vector3(0f, 0.5f, 0f), new Color(1f, 0.6f, 0.28f), 6.5f, 1.9f);
             }
             Lamp(lights, "Hall Glow", new Vector3(-0.85f, 2f, 5.3f), new Color(1f, 0.82f, 0.58f), 8f, 0.5f);
             Lamp(lights, "Kitchen Glow", new Vector3(-5f, 2.2f, 9.3f), new Color(0.75f, 0.92f, 0.95f), 7f, 0.65f);

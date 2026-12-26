@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.Rendering;
 using static NightHaul.Game.HouseParts;
@@ -15,10 +16,12 @@ namespace NightHaul.Game
         const float Floor = 0.02f;
         const float WallFace = 0.108f;
 
+        public static readonly Vector3 MantelCandle = new Vector3(-7.68f, 1.2f, 4.85f);
+
         /// <summary>Candle clusters: where they stand. The lighting places a baked light over each.</summary>
         public static readonly Vector3[] Candles =
         {
-            new Vector3(-1.62f, 0.78f, 6f), new Vector3(-7.68f, 1.2f, 4.85f), new Vector3(6.7f, 0.92f, 6.66f), new Vector3(-4.95f, 0.94f, 9.55f),
+            new Vector3(-1.62f, 0.78f, 6f), MantelCandle, new Vector3(6.7f, 0.92f, 6.66f), new Vector3(-4.95f, 0.94f, 9.55f),
             new Vector3(-5.4f, 3.65f, 5.62f), new Vector3(-5.8f, 3.64f, 8.4f), new Vector3(-1.62f, 3.78f, 7.72f), new Vector3(7.5f, 4.2f, 1.05f), new Vector3(2.45f, 3.03f, 11.45f),
             new Vector3(-2.4f, -2.1f, 0.5f), new Vector3(-4.6f, -2.11f, 7f), new Vector3(4.25f, -2.97f, 10.5f), new Vector3(3.2f, -2.97f, 10.9f), new Vector3(5.2f, -2.97f, 11f), new Vector3(2.45f, -2.97f, 0.7f),
             new Vector3(5.2f, 0.87f, 11.5f), new Vector3(7.6f, 0.03f, 10.7f), new Vector3(-7.6f, 3.03f, 6.5f), new Vector3(-3.25f, 3.03f, 7.75f), new Vector3(7.6f, 3.03f, 10.2f),
@@ -56,9 +59,13 @@ namespace NightHaul.Game
                 }
             }
             var candles = Group(parent, "Candles");
-            foreach (var place in Candles)
+            foreach (var storey in Candles.GroupBy(place => Mathf.FloorToInt((place.y + 0.1f) / HousePlan.StoreyHeight)))
             {
-                Cluster(candles, p, place);
+                var lit = Group(candles, HousePlan.NameOf(storey.Key));
+                foreach (var place in storey)
+                {
+                    Cluster(lit, p, place);
+                }
             }
             DeadTree(parent, p, new Vector3(-7.6f, 0f, -4.4f), 5);
             DeadTree(parent, p, new Vector3(9.6f, 0f, -4.8f), 12);
@@ -300,9 +307,14 @@ namespace NightHaul.Game
             {
                 float height = Next(random, 0.05f, 0.17f);
                 var candle = Group(r, "Candle", place + new Vector3(x, 0f, z));
-                Round(candle, "Wax", Vector3.zero, p.Candle, new Vector2(0f, 0f), new Vector2(0.042f, 0f), new Vector2(0.036f, 0.008f), new Vector2(0.024f, 0.014f),
-                    new Vector2(0.021f, height), new Vector2(0.015f, height - 0.004f), new Vector2(0f, height - 0.006f));
-                Round(candle, "Flame", new Vector3(0f, height + 0.004f, 0f), p.Flame, new Vector2(0f, 0f), new Vector2(0.006f, 0.008f), new Vector2(0.007f, 0.016f), new Vector2(0.003f, 0.034f), new Vector2(0f, 0.045f))
+                var wax = new[]
+                {
+                    new Vector2(0f, 0f), new Vector2(0.042f, 0f), new Vector2(0.036f, 0.008f), new Vector2(0.024f, 0.014f),
+                    new Vector2(0.021f, height), new Vector2(0.015f, height - 0.004f), new Vector2(0f, height - 0.006f),
+                };
+                var flame = new[] { new Vector2(0f, 0f), new Vector2(0.007f, 0.012f), new Vector2(0.003f, 0.034f), new Vector2(0f, 0.045f) };
+                Part(candle, "Wax", ProceduralMesh.Lathe(wax, 9), Vector3.zero, p.Candle);
+                Part(candle, "Flame", ProceduralMesh.Lathe(flame, 6), new Vector3(0f, height + 0.004f, 0f), p.Flame)
                     .GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
             }
         }

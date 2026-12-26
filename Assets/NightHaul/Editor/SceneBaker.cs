@@ -38,6 +38,7 @@ namespace NightHaul.EditorTools
             {
                 LightingBaker.Bake();
             }
+            LightingBaker.LimitFlashlightShadows(level.transform);
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             AssetDatabase.SaveAssets();
