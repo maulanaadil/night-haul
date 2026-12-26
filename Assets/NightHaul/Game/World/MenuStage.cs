@@ -12,8 +12,8 @@ namespace NightHaul.Game
         const float SecondsPerGhost = 14f;
 
         // The doorway sits on the right of the picture, and the porch posts stay clear of the logo.
-        static readonly Vector3 CameraPlace = new Vector3(-0.9f, 1.35f, -3.6f);
-        static readonly Vector3 CameraTarget = new Vector3(-1.3f, 1.3f, 0.3f);
+        static readonly Vector3 CameraPlace = new Vector3(-1.05f, 1.35f, -3.5f);
+        static readonly Vector3 CameraTarget = new Vector3(-1.58f, 1.3f, 0.3f);
         static readonly Vector3 Doorway = new Vector3(0.05f, 0f, 0.5f);
 
         GameSession session;
