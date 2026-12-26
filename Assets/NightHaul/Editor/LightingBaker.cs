@@ -183,6 +183,9 @@ namespace NightHaul.EditorTools
                 case "Ceiling" when renderer.transform.parent.name.EndsWith("Walls"):
                     // Cornices are a texel or two wide at normal scale, which shows as bright beads.
                     return 3f;
+                case "GothicBed_01":
+                    // Its sheet hangs in many small folds, which at normal scale share a texel and show jagged edges.
+                    return 3f;
                 case "DarkWood":
                 case "Paint" when renderer.transform.parent.name.EndsWith("Walls"):
                     return 1.6f;
