@@ -31,8 +31,10 @@ namespace NightHaul.Game
             var modifier = furniture.gameObject.AddComponent<NavMeshModifier>();
             modifier.overrideArea = true;
             modifier.area = 1;
-            //HouseFurniture.Build(furniture, p);
-            //HouseDecay.Build(furniture, p);
+            HouseFurniture.Build(furniture, p);
+            HouseUpstairs.Build(furniture, p);
+            HouseBasement.Build(furniture, p);
+            HouseDecay.Build(furniture, p);
             HouseYard.BuildPlants(furniture, p);
             HouseYard.BuildVan(furniture, p);
             HouseLighting.Build(level.transform, p);
@@ -94,13 +96,13 @@ namespace NightHaul.Game
         {
             { "candlestick", (new Vector3(-5f, 0.47f, 3f), 0f) },
             { "clock", (new Vector3(-7.6f, 1.22f, 4.2f), 90f) },
-            { "radio", (new Vector3(-3.4f, 0.92f, 11.5f), 165f) },
+            { "radio", (new Vector3(-3.2f, 0.92f, 11.5f), 165f) },
             { "teapot", (new Vector3(5.2f, 0.9f, 3.8f), 20f) },
             { "painting", (new Vector3(5f, 0.02f, 0.36f), 0f) },
             { "jewellery-box", (new Vector3(-2.42f, 3.92f, 0.95f), -90f) },
-            { "vase", (new Vector3(-1.62f, 3.79f, 7.3f), 90f) },
-            { "globe", (new Vector3(7.2f, 3.02f, 6.2f), -60f) },
-            { "gramophone", (new Vector3(-7.2f, 3.02f, 11.2f), 130f) },
+            { "vase", (new Vector3(-1.62f, 3.8f, 7.1f), 90f) },
+            { "globe", (new Vector3(2.65f, 3.02f, 6.45f), 60f) },
+            { "gramophone", (new Vector3(-2.5f, 3.02f, 11.5f), 200f) },
             { "safe", (new Vector3(5.9f, -2.98f, 11.4f), 200f) },
         };
 

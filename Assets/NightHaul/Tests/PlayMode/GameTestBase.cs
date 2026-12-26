@@ -73,6 +73,16 @@ namespace NightHaul.Tests
 
         protected static LootItem Item(string id) => LootItem.All.First(i => i.Definition.Id == id);
 
+        protected static HidingSpot Hideout(string label) =>
+            UnityEngine.Object.FindObjectsByType<HidingSpot>(FindObjectsSortMode.None).First(h => h.Label == label);
+
+        /// <summary>Where to stand and where to aim to use a hiding spot.</summary>
+        protected static (Vector3 Front, Vector3 Aim) InFrontOf(HidingSpot spot)
+        {
+            float height = spot.Kind == HidingKind.Closet ? 1.05f : 0.6f;
+            return (spot.ExitPoint.position + spot.transform.up * 0.02f, spot.transform.position + Vector3.up * height);
+        }
+
         protected static IEnumerator Frames(int count)
         {
             for (int i = 0; i < count; i++)

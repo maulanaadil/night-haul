@@ -127,10 +127,13 @@ namespace NightHaul.Tests
             Assert.Less(seconds, real.DurationSeconds * 0.6f, "Leaves time to search, hide and take detours.");
         }
 
+        static Vector3 FloorUnder(Vector3 place) =>
+            new Vector3(place.x, Mathf.Floor((place.y + 0.2f) / HousePlan.StoreyHeight) * HousePlan.StoreyHeight, place.z);
+
         static float WalkingDistance(Vector3 from, Vector3 to)
         {
-            Assert.IsTrue(NavMesh.SamplePosition(from.Flat(), out var start, 3f, NavMesh.AllAreas), $"No floor near {from}");
-            Assert.IsTrue(NavMesh.SamplePosition(to.Flat(), out var end, 3f, NavMesh.AllAreas), $"No floor near {to}");
+            Assert.IsTrue(NavMesh.SamplePosition(FloorUnder(from), out var start, 1.5f, NavMesh.AllAreas), $"No floor near {from}");
+            Assert.IsTrue(NavMesh.SamplePosition(FloorUnder(to), out var end, 1.5f, NavMesh.AllAreas), $"No floor near {to}");
             var path = new NavMeshPath();
             NavMesh.CalculatePath(start.position, end.position, NavMesh.AllAreas, path);
             Assert.AreEqual(NavMeshPathStatus.PathComplete, path.status, $"No way to {to}");

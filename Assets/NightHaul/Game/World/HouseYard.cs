@@ -6,6 +6,8 @@ namespace NightHaul.Game
     /// <summary>The garden, fence and the van that serves as the extraction point.</summary>
     static class HouseYard
     {
+        public static readonly Vector3 StreetLamp = new Vector3(-5.6f, 0f, -6.3f);
+
         public static void BuildGround(Transform parent, HousePalette p)
         {
             // Four strips round the house, reaching a little way under its walls: the cellar stairs go down through the middle.
@@ -51,8 +53,31 @@ namespace NightHaul.Game
             {
                 Model(plants, p, "fern_02", new Vector3(x, 0f, z), yaw, scale);
             }
+            Model(plants, p, "covered_car", new Vector3(10.4f, -0.02f, -8.6f), 82f);
+            Solid(plants, "Covered Car", new Vector3(10.4f, 0.7f, -8.6f), new Vector3(4.4f, 1.4f, 1.9f));
+            Lamppost(Group(plants, "Street Lamp", StreetLamp), p);
+            Mailbox(Group(plants, "Mailbox", new Vector3(1.75f, 0f, -5.7f), 180f), p);
             Model(plants, p, "metal_trash_can", new Vector3(8.2f, 0f, -2.6f), 165f);
             Solid(plants, "Bins", new Vector3(8.2f, 0.45f, -2.6f), new Vector3(1.7f, 0.9f, 0.6f));
+        }
+
+        static void Lamppost(Transform post, HousePalette p)
+        {
+            Solid(post, "Post", new Vector3(0f, 1.5f, 0f), new Vector3(0.2f, 3f, 0.2f));
+            Round(post, "Post", Vector3.zero, p.Steel, new Vector2(0.14f, 0f), new Vector2(0.14f, 0.35f), new Vector2(0.08f, 0.45f), new Vector2(0.055f, 4.2f), new Vector2(0f, 4.2f));
+            Rod(post, "Arm", new Vector3(0f, 4.15f, 0f), new Vector3(0f, 4.4f, 0.9f), 0.03f, p.Steel);
+            Trim(post, "Lamp Housing", new Vector3(0f, 4.4f, 1.0f), new Vector3(0.2f, 0.1f, 0.5f), p.Steel);
+            Trim(post, "Lamp Glass", new Vector3(0f, 4.34f, 1.0f), new Vector3(0.15f, 0.03f, 0.4f), p.LitBulb);
+        }
+
+        static void Mailbox(Transform box, HousePalette p)
+        {
+            Solid(box, "Mailbox", new Vector3(0f, 0.6f, 0f), new Vector3(0.2f, 1.2f, 0.4f));
+            Trim(box, "Post", new Vector3(0f, 0.5f, 0f), new Vector3(0.09f, 1f, 0.09f), p.Fence, turnGrain: true).transform.localRotation = Quaternion.Euler(0f, 0f, 5f);
+            var outline = new[] { new Vector2(-0.1f, 0f), new Vector2(-0.1f, 0.14f), new Vector2(-0.06f, 0.21f), new Vector2(0.06f, 0.21f), new Vector2(0.1f, 0.14f), new Vector2(0.1f, 0f) };
+            Part(box, "Box", ProceduralMesh.Extrude(outline, new Vector2(0f, 0.1f), 0.44f, 0.008f), new Vector3(-0.04f, 1f, 0f), p.Steel);
+            var flap = Trim(box, "Flap", new Vector3(-0.04f, 0.98f, 0.3f), new Vector3(0.18f, 0.012f, 0.17f), p.Steel);
+            flap.transform.localRotation = Quaternion.Euler(24f, 0f, 0f);
         }
 
         public static void BuildVan(Transform parent, HousePalette p)

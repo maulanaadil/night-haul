@@ -52,7 +52,7 @@ namespace NightHaul.EditorTools
         }
 
         static IEnumerable<MeshFilter> Generated(Transform root) =>
-            root.GetComponentsInChildren<MeshFilter>().Where(f => !AssetDatabase.Contains(f.sharedMesh)).ToList();
+            root.GetComponentsInChildren<MeshFilter>().Where(f => !AssetDatabase.Contains(f.sharedMesh) && !f.TryGetComponent<TvStatic>(out _)).ToList();
 
         static Mesh Merge(Transform root, List<MeshFilter> filters, Material material, ShadowCastingMode shadows)
         {

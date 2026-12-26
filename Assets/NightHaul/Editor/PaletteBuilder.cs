@@ -35,6 +35,11 @@ namespace NightHaul.EditorTools
                 CellarWall = Surface("CellarWall", "rough_plaster_brick_02", 0xA8A098),
                 BathFloor = Surface("BathFloor", "worn_tile_floor", 0xB8C0B8),
                 Linoleum = Surface("Linoleum", "old_linoleum_flooring_01", 0xB8B4A8),
+                Rust = Surface("Rust", "worn_plaster_wall", 0x6E4A34),
+                BlackWater = Plain("BlackWater", 0x120808, 0.95f),
+                Embers = Plain("Embers", 0xFF7A30, 0.1f, 0f, new Color(1f, 0.32f, 0.06f) * 4f),
+                LitBulb = Plain("LitBulb", 0xFFF0D0, 0.6f, 0f, new Color(1f, 0.85f, 0.6f) * 3f),
+                TvStatic = Plain("TvStatic", 0x000000, 0.8f, 0f, new Color(0.7f, 0.82f, 1f) * 1.5f),
                 Concrete = Surface("Concrete", "damaged_concrete_floor", 0xA8A8A8),
                 Paint = Surface("Paint", "weathered_planks", 0xFFFAF0),
                 KitchenWall = Surface("KitchenWall", "damaged_plaster", 0xC4C0B4),
@@ -91,6 +96,8 @@ namespace NightHaul.EditorTools
             p.Mover = MoverFigureBuilder.Build(p);
             MoverFigureBuilder.BuildHands(p);
             p.Globe.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(ArtImporter.ThirdParty + "NASA/earth_diff.jpg"));
+            p.TvStatic.SetTexture("_EmissionMap", DecayPainter.TvStatic());
+            p.TvStatic.SetTexture("_BaseMap", p.TvStatic.GetTexture("_EmissionMap"));
             p.Shade.SetFloat("_Cull", 0f);
             p.Shade.doubleSidedGI = true;
             p.Curtain.SetFloat("_Cull", 0f);

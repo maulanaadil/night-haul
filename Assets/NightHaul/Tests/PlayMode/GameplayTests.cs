@@ -10,15 +10,12 @@ namespace NightHaul.Tests
 {
     public class GameplayTests : GameTestBase
     {
-        static readonly Vector3 CandlestickApproach = new Vector3(-6f, 0.05f, 4.1f);
         static readonly Vector3 VanCenter = new Vector3(0f, 0.05f, -7f);
-        static readonly Vector3 ClosetFront = new Vector3(-8.1f, 0.05f, 6.1f);
-        static readonly Vector3 ClosetCenter = new Vector3(-9.45f, 1.05f, 6.1f);
 
         IEnumerator GrabCandlestick()
         {
             var item = Item("candlestick");
-            yield return StandAndAim(CandlestickApproach, item.transform.position);
+            yield return StandAndAim(item.transform.position.Flat() + new Vector3(0f, 0.05f, 1.3f), item.transform.position);
             Assert.AreEqual(ContextAction.Grab, Interactor.Action, "Aiming at the candlestick should offer Grab.");
             Assert.AreSame(item, Interactor.FocusedItem);
             Input.PressContext();
@@ -87,9 +84,9 @@ namespace NightHaul.Tests
         [UnityTest]
         public IEnumerator A_ghost_that_sees_you_chases_and_kills_you_then_you_spectate()
         {
-            Player.Teleport(new Vector3(0f, 0.05f, 2f), 0f);
+            Player.Teleport(new Vector3(-0.8f, 0.05f, 4.6f), 0f);
             yield return Frames(2);
-            var ghost = SpawnGhostFacing(new Vector3(0f, 0f, 6f), PlayerAgent.transform.position);
+            var ghost = SpawnGhostFacing(new Vector3(-0.8f, 0f, 8.6f), PlayerAgent.transform.position);
 
             yield return WaitFor(() => ghost.State == GhostState.Chase, 3f, "ghost to start chasing");
             yield return WaitFor(() => PlayerAgent.IsDead, 5f, "ghost to catch the player");
@@ -117,14 +114,15 @@ namespace NightHaul.Tests
         [UnityTest]
         public IEnumerator Hiding_in_a_closet_keeps_a_ghost_from_seeing_or_touching_you()
         {
-            yield return StandAndAim(ClosetFront, ClosetCenter);
+            var (front, closet) = InFrontOf(Hideout("Coat closet"));
+            yield return StandAndAim(front, closet);
             Assert.AreEqual(ContextAction.Hide, Interactor.Action);
             Input.PressContext();
             yield return Frames(2);
             Assert.IsTrue(PlayerAgent.IsHidden);
             Assert.AreEqual(ContextAction.LeaveHiding, Interactor.Action);
 
-            var ghost = SpawnGhostFacing(new Vector3(-7.2f, 0f, 6.1f), ClosetCenter);
+            var ghost = SpawnGhostFacing(front.Flat() + new Vector3(0.4f, 0f, -0.2f), closet);
             yield return new WaitForSeconds(3f);
 
             Assert.IsFalse(PlayerAgent.IsDead);
@@ -138,11 +136,12 @@ namespace NightHaul.Tests
         [UnityTest]
         public IEnumerator Hiding_during_a_chase_makes_the_ghost_lose_you_and_search()
         {
-            yield return StandAndAim(ClosetFront, ClosetCenter);
-            var ghost = SpawnGhostFacing(new Vector3(-4.5f, 0f, 4f), PlayerAgent.transform.position);
+            var (front, closet) = InFrontOf(Hideout("Coat closet"));
+            yield return StandAndAim(front, closet);
+            var ghost = SpawnGhostFacing(new Vector3(-3.6f, 0f, 3.4f), PlayerAgent.transform.position);
             yield return WaitFor(() => ghost.State == GhostState.Chase, 3f, "ghost to start chasing");
 
-            Player.LookAt(ClosetCenter);
+            Player.LookAt(closet);
             Input.PressContext();
             yield return Frames(2);
             Assert.IsTrue(PlayerAgent.IsHidden, "The player got into the closet.");
@@ -188,7 +187,7 @@ namespace NightHaul.Tests
         {
             yield return GrabCandlestick();
             yield return WalkRoute(
-                new Vector3(-4f, 0f, 3.6f), new Vector3(-1f, 0f, 3.6f), new Vector3(0f, 0f, 1.2f),
+                new Vector3(-3.4f, 0f, 2.9f), new Vector3(-1.1f, 0f, 2.8f), new Vector3(0f, 0f, 1.2f),
                 new Vector3(0f, 0f, -1f), new Vector3(0f, 0f, -6.6f));
             Assert.IsTrue(Carrier.HasItem, "The item was carried all the way.");
             Assert.AreEqual(ContextAction.Deliver, Interactor.Action);
@@ -219,7 +218,7 @@ namespace NightHaul.Tests
         {
             var item = Item("teapot");
             Assert.IsTrue(Session.Deliver(item, PlayerAgent));
-            var ghost = Session.SpawnGhost(new Vector3(0f, 0f, 12f), 0f);
+            var ghost = Session.SpawnGhost(new Vector3(-0.6f, 0f, 9.6f), 0f);
             Session.GhostTouched(ghost, PlayerAgent);
             yield return Frames(2);
             Assert.IsTrue(Session.Round.IsPlaying);
@@ -237,7 +236,7 @@ namespace NightHaul.Tests
         [UnityTest]
         public IEnumerator After_you_die_the_teammate_goes_to_the_van_and_the_round_ends()
         {
-            var ghost = Session.SpawnGhost(new Vector3(0f, 0f, 12f), 0f);
+            var ghost = Session.SpawnGhost(new Vector3(-0.6f, 0f, 9.6f), 0f);
             Session.GhostTouched(ghost, PlayerAgent);
             yield return WaitFor(() => !Session.Round.IsPlaying, 20f, "the round to end");
             Assert.IsTrue(Session.Hud.ResultsVisible);
@@ -341,7 +340,7 @@ namespace NightHaul.Tests
         [UnityTest]
         public IEnumerator Each_ghost_wears_its_own_gown_and_uses_its_own_voice()
         {
-            var ghosts = new[] { new Vector3(0f, 0f, 12f), new Vector3(-6f, 0f, 4.8f), new Vector3(4.5f, 0f, 9.4f) }
+            var ghosts = new[] { new Vector3(-0.6f, 0f, 9.6f), new Vector3(-3.4f, 3f, 3.4f), new Vector3(4.2f, -3f, 9.4f) }
                 .Select(place => Session.SpawnGhost(place, 0f)).ToArray();
             yield return null;
             Assert.AreEqual(3, ghosts.Select(g => g.GetComponentInChildren<SkinnedMeshRenderer>().sharedMaterials[2]).Distinct().Count());

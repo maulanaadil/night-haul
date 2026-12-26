@@ -1,5 +1,6 @@
 using System.Collections;
 using System.IO;
+using System.Linq;
 using NightHaul.Core;
 using NightHaul.Game;
 using NUnit.Framework;
@@ -124,11 +125,11 @@ namespace NightHaul.Tests
         [UnityTest]
         public IEnumerator ThreeGhosts()
         {
-            Player.Teleport(new Vector3(0f, 0.05f, 2.4f), 0f, 3f);
-            var kinds = new[] { (GhostKind.Hitam, -1.15f, 7f), (GhostKind.Putih, 0f, 6.2f), (GhostKind.Merah, 1.15f, 7f) };
+            Player.Teleport(new Vector3(-0.85f, 0.05f, 2.6f), 0f, 3f);
+            var kinds = new[] { (GhostKind.Hitam, -0.6f, 7f), (GhostKind.Putih, 0f, 5.6f), (GhostKind.Merah, 0.62f, 7f) };
             foreach (var (kind, x, z) in kinds)
             {
-                var ghost = Session.SpawnGhost(new Vector3(x, 0f, z), 180f, kind);
+                var ghost = Session.SpawnGhost(new Vector3(x - 0.85f, 0f, z), 180f, kind);
                 yield return null;
                 ghost.enabled = false;
                 ghost.GetComponentInChildren<GhostFigure>().Pose(0f, 0.6f, 0f, 1f + x);
@@ -144,19 +145,42 @@ namespace NightHaul.Tests
         public IEnumerator Rooms()
         {
             Session.Hud.Canvas.gameObject.SetActive(false);
+            const float Up = HousePlan.StoreyHeight;
             var views = new[]
             {
-                ("room-living", new Vector3(-2.7f, 0.05f, 6.3f), new Vector3(-7.5f, 0.9f, 2f)),
-                ("room-living-fire", new Vector3(-4.6f, 0.05f, 3.6f), new Vector3(-9.6f, 1.1f, 4.5f)),
-                ("room-kitchen", new Vector3(-9f, 0.05f, 9.2f), new Vector3(-4.5f, 0.9f, 13f)),
-                ("room-kitchen-back", new Vector3(-3f, 0.05f, 11.6f), new Vector3(-8f, 0.9f, 8f)),
-                ("room-hall", new Vector3(0.4f, 0.05f, 0.7f), new Vector3(-0.2f, 1.3f, 9f)),
-                ("room-study", new Vector3(2.8f, 0.05f, 1.6f), new Vector3(7.5f, 0.8f, 5.8f)),
-                ("room-bedroom", new Vector3(3f, 0.05f, 9.2f), new Vector3(7.5f, 0.8f, 12.6f)),
-                ("room-bedroom-back", new Vector3(8.6f, 0.05f, 9.7f), new Vector3(2.2f, 1f, 8.7f)),
+                ("house-front", new Vector3(-7.4f, 0.05f, -8.6f), new Vector3(0f, 3.1f, 0f)),
+                ("house-front-close", new Vector3(3.6f, 0.05f, -7.2f), new Vector3(-0.8f, 2.4f, 0f)),
+                ("yard-back", new Vector3(12f, 0.05f, 17.6f), new Vector3(0f, 2.8f, 9f)),
                 ("yard-van", new Vector3(-3.6f, 0.05f, -4.6f), new Vector3(0.4f, 1f, -10f)),
-                ("yard-tyre", new Vector3(-1.4f, 0.05f, -7.6f), new Vector3(-1.6f, 0.4f, -9f)),
-                ("yard-house", new Vector3(4.6f, 0.05f, -6.8f), new Vector3(-1f, 1.8f, 0f)),
+                ("g-hall", new Vector3(-0.6f, 0.05f, 0.5f), new Vector3(0.1f, 1.5f, 7f)),
+                ("g-hall-back", new Vector3(-0.9f, 0.05f, 11.2f), new Vector3(0.6f, 1.2f, 6f)),
+                ("g-living", new Vector3(-2.5f, 0.05f, 1.6f), new Vector3(-6.4f, 0.8f, 5.6f)),
+                ("g-living-front", new Vector3(-4f, 0.05f, 6.3f), new Vector3(-5.6f, 0.9f, 0.6f)),
+                ("g-kitchen", new Vector3(-2.6f, 0.05f, 9f), new Vector3(-6f, 0.9f, 11.4f)),
+                ("g-kitchen-back", new Vector3(-3f, 0.05f, 10.9f), new Vector3(-6.4f, 0.8f, 7.8f)),
+                ("g-dining", new Vector3(2.5f, 0.05f, 1.4f), new Vector3(6f, 0.8f, 4.6f)),
+                ("g-dining-front", new Vector3(7.4f, 0.05f, 6f), new Vector3(3.8f, 0.8f, 1f)),
+                ("g-laundry", new Vector3(3.7f, 0.05f, 7.5f), new Vector3(3.8f, 0.9f, 11.5f)),
+                ("g-washroom", new Vector3(6.2f, 0.05f, 7.6f), new Vector3(7.1f, 0.7f, 11.2f)),
+                ("g-cellar-door", new Vector3(0.2f, 0.05f, 9.6f), new Vector3(1.2f, 0.7f, 7f)),
+                ("u-stairs-down", new Vector3(1.15f, Up + 0.05f, 8.2f), new Vector3(1f, Up - 1.4f, 4f)),
+                ("u-landing", new Vector3(-0.8f, Up + 0.05f, 10.9f), new Vector3(-0.5f, Up + 1.1f, 3f)),
+                ("u-landing-front", new Vector3(-0.9f, Up + 0.05f, 2f), new Vector3(0.4f, Up + 1f, 8f)),
+                ("u-master", new Vector3(-2.5f, Up + 0.05f, 2.4f), new Vector3(-6f, Up + 0.7f, 4.8f)),
+                ("u-master-front", new Vector3(-6.8f, Up + 0.05f, 5.4f), new Vector3(-3.4f, Up + 0.9f, 0.6f)),
+                ("u-dressing", new Vector3(-3.4f, Up + 0.05f, 7f), new Vector3(-7.4f, Up + 1.1f, 7.1f)),
+                ("u-child", new Vector3(-2.6f, Up + 0.05f, 10.2f), new Vector3(-6.4f, Up + 0.6f, 9.4f)),
+                ("u-child-back", new Vector3(-7.2f, Up + 0.05f, 11.2f), new Vector3(-3.6f, Up + 0.6f, 9.2f)),
+                ("u-office", new Vector3(2.6f, Up + 0.05f, 1.2f), new Vector3(5f, Up + 1f, 6f)),
+                ("u-office-front", new Vector3(3f, Up + 0.05f, 5.2f), new Vector3(7.4f, Up + 0.8f, 1.2f)),
+                ("u-bathroom", new Vector3(5.1f, Up + 0.05f, 8.3f), new Vector3(2.9f, Up + 0.7f, 11.3f)),
+                ("u-linen", new Vector3(6.3f, Up + 0.05f, 7.5f), new Vector3(7.2f, Up + 1f, 11f)),
+                ("b-foot", new Vector3(1.1f, 0.05f - Up, 2.2f), new Vector3(1.1f, 1.3f - Up, 6f)),
+                ("b-cellar", new Vector3(-0.6f, 0.05f - Up, 1.2f), new Vector3(-5f, 0.7f - Up, 5f)),
+                ("b-cellar-locker", new Vector3(-4.6f, 0.05f - Up, 5f), new Vector3(-0.6f, 0.9f - Up, 5.4f)),
+                ("b-boiler", new Vector3(0.8f, 0.05f - Up, 9f), new Vector3(-4f, 0.9f - Up, 11f)),
+                ("b-long", new Vector3(4.4f, 0.05f - Up, 0.6f), new Vector3(4.2f, 1.1f - Up, 11f)),
+                ("b-long-end", new Vector3(3.4f, 0.05f - Up, 8.6f), new Vector3(4.6f, 0.5f - Up, 11.2f)),
             };
             foreach (var (name, from, to) in views)
             {
@@ -166,11 +190,12 @@ namespace NightHaul.Tests
                 yield return Capture(name);
             }
 
-            yield return StandAndAim(new Vector3(6.5f, 0.05f, 9.9f), new Vector3(6.5f, 0.6f, 11.4f));
+            var (foot, mattress) = InFrontOf(Hideout("Under the bed"));
+            yield return StandAndAim(foot, mattress);
             Input.PressContext();
             yield return new WaitForSeconds(0.8f);
             yield return Capture("hiding-under-bed");
-            var ghost = SpawnGhostFacing(new Vector3(6.1f, 0f, 8.8f), new Vector3(9f, 0f, 9.2f));
+            var ghost = SpawnGhostFacing(foot + PlayerAgent.transform.forward * 0.6f + new Vector3(-0.4f, 0f, 0f), foot + Vector3.right * 4f);
             ghost.enabled = false;
             ghost.GetComponentInChildren<GhostFigure>().Pose(0f, 0f, 0.4f, 1f);
             yield return new WaitForSeconds(0.3f);
@@ -185,7 +210,8 @@ namespace NightHaul.Tests
             foreach (var item in new System.Collections.Generic.List<LootItem>(LootItem.All))
             {
                 var target = item.transform.position;
-                var side = new Vector3(target.x < 0f ? -6f : 6f, 0f, target.z < 7f ? 3.5f : 10f) - target;
+                var room = HousePlan.Rooms.First(r => r.Floor.Contains(new Vector2(target.x, target.z)) && target.y > r.Y - 0.1f && target.y < r.Y + HousePlan.WallHeight);
+                var side = new Vector3(room.Floor.center.x, 0f, room.Floor.center.y) - target;
                 side.y = 0f;
                 Player.enabled = false;
                 Player.View.transform.position = target + side.normalized * 0.95f + Vector3.up * 0.35f;
@@ -199,10 +225,10 @@ namespace NightHaul.Tests
         public IEnumerator CarryingPaleLoot()
         {
             var vase = Item("vase");
-            yield return StandAndAim(new Vector3(3.6f, 0.05f, 8.6f), vase.transform.position);
+            yield return StandAndAim(new Vector3(-0.5f, 3.05f, 7.2f), vase.transform.position);
             Input.PressContext();
             yield return new WaitForSeconds(0.3f);
-            Player.Teleport(new Vector3(4.2f, 0.05f, 9f), 100f, 6f);
+            Player.Teleport(new Vector3(-0.8f, 3.05f, 8.6f), 180f, 8f);
             yield return new WaitForSeconds(0.8f);
             yield return Capture("carry-vase");
         }
@@ -216,16 +242,16 @@ namespace NightHaul.Tests
             yield return Capture("01-van-and-house");
 
             // 2. Inside the living room.
-            Player.Teleport(new Vector3(-2.6f, 0.05f, 4.6f), -118f, 8f);
+            Player.Teleport(new Vector3(-0.7f, 0.05f, 0.8f), 12f, 2f);
             yield return new WaitForSeconds(0.5f);
             yield return Capture("02-in-the-house");
 
-            // 3. Carrying the gramophone through the bedroom.
+            // 3. Carrying the gramophone out of the child's room.
             var gramophone = Item("gramophone");
-            yield return StandAndAim(gramophone.transform.position + new Vector3(1.3f, 0.05f, -1.3f), gramophone.transform.position);
+            yield return StandAndAim(new Vector3(-3.4f, 3.05f, 10.6f), gramophone.transform.position);
             Input.PressContext();
             yield return new WaitForSeconds(0.3f);
-            Player.Teleport(new Vector3(4.2f, 0.05f, 9f), 100f, 6f);
+            Player.Teleport(new Vector3(-0.8f, 3.05f, 9.4f), 170f, 8f);
             yield return new WaitForSeconds(0.6f);
             yield return Capture("03-carrying");
 
@@ -233,9 +259,9 @@ namespace NightHaul.Tests
             Input.PressContext();
             yield return new WaitForSeconds(0.3f);
             Bot.Wander = true;
-            Bot.Agent.GetComponent<UnityEngine.AI.NavMeshAgent>().Warp(new Vector3(-6f, 0f, 9.5f));
-            Player.Teleport(new Vector3(0f, 0.05f, 2.5f), 0f, 2f);
-            var ghost = SpawnGhostFacing(new Vector3(0f, 0f, 9f), PlayerAgent.transform.position);
+            Bot.Agent.GetComponent<UnityEngine.AI.NavMeshAgent>().Warp(new Vector3(-3.4f, 0f, 9.4f));
+            Player.Teleport(new Vector3(-0.8f, 0.05f, 2.5f), 0f, 2f);
+            var ghost = SpawnGhostFacing(new Vector3(-0.8f, 0f, 9f), PlayerAgent.transform.position);
             float end = Time.time + 6f;
             while (Time.time < end && !(ghost.State == GhostState.Chase && Vector3.Distance(ghost.transform.position, PlayerAgent.transform.position) < 3.6f))
             {
@@ -263,9 +289,9 @@ namespace NightHaul.Tests
         public IEnumerator Characters()
         {
             // The teammate up close, in the hall and lit by the player's flashlight.
-            Bot.Agent.GetComponent<UnityEngine.AI.NavMeshAgent>().Warp(new Vector3(0.2f, 0f, 4.2f));
+            Bot.Agent.GetComponent<UnityEngine.AI.NavMeshAgent>().Warp(new Vector3(-0.6f, 0f, 4.2f));
             Bot.transform.rotation = Quaternion.Euler(0f, 200f, 0f);
-            yield return StandAndAim(new Vector3(-0.3f, 0.05f, 1.9f), new Vector3(0.2f, 0.95f, 4.2f));
+            yield return StandAndAim(new Vector3(-1.1f, 0.05f, 1.9f), new Vector3(-0.6f, 0.95f, 4.2f));
             yield return new WaitForSeconds(0.6f);
             yield return Capture("char-teammate");
 
@@ -280,26 +306,26 @@ namespace NightHaul.Tests
             Session.SetPaused(false);
 
             // Nose against the front wall: the hand has to stay in view.
-            yield return StandAndAim(new Vector3(3f, 0.05f, -0.9f), new Vector3(3f, 1.5f, 2f));
+            yield return StandAndAim(new Vector3(5f, 0.05f, -0.9f), new Vector3(5f, 1.5f, 2f));
             Player.GetComponent<CharacterController>().Move(Vector3.forward);
             yield return new WaitForSeconds(0.6f);
             yield return Capture("char-at-wall");
 
             // A clear view of the ghost, then of it lunging.
-            Bot.Agent.GetComponent<UnityEngine.AI.NavMeshAgent>().Warp(new Vector3(-6f, 0f, 9.5f));
-            var ghost = SpawnGhostFacing(new Vector3(0.1f, 0f, 5.2f), new Vector3(0f, 0f, 12f));
+            Bot.Agent.GetComponent<UnityEngine.AI.NavMeshAgent>().Warp(new Vector3(-3.4f, 0f, 9.4f));
+            var ghost = SpawnGhostFacing(new Vector3(-0.7f, 0f, 5.2f), new Vector3(-0.7f, 0f, 12f));
             ghost.enabled = false;
             ghost.transform.rotation = Quaternion.Euler(0f, 190f, 0f);
             ghost.GetComponentInChildren<GhostFigure>().Pose(0f, 0.6f, 0f, 1f);
-            yield return StandAndAim(new Vector3(-0.3f, 0.05f, 2.9f), new Vector3(0.1f, 1.05f, 5.2f));
+            yield return StandAndAim(new Vector3(-1.1f, 0.05f, 2.9f), new Vector3(-0.7f, 1.05f, 5.2f));
             yield return new WaitForSeconds(0.6f);
             yield return Capture("char-ghost");
 
             ghost.gameObject.SetActive(false);
-            Bot.Agent.GetComponent<UnityEngine.AI.NavMeshAgent>().Warp(new Vector3(0.3f, 0f, 4.4f));
+            Bot.Agent.GetComponent<UnityEngine.AI.NavMeshAgent>().Warp(new Vector3(-0.5f, 0f, 4.4f));
             Bot.transform.rotation = Quaternion.Euler(0f, 120f, 0f);
             Session.GhostTouched(null, Bot.Agent);
-            yield return StandAndAim(new Vector3(-0.3f, 0.05f, 2.4f), new Vector3(0.1f, 0.2f, 4.4f));
+            yield return StandAndAim(new Vector3(-1.1f, 0.05f, 2.4f), new Vector3(-0.7f, 0.2f, 4.4f));
             yield return new WaitForSeconds(0.6f);
             yield return Capture("char-fallen");
         }
@@ -307,10 +333,11 @@ namespace NightHaul.Tests
         [UnityTest]
         public IEnumerator HidingAndSuccess()
         {
-            yield return StandAndAim(new Vector3(-8.1f, 0.05f, 6.1f), new Vector3(-9.45f, 1.05f, 6.1f));
+            var (front, closet) = InFrontOf(Hideout("Coat closet"));
+            yield return StandAndAim(front, closet);
             Input.PressContext();
             yield return new WaitForSeconds(0.3f);
-            SpawnGhostFacing(new Vector3(-6.2f, 0f, 5.6f), new Vector3(-9f, 0f, 6.1f));
+            SpawnGhostFacing(front.Flat() + new Vector3(1.5f, 0f, -0.6f), closet);
             yield return new WaitForSeconds(0.6f);
             yield return Capture("07-hiding");
 

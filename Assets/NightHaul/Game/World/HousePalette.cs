@@ -9,7 +9,7 @@ namespace NightHaul.Game
         public Material WoodFloor, Parquet, KitchenFloor, Ceiling, Siding, Roof;
         public Material LivingWall, KitchenWall, DiningWall, LaundryWall, HallWall, StairWall, WallTile;
         public Material MasterWall, ClosetWall, ChildWall, LandingWall, StudyWall, BathWall, CellarWall;
-        public Material BathFloor, Linoleum, Concrete, Paint;
+        public Material BathFloor, Linoleum, Concrete, Paint, Rust, BlackWater, TvStatic, Embers, LitBulb;
         public Material DarkWood, Panel, KitchenWood, Marble, Brick, Rug, RugBorder, Curtain;
         public Material Grass, Path, Asphalt, Fence;
         public Material Steel, Brass, Silver, Enamel, SafePaint, Black, Rubber, Glass, Globe;

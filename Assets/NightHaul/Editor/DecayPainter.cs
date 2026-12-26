@@ -26,6 +26,19 @@ namespace NightHaul.EditorTools
             return new Color(0.62f, 0.62f, 0.6f, alpha);
         });
 
+        /// <summary>Snow on a television with no signal. It tiles, so the screen can jump to any part of it.</summary>
+        public static Texture2D TvStatic()
+        {
+            var random = new System.Random(4);
+            return Create("TvStatic", 128, (u, v) =>
+            {
+                float speck = (float)random.NextDouble();
+                float band = 0.75f + 0.25f * Mathf.Sin(v * Mathf.PI * 4f);
+                float level = speck * speck * band;
+                return new Color(level, level, level, 1f);
+            }, tiles: true);
+        }
+
         /// <summary>Damp and dirt running down from the top edge.</summary>
         public static Texture2D Damp() => Create("Damp", Size, (u, v) =>
         {

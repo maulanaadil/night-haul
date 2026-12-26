@@ -101,7 +101,12 @@ namespace NightHaul.EditorTools
                     {
                         continue;
                     }
-                    GameObjectUtility.SetStaticEditorFlags(renderer.gameObject, StaticEditorFlags.ContributeGI | StaticEditorFlags.ReflectionProbeStatic);
+                    var flags = StaticEditorFlags.ContributeGI | StaticEditorFlags.ReflectionProbeStatic | StaticEditorFlags.OccludeeStatic;
+                    if (HidesWhatIsBehind(renderer))
+                    {
+                        flags |= StaticEditorFlags.OccluderStatic;
+                    }
+                    GameObjectUtility.SetStaticEditorFlags(renderer.gameObject, flags);
                     bool cutout = renderer.sharedMaterial != null && renderer.sharedMaterial.IsKeywordEnabled("_ALPHATEST_ON");
                     float size = renderer.bounds.size.magnitude;
                     bool imported = !IsGenerated(renderer);
@@ -112,9 +117,28 @@ namespace NightHaul.EditorTools
             }
         }
 
+        static bool HidesWhatIsBehind(Renderer renderer)
+        {
+            string part = renderer.transform.parent.name;
+            return part.EndsWith("Walls") || part.EndsWith("Floor") || part.EndsWith("Ceiling");
+        }
+
+        /// <summary>Works out which rooms can be seen from where, so a phone skips the other two storeys.</summary>
+        public static void BakeOcclusion()
+        {
+            StaticOcclusionCulling.smallestOccluder = 0.8f;
+            StaticOcclusionCulling.smallestHole = 0.2f;
+            StaticOcclusionCulling.backfaceThreshold = 100f;
+            if (!StaticOcclusionCulling.Compute())
+            {
+                throw new System.InvalidOperationException("The occlusion bake failed.");
+            }
+            Debug.Log($"[NightHaul] Occlusion data {StaticOcclusionCulling.umbraDataSize / 1024} KB");
+        }
+
         /// <summary>Surfaces right beside a lamp bake so bright that they speckle the whole room, so they stay out of the bake.</summary>
         static bool IsLampPart(Renderer renderer) =>
-            renderer.sharedMaterial.name is "Brass" or "Shade" or "Flame" or "Candle"
+            renderer.sharedMaterial.name is "Brass" or "Shade" or "Flame" or "Candle" or "Embers" or "LitBulb" or "TvStatic"
             || renderer.transform.IsChildOf(renderer.transform.root.Find("Light Fittings"));
 
         static bool IsGenerated(Renderer renderer) =>

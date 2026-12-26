@@ -18,119 +18,195 @@ namespace NightHaul.Game
         /// <summary>Candle clusters: where they stand. The lighting places a baked light over each.</summary>
         public static readonly Vector3[] Candles =
         {
-            new Vector3(-1.62f, 0.78f, 6.72f), new Vector3(5.35f, 0.77f, 6.42f), new Vector3(-9.68f, 1.2f, 5.12f),
-            new Vector3(8f, 0.65f, 13.55f), new Vector3(-6.85f, 0.905f, 10.7f), new Vector3(-0.98f, 0.04f, 13.5f),
+            new Vector3(-1.62f, 0.78f, 6f), new Vector3(-7.68f, 1.2f, 4.85f), new Vector3(6.7f, 0.92f, 6.66f), new Vector3(-4.95f, 0.94f, 9.55f),
+            new Vector3(-5.4f, 3.65f, 5.62f), new Vector3(-5.8f, 3.64f, 8.4f), new Vector3(-1.62f, 3.78f, 7.72f), new Vector3(7.5f, 4.2f, 1.05f), new Vector3(2.45f, 3.03f, 11.45f),
+            new Vector3(-2.4f, -2.1f, 0.5f), new Vector3(-4.6f, -2.11f, 7f), new Vector3(4.25f, -2.97f, 10.5f), new Vector3(3.2f, -2.97f, 10.9f), new Vector3(5.2f, -2.97f, 11f),
         };
 
         public static void Build(Transform parent, HousePalette p)
         {
-            var hall = Group(parent, "Hall Decay");
-            var living = Group(parent, "Living Decay");
-            var kitchen = Group(parent, "Kitchen Decay");
-            var study = Group(parent, "Study Decay");
-            var bedroom = Group(parent, "Bedroom Decay");
+            Transform Room(string name) => Group(parent, name + " Decay", Vector3.up * HousePlan.Find(name).Y);
+            Hall(Room("Hallway"), p);
+            Living(Room("Living Room"), p);
+            Kitchen(Room("Kitchen"), p);
+            Dining(Room("Dining Room"), p);
+            Laundry(Room("Laundry"), p);
+            Washroom(Room("Washroom"), p);
+            Master(Room("Master Bedroom"), p);
+            Dressing(Room("Dressing Room"), p);
+            Child(Room("Child's Room"), p);
+            Landing(Room("Landing"), p);
+            Office(Room("Office"), p);
+            Bathroom(Room("Bathroom"), p);
+            Basement(Room("Cellar"), Room("Boiler Room"), Room("Long Room"), p);
 
-            Hall(hall, p);
-            Living(living, p);
-            Kitchen(kitchen, p);
-            Study(study, p);
-            Bedroom(bedroom, p);
+            var webs = Group(parent, "Webs");
+            foreach (int level in new[] { HousePlan.Basement, HousePlan.Ground, HousePlan.Upstairs })
+            {
+                var storey = Group(webs, HousePlan.NameOf(level), Vector3.up * HousePlan.HeightOf(level));
+                foreach (var room in HousePlan.Rooms)
+                {
+                    if (room.Level == level)
+                    {
+                        // The cellar's far corner is behind the wall of the stairs.
+                        bool cellar = room.Name == "Cellar";
+                        Webs(storey, p, cellar ? Rect.MinMaxRect(room.Floor.xMin, room.Floor.yMin, HousePlan.Stairs.xMin, room.Floor.yMax) : room.Floor);
+                    }
+                }
+            }
+            var candles = Group(parent, "Candles");
             foreach (var place in Candles)
             {
-                Cluster(place.x > 2f ? (place.z < 7f ? study : bedroom) : place.x > -2f ? hall : place.z < 7f ? living : kitchen, p, place);
+                Cluster(candles, p, place);
             }
             DeadTree(parent, p, new Vector3(-7.6f, 0f, -4.4f), 5);
             DeadTree(parent, p, new Vector3(9.6f, 0f, -4.8f), 12);
         }
 
+        // ---------- ground floor ----------
+
         static void Hall(Transform r, HousePalette p)
         {
-            Model(r, p, "wheelchair_01", new Vector3(-1.05f, Floor, 12.55f), 158f);
-            Solid(r, "Wheelchair", new Vector3(-1.05f, 0.5f, 12.55f), new Vector3(0.8f, 1f, 0.9f));
-            Model(r, p, "wooden_ladder", new Vector3(1.6f, Floor, 8.75f), 90f);
-            Solid(r, "Ladder", new Vector3(1.62f, 0.65f, 8.75f), new Vector3(0.5f, 1.3f, 0.95f));
-
-            CeilingHole(r, p, new Vector2(0.75f, 8.7f), 0.62f, 3);
+            Model(r, p, "wheelchair_01", new Vector3(1.25f, Floor, 11.3f), 205f);
+            Solid(r, "Wheelchair", new Vector3(1.25f, 0.5f, 11.3f), new Vector3(0.8f, 1f, 0.9f));
             Leaves(r, p, new Vector3(0f, 0f, 1f), new Vector2(1.6f, 1f), 70, 21);
-            Card(r, "Blood Trail", new Vector3(0.05f, 0.047f, 4.6f), Quaternion.Euler(-90f, 180f, 0f), new Vector2(1f, 4.4f), p.BloodTrail);
-            Card(r, "Hands", new Vector3(2f - WallFace - 0.004f, 1.42f, 5.1f), Quaternion.Euler(0f, -90f, 0f), new Vector2(0.62f, 0.62f), p.BloodHands);
-            Damp(r, p, new Vector3(-2f + WallFace, 0f, 8.6f), 90f, 1.9f);
-            Damp(r, p, new Vector3(2f - WallFace, 0f, 1.6f), -90f, 1.7f);
-            Damp(r, p, new Vector3(-0.6f, 0f, 14f - WallFace), 180f, 1.8f);
-            Webs(r, p, new Rect(-2f, 0f, 4f, 14f));
+            Card(r, "Blood Trail", new Vector3(-0.72f, 0.047f, 5.2f), Quaternion.Euler(-90f, 180f, 0f), new Vector2(1f, 4.4f), p.BloodTrail);
+            Card(r, "Hands", new Vector3(0.3f - WallFace - 0.004f, 1.15f, 6.7f), Quaternion.Euler(0f, -90f, 0f), new Vector2(0.62f, 0.62f), p.BloodHands);
+            Damp(r, p, new Vector3(-2f + WallFace, 0f, 8f), 90f, 1.5f);
+            Damp(r, p, new Vector3(2f - WallFace, 0f, 2.9f), -90f, 0.9f);
+            Damp(r, p, new Vector3(0.2f, 0f, HousePlan.Back - WallFace), 180f, 2f);
         }
 
         static void Living(Transform r, HousePalette p)
         {
-            Sheet(r, p, new Vector3(-6f, Floor, 0.92f),
+            Sheet(r, p, new Vector3(-5f, Floor, 0.92f),
                 (new Rect(-1.06f, -0.45f, 2.12f, 0.3f), 0.88f), (new Rect(-1.06f, -0.3f, 0.2f, 0.72f), 0.64f),
                 (new Rect(0.86f, -0.3f, 0.2f, 0.72f), 0.64f), (new Rect(-0.9f, -0.3f, 1.8f, 0.74f), 0.48f));
-
-            Model(r, p, "wooden_crate_01", new Vector3(-2.45f, Floor, 1.8f), 90f);
-            Model(r, p, "television_02", new Vector3(-2.45f, 0.36f, 1.78f), -84f, 1.15f);
-            Solid(r, "Television", new Vector3(-2.45f, 0.42f, 1.8f), new Vector3(0.42f, 0.84f, 0.84f));
-            Model(r, p, "cardboard_box_01", new Vector3(-4.3f, Floor, 6.62f), 100f, 1.15f);
-            Model(r, p, "cardboard_box_01", new Vector3(-4.33f, 0.4f, 6.6f), 70f, 0.95f);
-            Solid(r, "Boxes", new Vector3(-4.3f, 0.36f, 6.62f), new Vector3(0.6f, 0.72f, 0.48f));
-
-            CeilingHole(r, p, new Vector2(-4.4f, 4.9f), 0.85f, 8);
-            Leaves(r, p, new Vector3(-9.1f, 0f, 2.3f), new Vector2(0.8f, 1.2f), 50, 22);
-            Leaves(r, p, new Vector3(-9.3f, 0f, 4.5f), new Vector2(0.3f, 0.7f), 26, 23);
-            Damp(r, p, new Vector3(-7.9f, 0f, WallFace), 0f, 2.1f);
-            Damp(r, p, new Vector3(-10f + WallFace, 0f, 3.1f), 90f, 1.4f);
-            Damp(r, p, new Vector3(-2f - WallFace, 0f, 5.6f), -90f, 1.9f);
-            Webs(r, p, new Rect(-10f, 0f, 8f, 7f));
+            Leaves(r, p, new Vector3(-7.3f, 0f, 2.6f), new Vector2(0.6f, 0.9f), 40, 22);
+            Leaves(r, p, new Vector3(-7.1f, 0f, 4.2f), new Vector2(0.3f, 0.7f), 26, 23);
+            Damp(r, p, new Vector3(-5f, 0f, WallFace), 0f, 1.1f);
+            Damp(r, p, new Vector3(-6.5f, 0f, 7f - WallFace), 180f, 1.9f);
+            Damp(r, p, new Vector3(-2f - WallFace, 0f, 4.4f), -90f, 1.5f);
         }
 
         static void Kitchen(Transform r, HousePalette p)
         {
-            var fallen = Group(r, "Fallen Chair", new Vector3(-4.75f, 0.32f, 8.05f));
+            var fallen = Group(r, "Fallen Chair", new Vector3(-3.2f, 0.32f, 7.7f));
+            fallen.localRotation = Quaternion.Euler(0f, 155f, 90f);
+            Model(fallen, p, "painted_wooden_chair_02", Vector3.zero);
+            Scatter(r, "Broken Plates", p.Enamel, new Vector3(-4.2f, Floor, 10.8f), new Vector2(0.9f, 0.35f), 26, 0.03f, 0.09f, 0.006f, 31);
+            Leaves(r, p, new Vector3(-5f, 0f, 10.9f), new Vector2(1f, 0.4f), 26, 24);
+            Damp(r, p, new Vector3(HousePlan.Left + WallFace, 0f, 10f), 90f, 1.9f);
+            Damp(r, p, new Vector3(-2f - WallFace, 0f, 7.9f), -90f, 1.5f);
+            Damp(r, p, new Vector3(-6.4f, 0f, 7f + WallFace), 0f, 1.4f);
+        }
+
+        static void Dining(Transform r, HousePalette p)
+        {
+            var fallen = Group(r, "Fallen Chair", new Vector3(6.3f, 0.32f, 2.3f));
             fallen.localRotation = Quaternion.Euler(0f, 35f, 90f);
             Model(fallen, p, "painted_wooden_chair_02", Vector3.zero);
             Solid(fallen, "Chair", new Vector3(0f, 0.6f, 0f), new Vector3(0.6f, 1.2f, 0.6f));
-            Model(r, p, "wooden_bucket_01", new Vector3(-2.5f, Floor, 11.75f), 30f);
-            Solid(r, "Bucket", new Vector3(-2.5f, 0.2f, 11.75f), new Vector3(0.36f, 0.4f, 0.36f));
-            Scatter(r, "Broken Plates", p.Enamel, new Vector3(-7.6f, Floor, 12.75f), new Vector2(0.9f, 0.4f), 26, 0.03f, 0.09f, 0.006f, 31);
-            Leaves(r, p, new Vector3(-5f, 0f, 12.9f), new Vector2(1f, 0.4f), 26, 24);
-            Damp(r, p, new Vector3(-10f + WallFace, 0f, 10.6f), 90f, 2.4f);
-            Damp(r, p, new Vector3(-2f - WallFace, 0f, 8.1f), -90f, 1.8f);
-            Damp(r, p, new Vector3(-8.6f, 0f, 7f + WallFace), 0f, 1.4f);
-            Webs(r, p, new Rect(-10f, 7f, 8f, 7f));
+            Scatter(r, "Broken Plates", p.Enamel, new Vector3(4.2f, Floor, 2.6f), new Vector2(0.7f, 0.5f), 22, 0.03f, 0.09f, 0.006f, 33);
+            Leaves(r, p, new Vector3(6.2f, 0f, 0.7f), new Vector2(1f, 0.4f), 34, 25);
+            Damp(r, p, new Vector3(7.5f, 0f, 7f - WallFace), 180f, 0.9f);
+            Damp(r, p, new Vector3(HousePlan.Right - WallFace, 0f, 1.6f), -90f, 1.8f);
+            Damp(r, p, new Vector3(2f + WallFace, 0f, 5.8f), 90f, 1.8f);
         }
 
-        static void Study(Transform r, HousePalette p)
+        static void Laundry(Transform r, HousePalette p)
         {
-            // Something tall stands in the corner under a sheet.
-            Sheet(r, p, new Vector3(2.62f, Floor, 6.4f), (new Rect(-0.09f, -0.09f, 0.18f, 0.18f), 1.74f), (new Rect(-0.2f, -0.12f, 0.4f, 0.22f), 1.42f));
-            Solid(r, "Covered Figure", new Vector3(2.62f, 0.85f, 6.4f), new Vector3(0.6f, 1.7f, 0.5f));
-            Model(r, p, "cardboard_box_01", new Vector3(9.45f, Floor, 3.25f), 80f, 1.2f);
-            Solid(r, "Box", new Vector3(9.45f, 0.2f, 3.25f), new Vector3(0.6f, 0.42f, 0.5f));
+            Damp(r, p, new Vector3(2.7f, 0f, HousePlan.Back - WallFace), 180f, 1.1f);
+            Damp(r, p, new Vector3(5.6f - WallFace, 0f, 8.2f), -90f, 1.8f);
+            Card(r, "Stain", new Vector3(3.8f, 0.04f, 10.6f), Quaternion.Euler(-90f, 95f, 0f), new Vector2(0.8f, 1.6f), p.BloodTrail);
+        }
 
+        static void Washroom(Transform r, HousePalette p)
+        {
+            Damp(r, p, new Vector3(6.8f, 0f, HousePlan.Back - WallFace), 180f, 1.8f);
+            Damp(r, p, new Vector3(HousePlan.Right - WallFace, 0f, 10.3f), -90f, 1.8f);
+            Scatter(r, "Tiles", p.WallTile, new Vector3(7f, Floor, 8f), new Vector2(0.7f, 0.7f), 18, 0.04f, 0.1f, 0.01f, 36);
+        }
+
+        // ---------- upstairs ----------
+
+        static void Master(Transform r, HousePalette p)
+        {
+            CeilingHole(r, p, new Vector2(-6.3f, 2.3f), 0.72f, 17);
+            Card(r, "Hands", new Vector3(-3f, 1.35f, 6f - WallFace - 0.004f), Quaternion.Euler(0f, 180f, 0f), new Vector2(0.66f, 0.66f), p.BloodHands);
+            Card(r, "Stain", new Vector3(-3.9f, 0.04f, 2.9f), Quaternion.Euler(-90f, 70f, 0f), new Vector2(1f, 1.7f), p.BloodTrail);
+            Leaves(r, p, new Vector3(-3.8f, 0f, 0.6f), new Vector2(1f, 0.4f), 34, 26);
+            Damp(r, p, new Vector3(-5f, 0f, WallFace), 0f, 1.1f);
+            Damp(r, p, new Vector3(HousePlan.Left + WallFace, 0f, 4.8f), 90f, 1.8f);
+            Damp(r, p, new Vector3(-2f - WallFace, 0f, 4.8f), -90f, 1.6f);
+        }
+
+        static void Dressing(Transform r, HousePalette p)
+        {
+            // Something tall stands at the end of the rail under a sheet.
+            Sheet(r, p, new Vector3(-7.55f, Floor, 7.5f), (new Rect(-0.09f, -0.09f, 0.18f, 0.18f), 1.74f), (new Rect(-0.2f, -0.12f, 0.4f, 0.22f), 1.42f));
+            Solid(r, "Covered Figure", new Vector3(-7.55f, 0.85f, 7.5f), new Vector3(0.6f, 1.7f, 0.5f));
+            Damp(r, p, new Vector3(-5f, 0f, 6f + WallFace), 0f, 2f);
+        }
+
+        static void Child(Transform r, HousePalette p)
+        {
+            Leaves(r, p, new Vector3(-7.4f, 0f, 10.4f), new Vector2(0.5f, 0.7f), 26, 27);
+            Damp(r, p, new Vector3(-6.7f, 0f, HousePlan.Back - WallFace), 180f, 1.9f);
+            Damp(r, p, new Vector3(-7f, 0f, 8f + WallFace), 0f, 1.6f);
+            Damp(r, p, new Vector3(-2f - WallFace, 0f, 8.7f), -90f, 1.2f);
+        }
+
+        static void Landing(Transform r, HousePalette p)
+        {
+            Card(r, "Hands", new Vector3(-2f + WallFace + 0.004f, 1.3f, 8.7f), Quaternion.Euler(0f, 90f, 0f), new Vector2(0.6f, 0.6f), p.BloodHands);
+            Leaves(r, p, new Vector3(-0.8f, 0f, 11.2f), new Vector2(0.9f, 0.6f), 40, 28);
+            Damp(r, p, new Vector3(2f - WallFace, 0f, 5.4f), -90f, 2.2f);
+            Damp(r, p, new Vector3(-2f + WallFace, 0f, 6.4f), 90f, 1.4f);
+            Damp(r, p, new Vector3(1.1f, 0f, HousePlan.Back - WallFace), 180f, 1.4f);
+        }
+
+        static void Office(Transform r, HousePalette p)
+        {
+            CeilingHole(r, p, new Vector2(3.6f, 2f), 0.62f, 3);
             var random = new Random(41);
             for (int i = 0; i < 15; i++)
             {
-                var place = new Vector3(8.5f + Next(random, -0.7f, 0.55f), 0.035f + (i % 3) * 0.012f, 4.6f + Next(random, -0.8f, 0.8f));
+                var place = new Vector3(6.5f + Next(random, -0.7f, 0.5f), 0.035f + (i % 3) * 0.012f, 4.9f + Next(random, -0.8f, 0.8f));
                 Trim(r, "Fallen Book", place, new Vector3(0.15f, 0.034f, 0.21f), p.Books[random.Next(p.Books.Length)])
                     .transform.localRotation = Quaternion.Euler(Next(random, -7f, 7f), Next(random, 0f, 360f), Next(random, -7f, 7f));
             }
-            Scatter(r, "Papers", p.Candle, new Vector3(6f, Floor + 0.016f, 4.2f), new Vector2(1.7f, 0.9f), 24, 0.14f, 0.21f, 0.0015f, 42, flat: true);
-            Leaves(r, p, new Vector3(9.3f, 0f, 2.2f), new Vector2(0.5f, 0.9f), 34, 25);
-            Damp(r, p, new Vector3(7.6f, 0f, WallFace), 0f, 2.2f);
-            Damp(r, p, new Vector3(2f + WallFace, 0f, 1.6f), 90f, 1.7f);
-            Damp(r, p, new Vector3(3.8f, 0f, 7f - WallFace), 180f, 2f);
-            Webs(r, p, new Rect(2f, 0f, 8f, 7f));
+            Scatter(r, "Papers", p.Candle, new Vector3(4.6f, Floor + 0.016f, 4.6f), new Vector2(1.5f, 0.8f), 24, 0.14f, 0.21f, 0.0015f, 42, flat: true);
+            Damp(r, p, new Vector3(5f, 0f, WallFace), 0f, 1.1f);
+            Damp(r, p, new Vector3(HousePlan.Right - WallFace, 0f, 1.6f), -90f, 1.8f);
+            Damp(r, p, new Vector3(2f + WallFace, 0f, 5.4f), 90f, 1.7f);
         }
 
-        static void Bedroom(Transform r, HousePalette p)
+        static void Bathroom(Transform r, HousePalette p)
         {
-            CeilingHole(r, p, new Vector2(4.1f, 11.6f), 0.75f, 17);
-            Card(r, "Hands", new Vector3(4.6f, 1.35f, 7f + WallFace + 0.004f), Quaternion.identity, new Vector2(0.66f, 0.66f), p.BloodHands);
-            Card(r, "Stain", new Vector3(6.4f, 0.04f, 9.55f), Quaternion.Euler(-90f, 70f, 0f), new Vector2(1f, 1.7f), p.BloodTrail);
-            Leaves(r, p, new Vector3(4.6f, 0f, 13.4f), new Vector2(1f, 0.4f), 34, 26);
-            Damp(r, p, new Vector3(6.5f, 0f, 14f - WallFace), 180f, 2.3f);
-            Damp(r, p, new Vector3(10f - WallFace, 0f, 11f), -90f, 2f);
-            Damp(r, p, new Vector3(2f + WallFace, 0f, 13f), 90f, 1.5f);
-            Webs(r, p, new Rect(2f, 7f, 8f, 7f));
+            Card(r, "Blood Trail", new Vector3(3.4f, 0.047f, 9.9f), Quaternion.Euler(-90f, 172f, 0f), new Vector2(0.9f, 2.4f), p.BloodTrail);
+            Damp(r, p, new Vector3(2.7f, 0f, HousePlan.Back - WallFace), 180f, 1.1f);
+            Damp(r, p, new Vector3(2f + WallFace, 0f, 7.9f), 90f, 1.4f);
+            Damp(r, p, new Vector3(5.6f - WallFace, 0f, 8.3f), -90f, 1.8f);
+            Scatter(r, "Tiles", p.WallTile, new Vector3(5f, Floor, 8.3f), new Vector2(0.5f, 0.8f), 18, 0.04f, 0.1f, 0.01f, 37);
+        }
+
+        // ---------- under the house ----------
+
+        static void Basement(Transform cellar, Transform boiler, Transform longRoom, HousePalette p)
+        {
+            Scatter(cellar, "Rubble", p.Rubble, new Vector3(-1.4f, Floor, 3.2f), new Vector2(1.2f, 1f), 40, 0.02f, 0.09f, 0f, 51);
+            Scatter(cellar, "Broken Jar", p.Glass, new Vector3(-4.7f, Floor, 2.7f), new Vector2(0.4f, 0.4f), 14, 0.02f, 0.06f, 0.004f, 52);
+            Damp(cellar, p, new Vector3(-6f + WallFace, 0f, 5f), 90f, 2f);
+            Damp(cellar, p, new Vector3(-0.9f, 0f, WallFace), 0f, 2.2f);
+            Scatter(boiler, "Rubble", p.Rubble, new Vector3(-2.2f, Floor, 11.2f), new Vector2(0.9f, 0.5f), 40, 0.02f, 0.1f, 0f, 53);
+            Damp(boiler, p, new Vector3(-1.6f, 0f, HousePlan.Back - WallFace), 180f, 2f);
+            Card(longRoom, "Blood Trail", new Vector3(4.6f, 0.03f, 9.1f), Quaternion.Euler(-90f, 180f, 0f), new Vector2(1.1f, 3f), p.BloodTrail);
+            Card(longRoom, "Hands", new Vector3(3.4f, 1.3f, HousePlan.Back - WallFace - 0.004f), Quaternion.Euler(0f, 180f, 0f), new Vector2(0.7f, 0.7f), p.BloodHands);
+            Damp(longRoom, p, new Vector3(6.5f - WallFace, 0f, 3.2f), -90f, 2.2f);
+            Damp(longRoom, p, new Vector3(6.5f - WallFace, 0f, 9f), -90f, 2f);
+            Damp(longRoom, p, new Vector3(2f + WallFace, 0f, 5.5f), 90f, 2.2f);
+            FurniturePieces.Doll(longRoom, p, new Vector3(4.28f, 0.47f, 11.4f), 188f);
         }
 
         // ---------- pieces ----------
@@ -218,7 +294,7 @@ namespace NightHaul.Game
 
         static void Cluster(Transform r, HousePalette p, Vector3 place)
         {
-            var random = new Random((int)(place.x * 100f + place.z * 10f));
+            var random = new Random((int)(place.x * 100f + place.y * 31f + place.z * 10f));
             foreach (var (x, z) in new[] { (0f, 0f), (0.075f, 0.03f), (-0.05f, 0.065f) })
             {
                 float height = Next(random, 0.05f, 0.17f);

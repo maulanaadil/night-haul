@@ -33,6 +33,7 @@ namespace NightHaul.EditorTools
             MeshCombiner.Run(level);
             LightingBaker.Prepare(level);
             EditorSceneManager.SaveScene(scene, ScenePath);
+            LightingBaker.BakeOcclusion();
             if (withLight)
             {
                 LightingBaker.Bake();
