@@ -21,7 +21,7 @@ namespace NightHaul.EditorTools
                 Parquet = Surface("Parquet", "wood_planks_dirt", 0x98A0A8),
                 KitchenFloor = Surface("KitchenFloor", "worn_tile_floor", 0xFFFFFF),
                 Ceiling = Surface("Ceiling", "worn_mossy_plasterwall", 0xB4AEA2),
-                Siding = Surface("Siding", "old_planks_02", 0x8CA4BC),
+                Siding = Painted("Siding", PaintedWoodPainter.Clapboard(), PaintedWoodPainter.BoardMetres, 0.45f),
                 Roof = Surface("Roof", "grey_roof_tiles", 0xB0B0B8),
                 LivingWall = Wallpaper("LivingWall", flowers, 0xB8B08C),
                 DiningWall = Wallpaper("DiningWall", flowers, 0xA88478),
@@ -31,8 +31,8 @@ namespace NightHaul.EditorTools
                 ClosetWall = Surface("ClosetWall", "peeling_painted_wall", 0xB0A09C),
                 LaundryWall = Surface("LaundryWall", "peeling_painted_wall", 0xA8B4A8),
                 BathWall = Surface("BathWall", "long_white_tiles", 0x9CA89C),
-                StairWall = Surface("StairWall", "worn_plaster_wall", 0xD8CCB0),
-                CellarWall = Surface("CellarWall", "rough_plaster_brick_02", 0xA8A098),
+                StairWall = Wallpaper("StairWall", stripes, 0xB8A088),
+                CellarWall = Surface("CellarWall", "red_brick_03", 0x94908E),
                 BathFloor = Surface("BathFloor", "worn_tile_floor", 0xB8C0B8),
                 Linoleum = Surface("Linoleum", "old_linoleum_flooring_01", 0xB8B4A8),
                 Rust = Surface("Rust", "worn_plaster_wall", 0x6E4A34),
@@ -41,10 +41,10 @@ namespace NightHaul.EditorTools
                 LitBulb = Plain("LitBulb", 0xFFF0D0, 0.6f, 0f, new Color(1f, 0.85f, 0.6f) * 3f),
                 TvStatic = Plain("TvStatic", 0x000000, 0.8f, 0f, new Color(0.7f, 0.82f, 1f) * 1.5f),
                 Concrete = Surface("Concrete", "damaged_concrete_floor", 0xA8A8A8),
-                Paint = Surface("Paint", "weathered_planks", 0xFFFAF0),
+                Paint = Painted("Paint", PaintedWoodPainter.Trim(), PaintedWoodPainter.TrimMetres, 0.4f),
                 KitchenWall = Surface("KitchenWall", "damaged_plaster", 0xC4C0B4),
-                StudyWall = Surface("StudyWall", "worn_plaster_wall", 0xA8BCC4),
-                HallWall = Surface("HallWall", "worn_plaster_wall", 0xE4D8BC),
+                StudyWall = Wallpaper("StudyWall", stripes, 0x8496A0),
+                HallWall = Wallpaper("HallWall", stripes, 0xB8A088),
                 WallTile = Surface("WallTile", "long_white_tiles", 0xA8A48C),
                 DarkWood = Surface("DarkWood", "dark_wood", 0x9A9C96),
                 Panel = Surface("Panel", "wood_cabinet_worn_long", 0x868480),
@@ -100,12 +100,10 @@ namespace NightHaul.EditorTools
             p.TvStatic.SetTexture("_BaseMap", p.TvStatic.GetTexture("_EmissionMap"));
             p.Shade.SetFloat("_Cull", 0f);
             p.Shade.doubleSidedGI = true;
-            p.Curtain.SetFloat("_Cull", 0f);
-            p.Curtain.doubleSidedGI = true;
-            p.Sheet.SetFloat("_Cull", 0f);
-            p.Sheet.doubleSidedGI = true;
+            // Hanging cloth is modelled with a back of its own.
+            p.Curtain.SetFloat("_Cull", 2f);
+            p.Sheet.SetFloat("_Cull", 2f);
             p.Cobweb.SetFloat("_Cull", 0f);
-            p.Siding.SetFloat("_Smoothness", 0.45f);
             p.Roof.SetFloat("_Smoothness", 0.5f);
             MaterialModes.Transparent(p.Glass);
             SetAlpha(p.Glass, 0.22f);
@@ -203,6 +201,15 @@ namespace NightHaul.EditorTools
             var material = Surface(name, "decrepit_wallpaper", tint);
             material.SetTexture("_BaseMap", pattern);
             material.SetTextureScale("_BaseMap", Vector2.one / WallpaperPainter.MetresPerTile);
+            return material;
+        }
+
+        /// <summary>A texture painted in code that covers the given number of metres.</summary>
+        static Material Painted(string name, Texture2D picture, float metres, float smoothness)
+        {
+            var material = Plain(name, 0xFFFFFF, smoothness);
+            material.SetTexture("_BaseMap", picture);
+            material.SetTextureScale("_BaseMap", Vector2.one / metres);
             return material;
         }
 

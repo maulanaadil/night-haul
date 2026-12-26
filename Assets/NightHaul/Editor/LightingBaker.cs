@@ -120,20 +120,22 @@ namespace NightHaul.EditorTools
         static bool HidesWhatIsBehind(Renderer renderer)
         {
             string part = renderer.transform.parent.name;
-            return part.EndsWith("Walls") || part.EndsWith("Floor") || part.EndsWith("Ceiling");
+            string material = renderer.sharedMaterial.name;
+            // Boards, curtains and glass belong to the walls too, but you can see past them.
+            bool wallFace = part.EndsWith("Walls") && (material.EndsWith("Wall") || material == "Siding");
+            return wallFace || part.EndsWith("Floor") || part.EndsWith("Ceiling");
         }
 
         /// <summary>Works out which rooms can be seen from where, so a phone skips the other two storeys.</summary>
         public static void BakeOcclusion()
         {
-            StaticOcclusionCulling.smallestOccluder = 0.8f;
-            StaticOcclusionCulling.smallestHole = 0.2f;
+            StaticOcclusionCulling.smallestOccluder = 0.5f;
+            StaticOcclusionCulling.smallestHole = 0.1f;
             StaticOcclusionCulling.backfaceThreshold = 100f;
             if (!StaticOcclusionCulling.Compute())
             {
                 throw new System.InvalidOperationException("The occlusion bake failed.");
             }
-            Debug.Log($"[NightHaul] Occlusion data {StaticOcclusionCulling.umbraDataSize / 1024} KB");
         }
 
         /// <summary>Surfaces right beside a lamp bake so bright that they speckle the whole room, so they stay out of the bake.</summary>

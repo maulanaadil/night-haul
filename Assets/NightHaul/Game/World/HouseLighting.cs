@@ -22,7 +22,7 @@ namespace NightHaul.Game
             // Nobody pays the electricity bill: candles, a dying bulb in each hall and a kitchen lamp that won't settle.
             foreach (var candle in HouseDecay.Candles)
             {
-                Lamp(lights, "Candlelight", candle + new Vector3(0f, 0.34f, 0f), new Color(1f, 0.6f, 0.28f), 6.5f, 1.9f);
+                Lamp(lights, "Candlelight", candle + new Vector3(0f, 0.5f, 0f), new Color(1f, 0.6f, 0.28f), 6.5f, 1.9f);
             }
             Lamp(lights, "Hall Glow", new Vector3(-0.85f, 2f, 5.3f), new Color(1f, 0.82f, 0.58f), 8f, 0.5f);
             Lamp(lights, "Kitchen Glow", new Vector3(-5f, 2.2f, 9.3f), new Color(0.75f, 0.92f, 0.95f), 7f, 0.65f);
@@ -30,7 +30,7 @@ namespace NightHaul.Game
             Lamp(lights, "Television Glow", new Vector3(-5.45f, 0.75f, 5.9f), new Color(0.62f, 0.76f, 1f), 5.5f, 0.9f);
             Lamp(lights, "Boiler Glow", new Vector3(-4.7f, -2.4f, 10.05f), new Color(1f, 0.42f, 0.14f), 6f, 1.7f);
             Lamp(lights, "Porch Glow", new Vector3(0f, 2.1f, -0.8f), new Color(1f, 0.8f, 0.52f), 6f, 0.8f);
-            Lamp(lights, "Street Light", HouseYard.StreetLamp + new Vector3(0f, 3.9f, 0.9f), new Color(1f, 0.8f, 0.5f), 15f, 5f);
+            Lamp(lights, "Street Light", HouseYard.StreetLamp + new Vector3(0f, 3.9f, 0.9f), new Color(1f, 0.8f, 0.5f), 15f, 3.2f);
             Lamp(lights, "Van Light", new Vector3(0f, 2.2f, -7.4f), new Color(0.75f, 1f, 0.8f), 7f, 1.6f);
 
             Flickering(lights, "Hall Light", new Vector3(-0.85f, 2.35f, 5.3f), new Color(1f, 0.8f, 0.55f), 3f, 0.38f);

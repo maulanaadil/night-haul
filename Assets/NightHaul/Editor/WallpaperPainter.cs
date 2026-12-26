@@ -51,22 +51,13 @@ namespace NightHaul.EditorTools
 
         static Color Aged(float u, float v, float ink)
         {
-            float worn = Tiling(u, v, 3f, 0f);
-            float grain = Tiling(u, v, 41f, 5f);
+            float worn = Tiling(u, v, 3f, 3f, 0f);
+            float grain = Tiling(u, v, 41f, 41f, 5f);
             var color = Color.Lerp(Paper, Ink, ink * Mathf.Lerp(0.45f, 1f, worn));
-            color = Color.Lerp(color, Stain, Mathf.InverseLerp(0.58f, 0.95f, Tiling(u, v, 2f, 9f)) * 0.55f);
+            color = Color.Lerp(color, Stain, Mathf.InverseLerp(0.58f, 0.95f, Tiling(u, v, 2f, 2f, 9f)) * 0.55f);
             color *= Mathf.Lerp(0.82f, 1.04f, grain);
             color.a = 1f;
             return color;
-        }
-
-        /// <summary>Noise that meets itself at the edges, by blending each side into the opposite one.</summary>
-        static float Tiling(float u, float v, float scale, float shift)
-        {
-            float At(float x, float y) => Noise(x + shift, y + shift, scale);
-            float x0 = Mathf.Lerp(At(u, v), At(u - 1f, v), Mathf.SmoothStep(0f, 1f, u));
-            float x1 = Mathf.Lerp(At(u, v - 1f), At(u - 1f, v - 1f), Mathf.SmoothStep(0f, 1f, u));
-            return Mathf.Lerp(x0, x1, Mathf.SmoothStep(0f, 1f, v));
         }
     }
 }

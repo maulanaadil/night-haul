@@ -10,13 +10,17 @@ Each asset's page is https://polyhaven.com/a/<name>
 Models:
   antique_ceramic_vase_01
   ArmChair_01
+  barrel_stove
   boombox
   brass_pan_01
   brass_pot_01
   cardboard_box_01
+  ceiling_fan
   ClassicConsole_01
   ClassicNightstand_01
   CoffeeTable_01
+  covered_car
+  dining_table
   electric_stove
   fancy_picture_frame_01
   fern_02
@@ -34,14 +38,22 @@ Models:
   painted_wooden_cabinet
   painted_wooden_chair_01
   painted_wooden_chair_02
+  painted_wooden_nightstand
   potted_plant_04
   Rockingchair_01
+  rubber_duck_toy
+  SchoolDesk_01
+  Shelf_01
   side_table_tall_01
   standing_picture_frame_01
   tea_set_01
   television_02
+  trashbag
+  vintage_day_bed
   vintage_grandfather_clock_01
+  vintage_suitcase
   wheelchair_01
+  wine_barrel_01
   wooden_bookshelf_worn
   wooden_bowl_02
   wooden_bucket_01
@@ -49,10 +61,12 @@ Models:
   wooden_cutting_board
   wooden_ladder
   wooden_table_02
+  worn_metal_rack
 
 Textures:
   asphalt_02
   concrete_debris
+  damaged_concrete_floor
   damaged_plaster
   dark_wood
   decrepit_wallpaper
@@ -60,6 +74,7 @@ Textures:
   kitchen_wood
   long_white_tiles
   marble_01
+  old_linoleum_flooring_01
   old_planks_02
   patterned_brick_floor
   peeling_painted_wall

@@ -21,10 +21,13 @@ Set `GameSession.OpenMenu = false` before loading to go straight into a round, a
 
 The scene is generated. Change it in code, then re-bake. Don't hand-edit `Game.unity`.
 
-- `Game/World/HouseShell.cs` walls, windows, roof · `HouseFurniture.cs` rooms and hiding spots · `HouseYard.cs` garden and van
+- `Game/World/HousePlan.cs` the floor plan: three storeys (basement −1, ground 0, upstairs 1), 16 rooms, the stairwell. Everything else reads it
+- `HouseShell.cs` floors, walls, windows · `HouseStairs.cs` both flights and their rails · `HouseExterior.cs` roof, chimney, porch · `HouseYard.cs` garden, street, van
+- `HouseFurniture.cs` ground floor · `HouseUpstairs.cs` · `HouseBasement.cs` · `FurniturePieces.cs` the pieces they share, hiding spots included
 - `Game/World/HouseDecay.cs` what makes it abandoned: dust sheets, rubble, webs, blood, candles, dead trees
-- `HouseLighting.cs` lamps and candles · `LootVisuals.cs` item models · `HouseBuilder.cs` item places, player, teammate
-- `Editor/PaletteBuilder.cs` materials and tints · `Editor/LightingBaker.cs` sky, post-processing, probes, bake quality
+- `HouseLighting.cs` lamps · `HouseDecay.Candles` where the candles stand · `LootVisuals.cs` item models · `HouseBuilder.cs` item places, player, teammate
+- `Editor/PaletteBuilder.cs` materials and tints · `Editor/LightingBaker.cs` sky, post-processing, probes, bake quality, occlusion culling
+- `Editor/WallpaperPainter.cs` printed wallpaper, `PaintedWoodPainter.cs` trim and outside boards; each covers a fixed number of metres
 
 Characters are generated too, during the bake, into `Art/Generated`:
 
@@ -46,7 +49,10 @@ Light: `Game/Players/FlashlightBeam.cs` dims the flashlight up close, `DarkAdapt
 What the local player carries moves to the `FirstPerson` layer, so the hands' light shows it instead of the flashlight.
 
 Furniture models have no colliders. Each is paired with an invisible `Solid` box, which is what the nav mesh, sight checks and physics use.
-Candles are baked. Only the hall and kitchen ceiling lights, flashlights and ghost glows are real-time.
+Candles are baked. Only the hall, kitchen and landing ceiling lights, flashlights and ghost glows are real-time.
+The visible steps have no colliders; an invisible ramp over each flight carries players, loot and the nav mesh.
+Hanging cloth (`ProceduralMesh.Curtain`) has its own back. Don't use `_Cull 0` for cloth: the back side would be lit wrongly and look black.
+Tests find rooms and hiding spots from the plan and the scene (`Hideout("Pantry")`, `InFrontOf(spot)`), not from fixed positions. `StoreyTests` covers the stairs and ghosts on other floors.
 
 ## Commands
 
@@ -55,8 +61,11 @@ Close the Editor first; batch mode can't open a project that is already open.
 ```sh
 U=/Applications/Unity/Hub/Editor/6000.3.31f1/Unity.app/Contents/MacOS/Unity
 
-# Re-bake the scene, materials, project settings and light (about 30 s). Needs graphics: no -nographics.
+# Re-bake the scene, materials, project settings and light (about 2 minutes). Needs graphics: no -nographics.
 $U -batchmode -quit -projectPath . -executeMethod NightHaul.EditorTools.SceneBaker.Rebuild -logFile -
+
+# The same without baked light, for trying out a layout (about 15 s). Bake properly before committing.
+$U -batchmode -quit -projectPath . -executeMethod NightHaul.EditorTools.SceneBaker.RebuildUnlit -logFile -
 
 # Tests (no -quit with -runTests). Exit code 0 = all passed.
 $U -batchmode -nographics -projectPath . -runTests -testPlatform EditMode -testResults Logs/editmode.xml -logFile Logs/editmode.log
@@ -70,6 +79,9 @@ python3 Tools/make_voices.py
 
 # Download the Poly Haven models and textures again (needs ffmpeg; skips files that exist)
 python3 Tools/fetch_assets.py
+
+# After moving walls or changing the occlusion settings: checks that culling never hides anything in view. Needs graphics.
+$U -batchmode -projectPath . -runTests -testPlatform PlayMode -testFilter NightHaul.Tests.OcclusionTests -testResults Logs/occlusion.xml -logFile Logs/occlusion.log
 
 # Android APK -> Builds/Android/NightHaul.apk
 $U -batchmode -nographics -quit -projectPath . -buildTarget Android -executeMethod NightHaul.EditorTools.BuildScripts.BuildAndroid -logFile Logs/android.log

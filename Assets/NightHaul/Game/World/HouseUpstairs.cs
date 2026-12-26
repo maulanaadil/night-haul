@@ -77,7 +77,7 @@ namespace NightHaul.Game
                 Trim(r, "Hatch Frame", new Vector3(-1.25f, Top - 0.02f, 4.6f + side * 0.49f), new Vector3(0.74f, 0.05f, 0.08f), p.Paint);
             }
             var flap = Group(r, "Hatch", new Vector3(-1.25f, Top - 0.03f, 5.04f));
-            flap.localRotation = Quaternion.Euler(74f, 0f, 0f);
+            flap.localRotation = Quaternion.Euler(50f, 0f, 0f);
             Trim(flap, "Hatch Door", new Vector3(0f, 0f, 0.43f), new Vector3(0.72f, 0.025f, 0.86f), p.Paint);
             Rod(flap, "Pull Cord", new Vector3(0f, -0.02f, 0.8f), new Vector3(0f, -0.05f, 1.15f), 0.004f, p.Fence);
             Model(r, p, "wooden_ladder", new Vector3(-1.45f, 0.02f, 4.3f), 90f);
@@ -149,7 +149,11 @@ namespace NightHaul.Game
                 foreach (var y in new[] { 0.42f, 0.98f, 1.54f })
                 {
                     float x = -0.28f + (float)random.NextDouble() * 0.5f;
-                    Trim(shelf, "Folded Linen", new Vector3(x, y, 0.15f), new Vector3(0.34f, 0.14f, 0.2f), random.Next(2) == 0 ? p.Sheet : p.Canvas);
+                    for (int fold = 0; fold < 3; fold++)
+                    {
+                        float slip = ((float)random.NextDouble() - 0.5f) * 0.03f;
+                        Trim(shelf, "Folded Linen", new Vector3(x + slip, y - 0.045f + fold * 0.043f, 0.15f), new Vector3(0.33f, 0.038f, 0.2f), random.Next(3) == 0 ? p.Canvas : p.Sheet);
+                    }
                 }
             }
         }

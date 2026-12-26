@@ -116,9 +116,9 @@ namespace NightHaul.Game
             {
                 Trim(r, "Beam", new Vector3(side * HalfWidth, PostHeight + 0.08f, -Reach * 0.5f), new Vector3(0.14f, 0.2f, Reach), p.Paint);
             }
-            var roof = Group(r, "Porch Roof", new Vector3(0f, PostHeight + 0.42f, -Reach * 0.5f - 0.12f));
+            var roof = Group(r, "Porch Roof", new Vector3(0f, PostHeight + 0.39f, -Reach * 0.5f - 0.21f));
             roof.localRotation = Quaternion.Euler(-17f, 0f, 0f);
-            Trim(roof, "Shingles", Vector3.zero, new Vector3(HalfWidth * 2f + 0.7f, 0.1f, Reach + 0.65f), p.Roof);
+            Trim(roof, "Shingles", Vector3.zero, new Vector3(HalfWidth * 2f + 0.7f, 0.1f, Reach + 0.5f), p.Roof);
             Trim(r, "Porch Ceiling", new Vector3(0f, PostHeight + 0.14f, -Reach * 0.5f), new Vector3(HalfWidth * 2f, 0.03f, Reach), p.Ceiling);
         }
 

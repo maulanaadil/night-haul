@@ -48,23 +48,29 @@ namespace NightHaul.Game
             return b.Build("Lathe", flat: false);
         }
 
-        /// <summary>A rectangle hanging in soft folds, facing +Z, with its top edge centred on the origin.</summary>
+        /// <summary>A cloth hanging in soft folds, facing +Z and lined on the back, with its top edge centred on the origin.</summary>
         public static Mesh Curtain(float width, float height, int folds, float depth)
         {
+            const float Thickness = 0.003f;
             var b = new Builder();
             int columns = folds * 6;
-            for (int row = 0; row <= 4; row++)
+            foreach (bool back in new[] { false, true })
             {
-                float down = row / 4f;
-                for (int c = 0; c <= columns; c++)
+                int first = b.Vertices.Count;
+                for (int row = 0; row <= 4; row++)
                 {
-                    float across = (float)c / columns;
-                    float wave = Mathf.Sin(across * folds * Mathf.PI * 2f + down * 0.7f) * depth * Mathf.Lerp(0.6f, 1f, down);
-                    b.Vertices.Add(new Vector3((across - 0.5f) * width, -down * height, wave));
-                    b.Uvs.Add(new Vector2(across * width * 1.4f, -down * height));
+                    float down = row / 4f;
+                    for (int c = 0; c <= columns; c++)
+                    {
+                        // Running the other way across turns the back to face -Z.
+                        float across = (float)(back ? columns - c : c) / columns;
+                        float wave = Mathf.Sin(across * folds * Mathf.PI * 2f + down * 0.7f) * depth * Mathf.Lerp(0.6f, 1f, down);
+                        b.Vertices.Add(new Vector3((across - 0.5f) * width, -down * height, wave - (back ? Thickness : 0f)));
+                        b.Uvs.Add(new Vector2(across * width * 1.4f, -down * height));
+                    }
                 }
+                b.Grid(5, columns + 1, first);
             }
-            b.Grid(5, columns + 1);
             return b.Build("Curtain", flat: false);
         }
 
@@ -176,13 +182,13 @@ namespace NightHaul.Game
                 triangles.AddRange(new[] { first, first + 1, first + 2 });
             }
 
-            public void Grid(int rows, int columns)
+            public void Grid(int rows, int columns, int first = 0)
             {
                 for (int r = 0; r < rows - 1; r++)
                 {
                     for (int c = 0; c < columns - 1; c++)
                     {
-                        int a = r * columns + c;
+                        int a = first + r * columns + c;
                         int below = a + columns;
                         triangles.AddRange(new[] { a, below, a + 1, a + 1, below, below + 1 });
                     }

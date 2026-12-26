@@ -10,6 +10,15 @@ namespace NightHaul.EditorTools
     {
         public static float Noise(float u, float v, float scale) => Mathf.Clamp01(Mathf.PerlinNoise(u * scale + 31.7f, v * scale + 11.3f));
 
+        /// <summary>Noise that meets itself at the edges, by blending each side into the opposite one.</summary>
+        public static float Tiling(float u, float v, float scaleU, float scaleV, float shift)
+        {
+            float At(float x, float y) => Mathf.Clamp01(Mathf.PerlinNoise((x + shift) * scaleU + 31.7f, (y + shift) * scaleV + 11.3f));
+            float near = Mathf.Lerp(At(u, v), At(u - 1f, v), Mathf.SmoothStep(0f, 1f, u));
+            float far = Mathf.Lerp(At(u, v - 1f), At(u - 1f, v - 1f), Mathf.SmoothStep(0f, 1f, u));
+            return Mathf.Lerp(near, far, Mathf.SmoothStep(0f, 1f, v));
+        }
+
         public static Texture2D Create(string name, int size, Func<float, float, Color> brush, bool tiles = false)
         {
             var pixels = new Color[size * size];

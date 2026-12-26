@@ -28,6 +28,8 @@ namespace NightHaul.Game
         void Update()
         {
             bool underBed = player.HidingIn != null && player.HidingIn.Kind == HidingKind.UnderBed;
+            // This close to the floor the occlusion data can hide things that are in plain sight.
+            player.View.useOcclusionCulling = player.HidingIn == null;
             volume.weight = Mathf.MoveTowards(volume.weight, underBed ? 1f : 0f, AdaptSpeed * Time.deltaTime);
         }
 

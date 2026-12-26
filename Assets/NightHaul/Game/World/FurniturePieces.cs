@@ -133,7 +133,7 @@ namespace NightHaul.Game
             // Tipped to one side, as if listening.
             head.localRotation = Quaternion.Euler(8f, 0f, 21f);
             Round(head, "Face", Vector3.zero, p.Candle, new Vector2(0f, 0f), new Vector2(0.035f, 0.012f), new Vector2(0.056f, 0.05f), new Vector2(0.05f, 0.09f), new Vector2(0.025f, 0.115f), new Vector2(0f, 0.12f));
-            Round(head, "Hair", new Vector3(0f, 0.012f, -0.012f), p.Black, new Vector2(0.066f, 0f), new Vector2(0.066f, 0.06f), new Vector2(0.05f, 0.1f), new Vector2(0.02f, 0.122f), new Vector2(0f, 0.124f));
+            Round(head, "Hair", new Vector3(0f, 0.012f, -0.026f), p.Black, new Vector2(0.06f, 0f), new Vector2(0.062f, 0.06f), new Vector2(0.05f, 0.1f), new Vector2(0.02f, 0.122f), new Vector2(0f, 0.124f));
             foreach (var x in new[] { -0.02f, 0.02f })
             {
                 Round(head, "Eye", new Vector3(x, 0.052f, 0.052f), p.Black, new Vector2(0f, 0f), new Vector2(0.009f, 0.002f), new Vector2(0.009f, 0.008f), new Vector2(0f, 0.012f)).transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
@@ -142,7 +142,7 @@ namespace NightHaul.Game
             }
         }
 
-                public static void Rug(Transform r, HousePalette p, Vector3 center, Vector2 size)
+        public static void Rug(Transform r, HousePalette p, Vector3 center, Vector2 size)
         {
             Trim(r, "Rug Border", center + Vector3.up * 0.025f, new Vector3(size.x, 0.01f, size.y), p.RugBorder);
             Trim(r, "Rug", center + Vector3.up * 0.027f, new Vector3(size.x - 0.24f, 0.012f, size.y - 0.24f), p.Rug);

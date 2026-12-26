@@ -20,7 +20,8 @@ namespace NightHaul.Game
         {
             new Vector3(-1.62f, 0.78f, 6f), new Vector3(-7.68f, 1.2f, 4.85f), new Vector3(6.7f, 0.92f, 6.66f), new Vector3(-4.95f, 0.94f, 9.55f),
             new Vector3(-5.4f, 3.65f, 5.62f), new Vector3(-5.8f, 3.64f, 8.4f), new Vector3(-1.62f, 3.78f, 7.72f), new Vector3(7.5f, 4.2f, 1.05f), new Vector3(2.45f, 3.03f, 11.45f),
-            new Vector3(-2.4f, -2.1f, 0.5f), new Vector3(-4.6f, -2.11f, 7f), new Vector3(4.25f, -2.97f, 10.5f), new Vector3(3.2f, -2.97f, 10.9f), new Vector3(5.2f, -2.97f, 11f),
+            new Vector3(-2.4f, -2.1f, 0.5f), new Vector3(-4.6f, -2.11f, 7f), new Vector3(4.25f, -2.97f, 10.5f), new Vector3(3.2f, -2.97f, 10.9f), new Vector3(5.2f, -2.97f, 11f), new Vector3(2.45f, -2.97f, 0.7f),
+            new Vector3(5.2f, 0.87f, 11.5f), new Vector3(7.6f, 0.03f, 10.7f), new Vector3(-7.6f, 3.03f, 6.5f), new Vector3(-3.25f, 3.03f, 7.75f), new Vector3(7.6f, 3.03f, 10.2f),
         };
 
         public static void Build(Transform parent, HousePalette p)

@@ -86,7 +86,7 @@ namespace NightHaul.Tests
             Debug.Log($"[NightHaul] Saved screenshot {name}");
         }
 
-        static void Render(Camera camera, RenderTexture target) =>
+        public static void Render(Camera camera, RenderTexture target) =>
             RenderPipeline.SubmitRenderRequest(camera, new RenderPipeline.StandardRequest { destination = target });
 
         void PhotographPlayer()
