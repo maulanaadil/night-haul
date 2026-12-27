@@ -190,6 +190,17 @@ namespace NightHaul.Tests
                 yield return Capture(name);
             }
 
+            // Without the flashlight a player still has to find the doorways.
+            Player.SetFlashlight(false);
+            foreach (var (name, from, to) in views.Where(v => v.Item1 is "g-hall" or "g-living" or "g-dining" or "u-landing" or "u-child" or "b-cellar" or "b-long"))
+            {
+                Player.Teleport(from, 0f, 0f);
+                Player.LookAt(to);
+                yield return new WaitForSeconds(0.6f);
+                yield return Capture(name + "-dark");
+            }
+            Player.SetFlashlight(true);
+
             var (foot, mattress) = InFrontOf(Hideout("Under the bed"));
             yield return StandAndAim(foot, mattress);
             Input.PressContext();
