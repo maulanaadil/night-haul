@@ -17,10 +17,10 @@ namespace NightHaul.EditorTools
             var stripes = WallpaperPainter.Stripes();
             var p = new HousePalette
             {
-                WoodFloor = Surface("WoodFloor", "old_planks_02", 0xC4BCB0),
-                Parquet = Surface("Parquet", "wood_planks_dirt", 0x98A0A8),
-                KitchenFloor = Surface("KitchenFloor", "worn_tile_floor", 0xFFFFFF),
-                Ceiling = Surface("Ceiling", "worn_mossy_plasterwall", 0xB4AEA2),
+                WoodFloor = Surface("WoodFloor", "old_planks_02", 0x9C968C),
+                Parquet = Surface("Parquet", "wood_planks_dirt", 0x7C8286),
+                KitchenFloor = Surface("KitchenFloor", "worn_tile_floor", 0xBCBCB0),
+                Ceiling = Surface("Ceiling", "worn_mossy_plasterwall", 0x9A9A8C),
                 Siding = Painted("Siding", PaintedWoodPainter.Clapboard(), PaintedWoodPainter.BoardMetres, 0.45f),
                 Roof = Surface("Roof", "grey_roof_tiles", 0xB0B0B8),
                 LivingWall = Wallpaper("LivingWall", flowers, 0xB8B08C),
@@ -30,11 +30,11 @@ namespace NightHaul.EditorTools
                 LandingWall = Wallpaper("LandingWall", stripes, 0x94A088),
                 ClosetWall = Surface("ClosetWall", "peeling_painted_wall", 0xB0A09C),
                 LaundryWall = Surface("LaundryWall", "peeling_painted_wall", 0xA8B4A8),
-                BathWall = Surface("BathWall", "long_white_tiles", 0x9CA89C),
+                BathWall = Surface("BathWall", "long_white_tiles", 0x848E80),
                 StairWall = Wallpaper("StairWall", stripes, 0xB8A088),
                 CellarWall = Surface("CellarWall", "red_brick_03", 0x94908E),
-                BathFloor = Surface("BathFloor", "worn_tile_floor", 0xB8C0B8),
-                Linoleum = Surface("Linoleum", "old_linoleum_flooring_01", 0xB8B4A8),
+                BathFloor = Surface("BathFloor", "worn_tile_floor", 0x8E968C),
+                Linoleum = Surface("Linoleum", "old_linoleum_flooring_01", 0x8C8A7E),
                 Rust = Surface("Rust", "worn_plaster_wall", 0x6E4A34),
                 BlackWater = Plain("BlackWater", 0x120808, 0.95f),
                 Embers = Plain("Embers", 0xFF7A30, 0.1f, 0f, new Color(1f, 0.32f, 0.06f) * 4f),
@@ -51,9 +51,9 @@ namespace NightHaul.EditorTools
                 KitchenWood = Surface("KitchenWood", "kitchen_wood", 0x8C9486),
                 Marble = Surface("Marble", "marble_01", 0x8A8680),
                 Brick = Surface("Brick", "red_brick_03", 0xD0B8AC),
-                Rug = Surface("Rug", "quatrefoil_jacquard_fabric", 0x74605C),
-                RugBorder = Surface("RugBorder", "rough_linen", 0x574838),
-                Curtain = Surface("Curtain", "velour_velvet", 0x6E5E58),
+                Rug = Surface("Rug", "quatrefoil_jacquard_fabric", 0x4E4642),
+                RugBorder = Surface("RugBorder", "rough_linen", 0x40382C),
+                Curtain = Surface("Curtain", "velour_velvet", 0x463F3A),
                 Grass = Surface("Grass", "withered_grass", 0x747A64),
                 Path = Surface("Path", "patterned_brick_floor", 0xC8C0B8),
                 Asphalt = Surface("Asphalt", "asphalt_02", 0xB8B8BC),
@@ -61,7 +61,7 @@ namespace NightHaul.EditorTools
                 Steel = Plain("Steel", 0xA9AEB2, 0.62f, 0.85f),
                 Brass = Plain("Brass", 0xC79A4E, 0.68f, 0.95f),
                 Silver = Plain("Silver", 0xD9DCDF, 0.78f, 0.95f),
-                Enamel = Plain("Enamel", 0xA8A690, 0.5f),
+                Enamel = Plain("Enamel", 0x7E7C68, 0.42f),
                 SafePaint = Plain("SafePaint", 0x2E4238, 0.55f, 0.3f),
                 Black = Plain("Black", 0x0E0E10, 0.35f),
                 Rubber = Plain("Rubber", 0x1C1C1E, 0.2f),
@@ -72,14 +72,20 @@ namespace NightHaul.EditorTools
                 VanGlow = Plain("VanGlow", 0x1E5A30, 0.2f, 0f, new Color(0.2f, 0.9f, 0.4f) * 1.6f),
                 HeadLamp = Plain("HeadLamp", 0xE8ECF0, 0.9f, 0f, new Color(0.9f, 0.95f, 1f) * 0.4f),
                 TailLamp = Plain("TailLamp", 0x8A1410, 0.8f, 0f, new Color(1f, 0.1f, 0.06f) * 0.5f),
-                Candle = Plain("Candle", 0xEDE3CB, 0.4f),
+                Candle = Plain("Candle", 0xB4A88A, 0.35f),
                 Rubble = Surface("Rubble", "concrete_debris", 0xB4ACA0),
                 Leaf = Plain("Leaf", 0x5A3E24, 0.15f),
-                Sheet = Surface("Sheet", "rough_linen", 0xC4C0B4),
+                Sheet = Surface("Sheet", "rough_linen", 0x8E8A7C),
                 Flame = Plain("Flame", 0xFFD9A0, 0.1f, 0f, new Color(1f, 0.62f, 0.24f) * 5f),
                 Bark = Plain("Bark", 0x2C2620, 0.15f),
                 Cobweb = Decal("Cobweb", DecayPainter.Cobweb(), 0.1f),
                 Damp = Decal("Damp", DecayPainter.Damp(), 0.35f),
+                Stain = Decal("Stain", MouldPainter.Stain(), 0.3f),
+                Puddle = Decal("Puddle", MouldPainter.Puddle(), 0.5f),
+                Scratches = Decal("Scratches", MouldPainter.Scratches(), 0.1f),
+                PaperBack = Plain("PaperBack", 0x857A60, 0.08f),
+                Hair = Plain("LooseHair", 0xFFFFFF, 0.2f),
+                Fungus = Plain("Fungus", 0x5E5038, 0.4f),
                 BloodTrail = Decal("BloodTrail", DecayPainter.BloodTrail(), 0.72f),
                 BloodHands = Decal("BloodHands", DecayPainter.BloodHands(), 0.6f),
                 Books = new[]
@@ -93,11 +99,16 @@ namespace NightHaul.EditorTools
                 Canvas = Surface("Canvas", "rough_linen", 0x8A7A58),
                 HeadTorch = Plain("HeadTorch", 0xF4F8FF, 0.9f, 0f, new Color(0.9f, 0.95f, 1f) * 1.4f),
             };
+            p.GhostLooks = GhostLooks();
             p.Mover = MoverFigureBuilder.Build(p);
             MoverFigureBuilder.BuildHands(p);
             p.Globe.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(ArtImporter.ThirdParty + "NASA/earth_diff.jpg"));
             p.TvStatic.SetTexture("_EmissionMap", DecayPainter.TvStatic());
             p.TvStatic.SetTexture("_BaseMap", p.TvStatic.GetTexture("_EmissionMap"));
+            ArtLibrary.SetMaps(p.Hair, MouldPainter.LooseHair(), null, null);
+            p.Hair.SetFloat("_Smoothness", 0.2f);
+            MaterialModes.Cutout(p.Hair);
+            GrowMould(p);
             p.Shade.SetFloat("_Cull", 0f);
             p.Shade.doubleSidedGI = true;
             // Hanging cloth is modelled with a back of its own.
@@ -108,7 +119,6 @@ namespace NightHaul.EditorTools
             MaterialModes.Transparent(p.Glass);
             SetAlpha(p.Glass, 0.22f);
             AudioBaker.Bake(p);
-            p.GhostLooks = GhostLooks();
             p.Logo = LogoPainter.Create();
             p.Ghost = GhostFigureBuilder.Build(p);
             Tint(p, "old_tyre", new Color(0.16f, 0.16f, 0.17f));
@@ -120,10 +130,11 @@ namespace NightHaul.EditorTools
             foreach (var faded in new[]
             {
                 "ArmChair_01", "GreenChair_01", "wooden_bookshelf_worn", "painted_wooden_cabinet", "electric_stove", "GothicBed_01",
-                "GothicCommode_01", "ClassicConsole_01", "ClassicNightstand_01", "Rockingchair_01", "ornate_mirror_01", "potted_plant_04", "wooden_table_02",
+                "painted_wooden_chair_01", "painted_wooden_chair_02", "dining_table", "SchoolDesk_01", "vintage_day_bed", "television_02",
+                "GothicCommode_01", "ClassicConsole_01", "ClassicNightstand_01", "Rockingchair_01", "ornate_mirror_01", "potted_plant_04", "wooden_table_02", "Shelf_01",
             })
             {
-                Tint(p, faded, new Color(0.66f, 0.63f, 0.58f));
+                Tint(p, faded, new Color(0.46f, 0.45f, 0.39f));
             }
             foreach (var part in p.Models["GothicBed_01"].GetComponentsInChildren<Renderer>())
             {
@@ -131,6 +142,55 @@ namespace NightHaul.EditorTools
             }
             AssetDatabase.SaveAssets();
             return p;
+        }
+
+        /// <summary>Works mould into the surfaces themselves. The wettest rooms have it worst.</summary>
+        static void GrowMould(HousePalette p)
+        {
+            var wall = MouldPainter.Wall();
+            var patches = MouldPainter.Patches();
+            foreach (var (material, strength) in new[]
+            {
+                (p.LivingWall, 0.95f), (p.DiningWall, 0.95f), (p.KitchenWall, 1f), (p.HallWall, 0.9f), (p.StairWall, 0.95f), (p.StudyWall, 0.9f),
+                (p.MasterWall, 1f), (p.ChildWall, 0.9f), (p.LandingWall, 0.95f), (p.ClosetWall, 1f), (p.LaundryWall, 1.05f), (p.BathWall, 1.05f),
+                (p.CellarWall, 1.05f), (p.Siding, 0.95f),
+            })
+            {
+                Mouldy(material, wall, MouldPainter.WallMetres, strength);
+            }
+            foreach (var (material, strength) in new[]
+            {
+                (p.Ceiling, 1.05f), (p.WoodFloor, 0.6f), (p.Parquet, 0.6f), (p.KitchenFloor, 0.7f), (p.BathFloor, 0.85f), (p.Linoleum, 0.8f), (p.Concrete, 0.8f),
+                (p.Panel, 0.7f), (p.DarkWood, 0.5f), (p.KitchenWood, 0.75f), (p.WallTile, 0.95f), (p.Paint, 0.8f), (p.Enamel, 0.85f), (p.Sheet, 0.9f), (p.Canvas, 0.8f),
+                (p.Curtain, 0.8f), (p.Rug, 0.8f), (p.RugBorder, 0.7f), (p.PaperBack, 0.9f), (p.Roof, 0.7f), (p.Fence, 0.6f), (p.Brick, 0.8f),
+            })
+            {
+                Mouldy(material, patches, MouldPainter.PatchMetres, strength);
+            }
+            foreach (var model in new[]
+            {
+                "painted_wooden_chair_01", "painted_wooden_chair_02", "ArmChair_01", "GreenChair_01", "vintage_day_bed", "GothicBed_01", "painted_wooden_cabinet",
+                "electric_stove", "wooden_table_02", "SchoolDesk_01", "painted_wooden_nightstand", "cardboard_box_01", "Shelf_01",
+            })
+            {
+                foreach (var material in p.Models[model].GetComponentsInChildren<Renderer>().SelectMany(r => r.sharedMaterials).Distinct())
+                {
+                    // Models carry one picture for the whole piece, so this is a share of the picture, not metres.
+                    Mouldy(material, patches, Vector2.one * 0.7f, 0.85f);
+                }
+            }
+        }
+
+        static void Mouldy(Material material, Texture2D mould, Vector2 metres, float strength)
+        {
+            // The shader applies this tiling on top of the surface's own.
+            var own = material.GetTextureScale("_BaseMap");
+            material.SetTexture("_DetailAlbedoMap", mould);
+            material.SetTextureScale("_DetailAlbedoMap", new Vector2(1f / (metres.x * own.x), 1f / (metres.y * own.y)));
+            material.SetFloat("_DetailAlbedoMapScale", strength);
+            material.DisableKeyword("_DETAIL_MULX2");
+            material.EnableKeyword("_DETAIL_SCALED");
+            EditorUtility.SetDirty(material);
         }
 
         /// <summary>One set of textures, dyed three ways.</summary>

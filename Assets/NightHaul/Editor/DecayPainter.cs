@@ -46,7 +46,7 @@ namespace NightHaul.EditorTools
             float streak = Mathf.Clamp01(1f - (1f - v) / reach) * Mathf.Lerp(0.55f, 1f, Noise(u * 2f, v * 0.2f, 24f));
             float blotch = Mathf.Clamp01(Noise(u, v, 7f) * 1.5f - 0.55f) * v;
             float sides = Mathf.Clamp01(Mathf.Min(u, 1f - u) * 6f) * Mathf.InverseLerp(0f, 0.1f, v);
-            return new Color(0.055f, 0.045f, 0.03f, Mathf.Clamp01(streak * 0.8f + blotch * 0.5f) * sides * 0.85f);
+            return new Color(0.028f, 0.032f, 0.018f, Mathf.Clamp01(streak * 0.9f + blotch * 0.6f) * sides * 0.9f);
         });
 
         /// <summary>A body was dragged from the bottom of this picture to the top.</summary>
