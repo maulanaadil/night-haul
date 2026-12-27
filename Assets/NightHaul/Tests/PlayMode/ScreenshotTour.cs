@@ -214,6 +214,40 @@ namespace NightHaul.Tests
         }
 
         [UnityTest]
+        public IEnumerator Brightness()
+        {
+            int saved = GameSettings.Brightness;
+            const float Down = -HousePlan.StoreyHeight;
+            var views = new[]
+            {
+                ("hall", new Vector3(-0.6f, 0.05f, 0.5f), new Vector3(0.1f, 1.5f, 7f)),
+                ("living", new Vector3(-2.5f, 0.05f, 1.6f), new Vector3(-6.4f, 0.8f, 5.6f)),
+                ("cellar", new Vector3(-0.6f, 0.05f + Down, 1.2f), new Vector3(-5f, 0.7f + Down, 5f)),
+            };
+            foreach (int level in new[] { GameSettings.DarkestLevel, 0, GameSettings.BrightestLevel })
+            {
+                GameSettings.Brightness = level;
+                foreach (var (name, from, to) in views)
+                {
+                    Player.Teleport(from, 0f, 0f);
+                    Player.LookAt(to);
+                    foreach (bool light in new[] { true, false })
+                    {
+                        Player.SetFlashlight(light);
+                        yield return new WaitForSeconds(0.5f);
+                        yield return Capture($"brightness{level:+0;-0;0}-{name}{(light ? "" : "-dark")}");
+                    }
+                }
+            }
+            Session.SetPaused(true);
+            yield return null;
+            yield return Capture("brightness-pause");
+            GameSettings.Brightness = saved;
+            yield return null;
+            yield return Capture("brightness-pause-preview");
+        }
+
+        [UnityTest]
         public IEnumerator Loot()
         {
             Session.Hud.Canvas.gameObject.SetActive(false);

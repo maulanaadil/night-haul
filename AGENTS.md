@@ -52,6 +52,7 @@ New see-through marks and small props belong in the material list in `LightingBa
 
 Round tuning (time, target, ghost timing) is in `Core/RoundConfig.cs`. To move the first ghost, change `FirstGhostDelaySeconds` there; no re-bake needed.
 How dark the house is: ambient, candles, moon and fog in `HouseLighting.cs`; contrast, tint and vignette in `LightingBaker.AddVolume`. Don't darken with `postExposure`: it dims the flashlight too.
+Players can shift the brightness (`GameSettings.Brightness`, applied by `Game/World/ScreenBrightness.cs`). 0 is the baked look, untouched; judge the light at 0.
 After any change to the light, run the screenshots. With the flashlight on, loot, doorways and hiding spots must be easy to see; with it off (the `*-dark` pictures), doorways must still show.
 Light: `Game/Players/FlashlightBeam.cs` dims the flashlight up close, `DarkAdaptedEyes.cs` brightens the view under the bed.
 What the local player carries moves to the `FirstPerson` layer, so the hands' light shows it instead of the flashlight.

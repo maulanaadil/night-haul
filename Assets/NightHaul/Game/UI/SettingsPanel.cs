@@ -4,23 +4,24 @@ using UnityEngine.UI;
 
 namespace NightHaul.Game
 {
-    /// <summary>Look sensitivity, volume and touch controls. Used by the main menu and the pause menu.</summary>
+    /// <summary>Look sensitivity, volume, brightness and touch controls. Used by the main menu and the pause menu.</summary>
     public sealed class SettingsPanel : MonoBehaviour
     {
         const float RowHeight = 112f;
         const float RowGap = 18f;
 
         TouchControls touch;
-        Text sensitivity, volume, touchState;
+        Text sensitivity, volume, brightness, touchState;
 
         public static SettingsPanel Build(RectTransform parent, TouchControls touch, Vector2 anchor, Vector2 position, float width)
         {
-            var root = UiFactory.Rect(parent, "Settings", anchor, anchor, new Vector2(0.5f, 1f), position, new Vector2(width, RowHeight * 3f + RowGap * 2f));
+            var root = UiFactory.Rect(parent, "Settings", anchor, anchor, new Vector2(0.5f, 1f), position, new Vector2(width, RowHeight * 4f + RowGap * 3f));
             var panel = root.gameObject.AddComponent<SettingsPanel>();
             panel.touch = touch;
             panel.sensitivity = panel.Stepper(0, "Look sensitivity", () => ChangeSensitivity(-0.1f), () => ChangeSensitivity(0.1f));
             panel.volume = panel.Stepper(1, "Volume", () => ChangeVolume(-0.1f), () => ChangeVolume(0.1f));
-            var row = panel.Row(2, "Touch controls");
+            panel.brightness = panel.Stepper(2, "Brightness", () => GameSettings.Brightness--, () => GameSettings.Brightness++);
+            var row = panel.Row(3, "Touch controls");
             var toggle = UiFactory.Button(row, "TouchToggle", "", 44, UiTheme.Blood, new Vector2(1f, 0.5f), new Vector2(-126f, 0f), new Vector2(220f, 88f), panel.ToggleTouch);
             panel.touchState = toggle.GetComponentInChildren<Text>();
             return panel;
@@ -60,6 +61,7 @@ namespace NightHaul.Game
         {
             sensitivity.text = $"{InputHub.LookSensitivity:0.0}";
             volume.text = $"{GameSettings.Volume * 100f:0}";
+            brightness.text = GameSettings.Brightness.ToString("+0;-0;0");
             touchState.text = touch.gameObject.activeSelf ? "ON" : "OFF";
         }
     }
