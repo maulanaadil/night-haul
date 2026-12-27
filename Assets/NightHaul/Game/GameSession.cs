@@ -77,6 +77,7 @@ namespace NightHaul.Game
             Time.timeScale = 1f;
             AudioListener.pause = false;
             AudioListener.volume = GameSettings.Volume;
+            gameObject.AddComponent<ScreenBrightness>();
             Application.targetFrameRate = 60;
             for (int layer = 0; layer < 32; layer++)
             {

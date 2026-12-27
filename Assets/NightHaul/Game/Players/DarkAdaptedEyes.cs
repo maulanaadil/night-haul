@@ -7,7 +7,7 @@ namespace NightHaul.Game
     /// <summary>Under the bed there is no flashlight, so the view brightens over a moment, the way eyes get used to the dark.</summary>
     public sealed class DarkAdaptedEyes : MonoBehaviour
     {
-        const float Exposure = 3.1f;
+        const float Exposure = 3.3f;
         const float AdaptSpeed = 3f;
 
         PlayerController player;

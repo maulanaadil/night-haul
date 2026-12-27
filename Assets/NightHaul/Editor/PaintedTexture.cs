@@ -19,7 +19,7 @@ namespace NightHaul.EditorTools
             return Mathf.Lerp(near, far, Mathf.SmoothStep(0f, 1f, v));
         }
 
-        public static Texture2D Create(string name, int size, Func<float, float, Color> brush, bool tiles = false)
+        public static Texture2D Create(string name, int size, Func<float, float, Color> brush, bool tiles = false, bool linear = false)
         {
             var pixels = new Color[size * size];
             for (int y = 0; y < size; y++)
@@ -37,8 +37,9 @@ namespace NightHaul.EditorTools
             AssetDatabase.ImportAsset(path);
 
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
-            importer.alphaIsTransparency = true;
-            importer.mipMapsPreserveCoverage = true;
+            importer.sRGBTexture = !linear;
+            importer.alphaIsTransparency = !linear;
+            importer.mipMapsPreserveCoverage = !linear;
             importer.alphaTestReferenceValue = 0.45f;
             importer.anisoLevel = 4;
             importer.wrapModeU = TextureWrapMode.Repeat;

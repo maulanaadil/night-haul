@@ -9,8 +9,8 @@ namespace NightHaul.Game
     [RequireComponent(typeof(Light))]
     public sealed class FlashlightBeam : MonoBehaviour
     {
-        const float NearLight = 0.6f;
-        const float FarLight = 1.25f;
+        const float NearLight = 0.66f;
+        const float FarLight = 1.65f;
         const float NearDistance = 1f;
         const float FarDistance = 5f;
         const float Dimmest = 0.4f;

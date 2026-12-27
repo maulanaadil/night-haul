@@ -14,7 +14,8 @@ namespace NightHaul.Game
     static class HouseDecay
     {
         const float Floor = 0.02f;
-        const float WallFace = 0.108f;
+        /// <summary>From the middle of a wall to just in front of its paper.</summary>
+        internal const float WallFace = 0.108f;
 
         public static readonly Vector3 MantelCandle = new Vector3(-7.68f, 1.2f, 4.85f);
 
@@ -23,9 +24,11 @@ namespace NightHaul.Game
         {
             new Vector3(-1.62f, 0.78f, 6f), MantelCandle, new Vector3(6.7f, 0.92f, 6.66f), new Vector3(-4.95f, 0.94f, 9.55f),
             new Vector3(-5.4f, 3.65f, 5.62f), new Vector3(-5.8f, 3.64f, 8.4f), new Vector3(-1.62f, 3.78f, 7.72f), new Vector3(7.5f, 4.2f, 1.05f), new Vector3(2.45f, 3.03f, 11.45f),
-            new Vector3(-2.4f, -2.1f, 0.5f), new Vector3(-4.6f, -2.11f, 7f), new Vector3(4.25f, -2.97f, 10.5f), new Vector3(3.2f, -2.97f, 10.9f), new Vector3(5.2f, -2.97f, 11f), new Vector3(2.45f, -2.97f, 0.7f),
-            new Vector3(5.2f, 0.87f, 11.5f), new Vector3(7.6f, 0.03f, 10.7f), new Vector3(-7.6f, 3.03f, 6.5f), new Vector3(-3.25f, 3.03f, 7.75f), new Vector3(7.6f, 3.03f, 10.2f),
+            new Vector3(-2.4f, -2.1f, 0.5f), new Vector3(-4.6f, -2.11f, 7f), new Vector3(4.25f, -2.97f, 10.5f), new Vector3(2.45f, -2.97f, 0.7f),
+            new Vector3(5.2f, 0.87f, 11.5f), new Vector3(7.6f, 0.03f, 10.7f), new Vector3(-7.6f, 3.03f, 6.5f), new Vector3(7.6f, 3.03f, 10.2f),
         };
+
+        static readonly Vector3[] BurntOut = { new Vector3(3.2f, -2.97f, 10.9f), new Vector3(5.2f, -2.97f, 11f), new Vector3(-3.25f, 3.03f, 7.75f) };
 
         public static void Build(Transform parent, HousePalette p)
         {
@@ -44,6 +47,8 @@ namespace NightHaul.Game
             Bathroom(Room("Bathroom"), p);
             Basement(Room("Cellar"), Room("Boiler Room"), Room("Long Room"), p);
 
+            HouseRot.Build(parent, p);
+
             var webs = Group(parent, "Webs");
             foreach (int level in new[] { HousePlan.Basement, HousePlan.Ground, HousePlan.Upstairs })
             {
@@ -59,12 +64,12 @@ namespace NightHaul.Game
                 }
             }
             var candles = Group(parent, "Candles");
-            foreach (var storey in Candles.GroupBy(place => Mathf.FloorToInt((place.y + 0.1f) / HousePlan.StoreyHeight)))
+            foreach (var storey in Candles.Concat(BurntOut).GroupBy(place => Mathf.FloorToInt((place.y + 0.1f) / HousePlan.StoreyHeight)))
             {
                 var lit = Group(candles, HousePlan.NameOf(storey.Key));
                 foreach (var place in storey)
                 {
-                    Cluster(lit, p, place);
+                    Cluster(lit, p, place, burning: !BurntOut.Contains(place));
                 }
             }
             DeadTree(parent, p, new Vector3(-7.6f, 0f, -4.4f), 5);
@@ -219,9 +224,9 @@ namespace NightHaul.Game
 
         // ---------- pieces ----------
 
-        static float Next(Random random, float from, float to) => Mathf.Lerp(from, to, (float)random.NextDouble());
+        internal static float Next(Random random, float from, float to) => Mathf.Lerp(from, to, (float)random.NextDouble());
 
-        static GameObject Card(Transform r, string name, Vector3 position, Quaternion rotation, Vector2 size, Material material)
+        internal static GameObject Card(Transform r, string name, Vector3 position, Quaternion rotation, Vector2 size, Material material)
         {
             var card = Part(r, name, ProceduralMesh.Card(size.x, size.y), position, material);
             card.transform.localRotation = rotation;
@@ -300,7 +305,7 @@ namespace NightHaul.Game
         static void Sheet(Transform r, HousePalette p, Vector3 position, params (Rect Area, float Height)[] under) =>
             Part(r, "Dust Sheet", ProceduralMesh.Drape(under), position, p.Sheet);
 
-        static void Cluster(Transform r, HousePalette p, Vector3 place)
+        static void Cluster(Transform r, HousePalette p, Vector3 place, bool burning)
         {
             var random = new Random((int)(place.x * 100f + place.y * 31f + place.z * 10f));
             foreach (var (x, z) in new[] { (0f, 0f), (0.075f, 0.03f), (-0.05f, 0.065f) })
@@ -314,8 +319,11 @@ namespace NightHaul.Game
                 };
                 var flame = new[] { new Vector2(0f, 0f), new Vector2(0.007f, 0.012f), new Vector2(0.003f, 0.034f), new Vector2(0f, 0.045f) };
                 Part(candle, "Wax", ProceduralMesh.Lathe(wax, 9), Vector3.zero, p.Candle);
-                Part(candle, "Flame", ProceduralMesh.Lathe(flame, 6), new Vector3(0f, height + 0.004f, 0f), p.Flame)
-                    .GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+                if (burning)
+                {
+                    Part(candle, "Flame", ProceduralMesh.Lathe(flame, 6), new Vector3(0f, height + 0.004f, 0f), p.Flame)
+                        .GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+                }
             }
         }
 
@@ -326,7 +334,7 @@ namespace NightHaul.Game
             Branch(tree, p, Vector3.zero, new Vector3(0.05f, 1f, 0.03f), 1.7f, 0.16f, 5, new Random(seed));
         }
 
-        static void Branch(Transform tree, HousePalette p, Vector3 from, Vector3 direction, float length, float radius, int depth, Random random)
+        internal static void Branch(Transform tree, HousePalette p, Vector3 from, Vector3 direction, float length, float radius, int depth, Random random)
         {
             var to = from + direction.normalized * length;
             Part(tree, "Branch", ProceduralMesh.Lathe(new[] { new Vector2(radius, 0f), new Vector2(radius * 0.68f, length) }, depth > 2 ? 8 : 5), from, p.Bark)

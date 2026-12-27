@@ -10,9 +10,10 @@ namespace NightHaul.EditorTools
         const int Size = 1024;
         const float Turn = Mathf.PI * 2f;
 
-        static readonly Color Paper = new Color(0.93f, 0.87f, 0.74f);
-        static readonly Color Ink = new Color(0.55f, 0.46f, 0.36f);
-        static readonly Color Stain = new Color(0.5f, 0.37f, 0.22f);
+        static readonly Color Paper = new Color(0.8f, 0.76f, 0.63f);
+        static readonly Color Ink = new Color(0.42f, 0.36f, 0.28f);
+        static readonly Color Stain = new Color(0.4f, 0.3f, 0.18f);
+        static readonly Color Foxing = new Color(0.3f, 0.2f, 0.11f);
 
         /// <summary>Offset rows of open flowers, joined by thin stems.</summary>
         public static Texture2D Flowers() => Create("WallpaperFlowers", Size, (u, v) =>
@@ -55,7 +56,8 @@ namespace NightHaul.EditorTools
             float grain = Tiling(u, v, 41f, 41f, 5f);
             var color = Color.Lerp(Paper, Ink, ink * Mathf.Lerp(0.45f, 1f, worn));
             color = Color.Lerp(color, Stain, Mathf.InverseLerp(0.58f, 0.95f, Tiling(u, v, 2f, 2f, 9f)) * 0.55f);
-            color *= Mathf.Lerp(0.82f, 1.04f, grain);
+            color = Color.Lerp(color, Foxing, Mathf.InverseLerp(0.66f, 0.76f, Tiling(u, v, 26f, 26f, 12f)) * 0.5f);
+            color *= Mathf.Lerp(0.7f, 1.02f, grain);
             color.a = 1f;
             return color;
         }

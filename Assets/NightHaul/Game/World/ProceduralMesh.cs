@@ -8,7 +8,8 @@ namespace NightHaul.Game
     public static class ProceduralMesh
     {
         /// <summary>A box centred on the origin. With <paramref name="turnGrain"/> the texture runs along the other axis.</summary>
-        public static Mesh Box(Vector3 size, bool turnGrain = false)
+        /// <param name="place">Where the box sits on a bigger surface, so the texture carries on from its neighbours.</param>
+        public static Mesh Box(Vector3 size, bool turnGrain = false, Vector3 place = default)
         {
             var b = new Builder();
             var h = size * 0.5f;
@@ -24,7 +25,7 @@ namespace NightHaul.Game
                 float halfV = Mathf.Abs(Vector3.Dot(v, h));
                 var center = Vector3.Scale(normal, h);
                 b.Quad(center - u * halfU - v * halfV, center - u * halfU + v * halfV, center + u * halfU + v * halfV, center + u * halfU - v * halfV,
-                    halfU * 2f, halfV * 2f, turnGrain);
+                    halfU * 2f, halfV * 2f, turnGrain, place == default ? Vector2.zero : new Vector2(Vector3.Dot(u, place) - halfU, Vector3.Dot(v, place) - halfV));
             }
             return b.Build("Box", flat: true);
         }
@@ -72,6 +73,49 @@ namespace NightHaul.Game
                 b.Grid(5, columns + 1, first);
             }
             return b.Build("Curtain", flat: false);
+        }
+
+        /// <summary>A strip of paper that has let go of a wall behind it: held along its foot at the origin, folded over towards +Z and hanging.</summary>
+        public static Mesh Peel(float width, float length)
+        {
+            const float Thickness = 0.002f;
+            const int Columns = 6;
+            // Seen from the side: height, then distance from the wall.
+            var fold = new[]
+            {
+                new Vector2(0f, 0f), new Vector2(0.07f, 0.008f), new Vector2(0.13f, 0.03f), new Vector2(0.155f, 0.065f), new Vector2(0.14f, 0.1f), new Vector2(0.08f, 0.125f),
+                new Vector2(-0.05f, 0.13f), new Vector2(-0.25f, 0.11f), new Vector2(-0.5f, 0.085f), new Vector2(-0.75f, 0.075f), new Vector2(-0.9f, 0.09f), new Vector2(-0.95f, 0.12f), new Vector2(-0.93f, 0.15f),
+            };
+            for (int i = 0; i < fold.Length; i++)
+            {
+                fold[i].y *= length < 0.6f ? 0.75f : 1f;
+                fold[i].x *= length;
+            }
+            var b = new Builder();
+            foreach (bool back in new[] { false, true })
+            {
+                int first = b.Vertices.Count;
+                float along = 0f;
+                for (int row = 0; row < fold.Length; row++)
+                {
+                    var step = fold[Mathf.Min(row + 1, fold.Length - 1)] - fold[Mathf.Max(row - 1, 0)];
+                    var outward = new Vector2(step.y, -step.x).normalized * (back ? 0f : Thickness);
+                    along += row > 0 ? Vector2.Distance(fold[row], fold[row - 1]) : 0f;
+                    float down = (float)row / (fold.Length - 1);
+                    for (int c = 0; c <= Columns; c++)
+                    {
+                        float across = (float)(back ? Columns - c : c) / Columns - 0.5f;
+                        // The loose end is torn narrower, twists a little and cups.
+                        float x = across * width * Mathf.Lerp(1f, 0.72f + 0.1f * Mathf.Sin(row * 2.3f), down * down) + down * down * 0.05f;
+                        float cup = (across * across - 0.08f) * 0.16f * down + across * 0.05f * down;
+                        float torn = row == fold.Length - 1 ? Mathf.Sin(across * 23f) * 0.03f : 0f;
+                        b.Vertices.Add(new Vector3(x, fold[row].x + outward.x + torn, Mathf.Max(0.001f, fold[row].y + outward.y + cup)));
+                        b.Uvs.Add(new Vector2(across * width, along));
+                    }
+                }
+                b.Grid(fold.Length, Columns + 1, first);
+            }
+            return b.Build("Peel", flat: false);
         }
 
         /// <summary>A flat card facing +Z, centred on the origin, showing its texture once.</summary>
@@ -159,14 +203,14 @@ namespace NightHaul.Game
             public readonly List<Vector2> Uvs = new List<Vector2>();
             readonly List<int> triangles = new List<int>();
 
-            public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, float width, float height, bool turn)
+            public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, float width, float height, bool turn, Vector2 from = default)
             {
                 int first = Vertices.Count;
                 Vertices.AddRange(new[] { a, b, c, d });
                 var uv = new[] { new Vector2(0f, 0f), new Vector2(0f, height), new Vector2(width, height), new Vector2(width, 0f) };
                 foreach (var p in uv)
                 {
-                    Uvs.Add(turn ? new Vector2(p.y, p.x) : p);
+                    Uvs.Add(from + (turn ? new Vector2(p.y, p.x) : p));
                 }
                 triangles.AddRange(new[] { first, first + 1, first + 2, first, first + 2, first + 3 });
             }

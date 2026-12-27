@@ -8,9 +8,9 @@ namespace NightHaul.Game
     {
         /// <summary>A visible box that also blocks movement.</summary>
         public static GameObject Box(Transform parent, string name, Vector3 center, Vector3 size, Material material,
-            int layer = GameLayers.Default, bool turnGrain = false)
+            int layer = GameLayers.Default, bool turnGrain = false, Vector3 place = default)
         {
-            var go = Trim(parent, name, center, size, material, turnGrain);
+            var go = Part(parent, name, ProceduralMesh.Box(size, turnGrain, place), center, material);
             go.layer = layer;
             go.AddComponent<BoxCollider>().size = size;
             return go;

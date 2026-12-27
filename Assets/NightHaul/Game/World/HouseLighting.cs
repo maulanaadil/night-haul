@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEngine;
 using static NightHaul.Game.HouseParts;
 
@@ -13,8 +14,8 @@ namespace NightHaul.Game
             moon.transform.SetParent(lights, false);
             moon.transform.localRotation = Quaternion.LookRotation(new Vector3(0.5f, -0.62f, 0.6f));
             moon.type = LightType.Directional;
-            moon.color = new Color(0.64f, 0.74f, 0.96f);
-            moon.intensity = 2.4f;
+            moon.color = new Color(0.62f, 0.76f, 0.88f);
+            moon.intensity = 1.7f;
             moon.bounceIntensity = 2.5f;
             moon.shadows = LightShadows.Soft;
             Bake(moon);
@@ -22,22 +23,20 @@ namespace NightHaul.Game
             // Nobody pays the electricity bill: candles, a dying bulb in each hall and a kitchen lamp that won't settle.
             foreach (var candle in HouseDecay.Candles)
             {
-                // A light touching a wall burns a spot so bright that the bake throws stray patches of it around the room.
-                var clearOfChimney = candle == HouseDecay.MantelCandle ? new Vector3(0.3f, 0f, 0f) : Vector3.zero;
-                Lamp(lights, "Candlelight", candle + clearOfChimney + new Vector3(0f, 0.5f, 0f), new Color(1f, 0.6f, 0.28f), 6.5f, 1.9f);
+                Lamp(lights, "Candlelight", ClearOfWalls(candle) + new Vector3(0f, 0.5f, 0f), new Color(1f, 0.63f, 0.33f), 5.5f, 1.45f);
             }
-            Lamp(lights, "Hall Glow", new Vector3(-0.85f, 2f, 5.3f), new Color(1f, 0.82f, 0.58f), 8f, 0.5f);
-            Lamp(lights, "Kitchen Glow", new Vector3(-5f, 2.2f, 9.3f), new Color(0.75f, 0.92f, 0.95f), 7f, 0.65f);
-            Lamp(lights, "Landing Glow", new Vector3(-0.85f, 5f, 6.6f), new Color(1f, 0.86f, 0.62f), 8f, 0.55f);
+            Lamp(lights, "Hall Glow", new Vector3(-0.85f, 2f, 5.3f), new Color(1f, 0.82f, 0.58f), 8f, 0.36f);
+            Lamp(lights, "Kitchen Glow", new Vector3(-5f, 2.2f, 9.3f), new Color(0.75f, 0.92f, 0.95f), 7f, 0.45f);
+            Lamp(lights, "Landing Glow", new Vector3(-0.85f, 5f, 6.6f), new Color(1f, 0.86f, 0.62f), 8f, 0.4f);
             Lamp(lights, "Television Glow", new Vector3(-5.45f, 0.75f, 5.9f), new Color(0.62f, 0.76f, 1f), 5.5f, 0.9f);
             Lamp(lights, "Boiler Glow", new Vector3(-4.7f, -2.4f, 10.05f), new Color(1f, 0.42f, 0.14f), 6f, 1.7f);
-            Lamp(lights, "Porch Glow", new Vector3(0f, 2.1f, -0.8f), new Color(1f, 0.8f, 0.52f), 6f, 0.8f);
-            Lamp(lights, "Street Light", HouseYard.StreetLamp + new Vector3(0f, 3.9f, 0.9f), new Color(1f, 0.8f, 0.5f), 15f, 3.2f);
+            Lamp(lights, "Porch Glow", new Vector3(0f, 2.1f, -0.8f), new Color(1f, 0.8f, 0.52f), 6f, 0.35f);
+            Lamp(lights, "Street Light", HouseYard.StreetLamp + new Vector3(0f, 3.9f, 0.9f), new Color(1f, 0.8f, 0.5f), 15f, 1.9f);
             Lamp(lights, "Van Light", new Vector3(0f, 2.2f, -7.4f), new Color(0.75f, 1f, 0.8f), 7f, 1.6f);
 
-            Flickering(lights, "Hall Light", new Vector3(-0.85f, 2.35f, 5.3f), new Color(1f, 0.8f, 0.55f), 3f, 0.38f);
-            Flickering(lights, "Kitchen Light", new Vector3(-5f, 2.2f, 9.3f), new Color(0.72f, 0.95f, 0.95f), 4f, 0.3f);
-            Flickering(lights, "Landing Light", new Vector3(-0.85f, 5.35f, 6.6f), new Color(1f, 0.86f, 0.62f), 3.4f, 0.42f);
+            Flickering(lights, "Hall Light", new Vector3(-0.85f, 2.35f, 5.3f), new Color(1f, 0.8f, 0.55f), 2.3f, 0.45f);
+            Flickering(lights, "Kitchen Light", new Vector3(-5f, 2.2f, 9.3f), new Color(0.72f, 0.95f, 0.95f), 3f, 0.38f);
+            Flickering(lights, "Landing Light", new Vector3(-0.85f, 5.35f, 6.6f), new Color(1f, 0.86f, 0.62f), 2.6f, 0.48f);
 
             var fittings = Group(parent, "Light Fittings");
             Model(fittings, p, "lantern_chandelier_01", new Vector3(5.2f, HousePlan.WallHeight, 3.8f), 0f, 0.8f).transform.localRotation *= Quaternion.Euler(9f, 0f, 7f);
@@ -55,11 +54,26 @@ namespace NightHaul.Game
             }
 
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.15f, 0.185f, 0.235f);
+            RenderSettings.ambientLight = new Color(0.125f, 0.162f, 0.165f);
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogColor = new Color(0.022f, 0.03f, 0.04f);
-            RenderSettings.fogDensity = 0.045f;
+            RenderSettings.fogColor = new Color(0.017f, 0.025f, 0.024f);
+            RenderSettings.fogDensity = 0.055f;
+        }
+
+        /// <summary>
+        /// A light touching a wall burns a spot so bright that it turns green and the bake throws stray patches of it around the room.
+        /// </summary>
+        static Vector3 ClearOfWalls(Vector3 candle)
+        {
+            if (candle == HouseDecay.MantelCandle)
+            {
+                return candle + new Vector3(0.3f, 0f, 0f);
+            }
+            const float Gap = 0.55f;
+            var at = new Vector2(candle.x, candle.z);
+            var room = HousePlan.Rooms.First(r => r.Floor.Contains(at) && candle.y >= r.Y && candle.y < r.Y + HousePlan.StoreyHeight).Floor;
+            return new Vector3(Mathf.Clamp(candle.x, room.xMin + Gap, room.xMax - Gap), candle.y, Mathf.Clamp(candle.z, room.yMin + Gap, room.yMax - Gap));
         }
 
         /// <summary>A bare bulb on its flex.</summary>

@@ -243,7 +243,10 @@ namespace NightHaul.Game
                 {
                     continue;
                 }
-                Box(wall, "Wall Face", new Vector3(middle, (y0 + y1) * 0.5f, side * Half * 0.5f), new Vector3(width, y1 - y0, Half), material);
+                var centre = new Vector3(middle, (y0 + y1) * 0.5f, side * Half * 0.5f);
+                // Paper and mould run on past windows and doors, and no two walls start at the same spot.
+                float start = (wall.position.x + wall.position.z) * 1.7f + side;
+                Box(wall, "Wall Face", centre, new Vector3(width, y1 - y0, Half), material, place: centre + Vector3.right * start);
                 bool bare = material == p.Siding || material == p.CellarWall || material == p.StairWall;
                 if (bare)
                 {

@@ -6,7 +6,10 @@ using NightHaul.Game;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.AI;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.TestTools;
+using UnityEngine.UI;
 
 namespace NightHaul.Tests
 {
@@ -178,5 +181,77 @@ namespace NightHaul.Tests
                 PlayerPrefs.SetInt(GameSession.ColorPrefKey, saved);
             }
         }
+
+        [UnityTest]
+        public IEnumerator Brightness_is_changed_in_the_menu_remembered_and_applied()
+        {
+            bool had = PlayerPrefs.HasKey(GameSettings.BrightnessKey);
+            int saved = GameSettings.Brightness;
+            try
+            {
+                PlayerPrefs.DeleteKey(GameSettings.BrightnessKey);
+                GameSettings.Brightness = GameSettings.Brightness;
+                Assert.AreEqual(0, GameSettings.Brightness);
+                Assert.IsFalse(Screen().IsChangingPicture, "The default leaves the picture alone.");
+
+                Session.Hud.Menu.SettingsButton.onClick.Invoke();
+                yield return null;
+                Press("More");
+                Assert.AreEqual(1, PlayerPrefs.GetInt(GameSettings.BrightnessKey));
+                Assert.IsTrue(Screen().IsChangingPicture);
+                Assert.Greater(ShadowLift(), 0f);
+
+                Session.BeginRound();
+                yield return null;
+                Session.SetPaused(true);
+                yield return null;
+                for (int i = 0; i < 12; i++)
+                {
+                    Press("Less");
+                }
+                Assert.AreEqual(GameSettings.DarkestLevel, GameSettings.Brightness);
+                yield return null;
+                Assert.Less(ShadowLift(), 0f);
+                for (int i = 0; i < 12; i++)
+                {
+                    Press("More");
+                }
+                Assert.AreEqual(GameSettings.BrightestLevel, GameSettings.Brightness);
+
+                var old = Session;
+                Session.ReturnToMenu();
+                yield return WaitFor(() => GameSession.Current != null && GameSession.Current != old, 5f, "the menu to load again");
+                Session = GameSession.Current;
+                yield return Frames(2);
+                Assert.AreEqual(GameSettings.BrightestLevel, GameSettings.Brightness, "The choice is kept.");
+                Assert.IsTrue(Screen().IsChangingPicture);
+                Assert.Greater(ShadowLift(), 0f);
+            }
+            finally
+            {
+                GameSettings.Brightness = saved;
+                if (!had)
+                {
+                    PlayerPrefs.DeleteKey(GameSettings.BrightnessKey);
+                }
+            }
+        }
+
+        ScreenBrightness Screen() => Session.GetComponent<ScreenBrightness>();
+
+        /// <summary>How far the dark tones are raised for the camera in use. Below 0 they are lowered.</summary>
+        float ShadowLift()
+        {
+            var volume = Session.GetComponent<Volume>();
+            var view = Session.Stage != null ? Session.Stage.View : Player.View;
+            Assert.IsTrue(volume.isGlobal);
+            Assert.AreNotEqual(0, view.GetUniversalAdditionalCameraData().volumeLayerMask & (1 << volume.gameObject.layer), "The camera sees it.");
+            Assert.IsTrue(volume.sharedProfile.TryGet(out LiftGammaGain grade));
+            return grade.gamma.value.w;
+        }
+
+        /// <summary>Presses a button in the brightness row of the settings that are on screen.</summary>
+        static void Press(string button) =>
+            Object.FindObjectsByType<Button>(FindObjectsSortMode.None).Single(b => b.name == button && b.transform.parent.name == "Brightness").onClick.Invoke();
     }
 }

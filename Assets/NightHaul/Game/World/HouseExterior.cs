@@ -103,7 +103,7 @@ namespace NightHaul.Game
             Trim(r, "Deck", new Vector3(0f, 0.012f, -Reach * 0.5f - 0.1f), new Vector3(HalfWidth * 2f + 0.2f, 0.04f, Reach), p.Fence, turnGrain: true);
             foreach (var x in new[] { -HalfWidth, -1.25f, 1.25f, HalfWidth })
             {
-                Trim(r, "Post", new Vector3(x, PostHeight * 0.5f, -Reach), new Vector3(0.13f, PostHeight, 0.13f), p.Paint, turnGrain: true);
+                Trim(r, "Post", new Vector3(x, PostHeight * 0.5f, -Reach), new Vector3(0.13f, PostHeight, 0.13f), p.Fence, turnGrain: true);
                 Solid(r, "Post", new Vector3(x, PostHeight * 0.5f, -Reach), new Vector3(0.14f, PostHeight, 0.14f));
             }
             foreach (var side in new[] { -1f, 1f })
@@ -111,10 +111,10 @@ namespace NightHaul.Game
                 Railing(r, p, new Vector3(side * HalfWidth, 0f, -Reach), new Vector3(side * 1.25f, 0f, -Reach));
                 Railing(r, p, new Vector3(side * HalfWidth, 0f, -Reach), new Vector3(side * HalfWidth, 0f, -0.15f));
             }
-            Trim(r, "Beam", new Vector3(0f, PostHeight + 0.08f, -Reach), new Vector3(HalfWidth * 2f + 0.3f, 0.2f, 0.16f), p.Paint);
+            Trim(r, "Beam", new Vector3(0f, PostHeight + 0.08f, -Reach), new Vector3(HalfWidth * 2f + 0.3f, 0.2f, 0.16f), p.Fence);
             foreach (var side in new[] { -1f, 1f })
             {
-                Trim(r, "Beam", new Vector3(side * HalfWidth, PostHeight + 0.08f, -Reach * 0.5f), new Vector3(0.14f, 0.2f, Reach), p.Paint);
+                Trim(r, "Beam", new Vector3(side * HalfWidth, PostHeight + 0.08f, -Reach * 0.5f), new Vector3(0.14f, 0.2f, Reach), p.Fence);
             }
             var roof = Group(r, "Porch Roof", new Vector3(0f, PostHeight + 0.39f, -Reach * 0.5f - 0.21f));
             roof.localRotation = Quaternion.Euler(-17f, 0f, 0f);
@@ -130,12 +130,12 @@ namespace NightHaul.Game
             Solid(run, "Railing", new Vector3(0f, 0.45f, length * 0.5f), new Vector3(0.08f, 0.9f, length));
             foreach (var y in new[] { 0.14f, 0.88f })
             {
-                Trim(run, "Rail", new Vector3(0f, y, length * 0.5f), new Vector3(0.06f, 0.05f, length), p.Paint);
+                Trim(run, "Rail", new Vector3(0f, y, length * 0.5f), new Vector3(0.06f, 0.05f, length), p.Fence);
             }
             int count = Mathf.RoundToInt(length / 0.15f);
             for (int i = 1; i < count; i++)
             {
-                Trim(run, "Spindle", new Vector3(0f, 0.5f, length * i / count), new Vector3(0.03f, 0.7f, 0.03f), p.Paint);
+                Trim(run, "Spindle", new Vector3(0f, 0.5f, length * i / count), new Vector3(0.03f, 0.7f, 0.03f), p.Fence);
             }
         }
     }

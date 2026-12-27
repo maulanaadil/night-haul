@@ -15,6 +15,7 @@ namespace NightHaul.Game
         public Material Steel, Brass, Silver, Enamel, SafePaint, Black, Rubber, Glass, Globe;
         public Material Shade, VanPaint, VanGlow, HeadLamp, TailLamp, Candle;
         public Material Rubble, Leaf, Sheet, Flame, Bark, Cobweb, Damp, BloodTrail, BloodHands;
+        public Material Stain, Puddle, Scratches, PaperBack, Fungus, Hair;
         public Material[] Books;
         public GhostLook[] GhostLooks;
         public AudioClip GhostGasp;

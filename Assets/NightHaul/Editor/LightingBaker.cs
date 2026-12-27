@@ -50,8 +50,8 @@ namespace NightHaul.EditorTools
                 AssetDatabase.CreateAsset(sky, path);
             }
             sky.SetTexture("_MainTex", AssetDatabase.LoadAssetAtPath<Texture2D>(SkyTexture));
-            sky.SetFloat("_Exposure", 0.32f);
-            sky.SetColor("_Tint", new Color(0.42f, 0.48f, 0.6f));
+            sky.SetFloat("_Exposure", 0.2f);
+            sky.SetColor("_Tint", new Color(0.42f, 0.5f, 0.55f));
             sky.SetFloat("_Rotation", 200f);
             EditorUtility.SetDirty(sky);
             RenderSettings.skybox = sky;
@@ -73,12 +73,14 @@ namespace NightHaul.EditorTools
             bloom.maxIterations.Override(4);
             var grade = Add<ColorAdjustments>(profile);
             grade.postExposure.Override(1.15f);
-            grade.contrast.Override(9f);
-            grade.saturation.Override(-20f);
+            grade.contrast.Override(10f);
+            grade.saturation.Override(-28f);
+            // A sickly green over everything.
+            grade.colorFilter.Override(new Color(0.98f, 1f, 0.95f));
             var grain = Add<FilmGrain>(profile);
             grain.type.Override(FilmGrainLookup.Thin1);
-            grain.intensity.Override(0.22f);
-            Add<Vignette>(profile).intensity.Override(0.3f);
+            grain.intensity.Override(0.28f);
+            Add<Vignette>(profile).intensity.Override(0.34f);
             var volume = new GameObject("Night Look").AddComponent<Volume>();
             volume.transform.SetParent(level, false);
             volume.sharedProfile = profile;
@@ -139,7 +141,7 @@ namespace NightHaul.EditorTools
                 bool rail = part.transform.IsChildOf(level.Find("World/Balustrades"));
                 bool small = part.bounds.size.magnitude < Small || part.GetComponent<MeshFilter>().sharedMesh.triangles.Length / 3 > Detailed;
                 bool trim = part.sharedMaterial.name is "Paint" or "Brass" or "Steel" or "Glass" or "Candle" or "Leaf" or "Rubble" or "Cobweb" or "Damp"
-                    or "BloodTrail" or "BloodHands" or "Rug" or "RugBorder" or "Ceiling" or "Siding" or "Panel" or "Fence" or "Black" or "BlackWater" or "Embers" || part.sharedMaterial.name.StartsWith("Book");
+                    or "Stain" or "Puddle" or "Scratches" or "PaperBack" or "Fungus" or "BloodTrail" or "BloodHands" or "Rug" or "RugBorder" or "Ceiling" or "Siding" or "Panel" or "Fence" or "Black" or "BlackWater" or "Embers" || part.sharedMaterial.name.StartsWith("Book");
                 if (!rail && (small || trim))
                 {
                     part.shadowCastingMode = ShadowCastingMode.Off;
