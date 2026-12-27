@@ -59,7 +59,7 @@ adb install -r Builds/Android/NightHaul.apk
 
 So far the game has run on the Android emulator, not on a real phone. [AGENTS.md](AGENTS.md) has the iOS build commands.
 
-## Work on it
+## How the project is organised
 
 | Folder | What's inside |
 |---|---|
@@ -80,4 +80,4 @@ Commits follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.
 
 Models and textures come from [Poly Haven](https://polyhaven.com), the globe map from NASA, the ghosts' head and hands from [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), the fonts from [Dot Colon](https://dotcolon.net) and the ghosts' voices from [FSD50K](https://zenodo.org/records/4060432). Sources and licences are listed in [ThirdPartyNotices.txt](Assets/StreamingAssets/ThirdPartyNotices.txt).
 
-The project's own code has no licence yet.
+Those licences cover only the third-party work. The project's own code, design and artwork have no licence, so no permission is given to reuse them.
