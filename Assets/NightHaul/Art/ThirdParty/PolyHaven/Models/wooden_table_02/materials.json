@@ -1,0 +1,11 @@
+{
+ "materials": [
+  {
+   "name": "wooden_table_02",
+   "diffuse": "wooden_table_02_diff_diff.jpg",
+   "mask": "wooden_table_02_arm_mask.png",
+   "normal": "wooden_table_02_nor_gl_nor.jpg",
+   "alpha": "OPAQUE"
+  }
+ ]
+}

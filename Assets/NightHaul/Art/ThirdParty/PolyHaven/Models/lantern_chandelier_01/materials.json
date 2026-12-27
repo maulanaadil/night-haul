@@ -1,0 +1,25 @@
+{
+ "materials": [
+  {
+   "name": "lantern_chandelier_01",
+   "diffuse": "lantern_chandelier_01_diff_diff.jpg",
+   "mask": "lantern_chandelier_01_arm_mask.png",
+   "normal": "lantern_chandelier_01_nor_gl_nor.jpg",
+   "alpha": "OPAQUE"
+  },
+  {
+   "name": "lantern_chandelier_01_glass",
+   "diffuse": "lantern_chandelier_01_glass_diff_diff.jpg",
+   "mask": "lantern_chandelier_01_glass_arm_mask.png",
+   "normal": "lantern_chandelier_01_glass_nor_gl_nor.jpg",
+   "alpha": "BLEND"
+  },
+  {
+   "name": "lantern_chandelier_01_lamp",
+   "diffuse": "",
+   "mask": "",
+   "normal": "",
+   "alpha": "OPAQUE"
+  }
+ ]
+}

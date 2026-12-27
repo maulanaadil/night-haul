@@ -1,0 +1,11 @@
+{
+ "materials": [
+  {
+   "name": "wine_barrel_01",
+   "diffuse": "wine_barrel_01_diff_diff.jpg",
+   "mask": "wine_barrel_01_arm_mask.png",
+   "normal": "wine_barrel_01_nor_gl_nor.jpg",
+   "alpha": "OPAQUE"
+  }
+ ]
+}

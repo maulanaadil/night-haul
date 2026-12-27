@@ -1,0 +1,11 @@
+{
+ "materials": [
+  {
+   "name": "fern_02",
+   "diffuse": "fern_02_diff_diff.jpg",
+   "mask": "fern_02_arm_mask.png",
+   "normal": "fern_02_nor_gl_nor.jpg",
+   "alpha": "MASK"
+  }
+ ]
+}

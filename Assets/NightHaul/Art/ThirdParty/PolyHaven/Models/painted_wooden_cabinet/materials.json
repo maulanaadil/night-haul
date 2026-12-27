@@ -1,0 +1,11 @@
+{
+ "materials": [
+  {
+   "name": "painted_wooden_cabinet",
+   "diffuse": "painted_wooden_cabinet_diff_diff.jpg",
+   "mask": "painted_wooden_cabinet_arm_mask.png",
+   "normal": "painted_wooden_cabinet_nor_gl_nor.jpg",
+   "alpha": "OPAQUE"
+  }
+ ]
+}

@@ -1,0 +1,11 @@
+{
+ "materials": [
+  {
+   "name": "wooden_crate_01",
+   "diffuse": "wooden_crate_01_diff_diff.jpg",
+   "mask": "wooden_crate_01_arm_mask.png",
+   "normal": "wooden_crate_01_nor_gl_nor.jpg",
+   "alpha": "OPAQUE"
+  }
+ ]
+}

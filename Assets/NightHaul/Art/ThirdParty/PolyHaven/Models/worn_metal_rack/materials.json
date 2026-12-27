@@ -1,0 +1,11 @@
+{
+ "materials": [
+  {
+   "name": "worn_metal_rack",
+   "diffuse": "worn_metal_rack_diff_diff.jpg",
+   "mask": "worn_metal_rack_arm_mask.png",
+   "normal": "worn_metal_rack_nor_gl_nor.jpg",
+   "alpha": "OPAQUE"
+  }
+ ]
+}

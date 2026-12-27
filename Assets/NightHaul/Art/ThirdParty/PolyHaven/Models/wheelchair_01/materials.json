@@ -1,0 +1,11 @@
+{
+ "materials": [
+  {
+   "name": "lambert1",
+   "diffuse": "wheelchair_01_diff_diff.jpg",
+   "mask": "wheelchair_01_arm_mask.png",
+   "normal": "wheelchair_01_nor_gl_nor.jpg",
+   "alpha": "OPAQUE"
+  }
+ ]
+}

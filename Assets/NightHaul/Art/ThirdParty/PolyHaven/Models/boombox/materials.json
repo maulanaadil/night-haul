@@ -1,0 +1,18 @@
+{
+ "materials": [
+  {
+   "name": "boombox",
+   "diffuse": "boombox_diff_diff.jpg",
+   "mask": "boombox_arm_mask.png",
+   "normal": "boombox_nor_gl_nor.jpg",
+   "alpha": "OPAQUE"
+  },
+  {
+   "name": "boombox_speakers",
+   "diffuse": "boombox_speakers_diff_diff.jpg",
+   "mask": "boombox_speakers_arm_mask.png",
+   "normal": "",
+   "alpha": "MASK"
+  }
+ ]
+}

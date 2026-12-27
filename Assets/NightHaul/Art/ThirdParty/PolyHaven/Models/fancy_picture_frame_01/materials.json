@@ -1,0 +1,18 @@
+{
+ "materials": [
+  {
+   "name": "fancy_picture_frame_01",
+   "diffuse": "fancy_picture_frame_01_diff_diff.jpg",
+   "mask": "fancy_picture_frame_01_rough_mask.png",
+   "normal": "fancy_picture_frame_01_nor_gl_nor.jpg",
+   "alpha": "OPAQUE"
+  },
+  {
+   "name": "fancy_picture_frame_01_canvas",
+   "diffuse": "fancy_picture_frame_01_canvas_diff_diff.jpg",
+   "mask": "fancy_picture_frame_01_canvas_rough_mask.png",
+   "normal": "fancy_picture_frame_01_canvas_nor_gl_nor.jpg",
+   "alpha": "OPAQUE"
+  }
+ ]
+}

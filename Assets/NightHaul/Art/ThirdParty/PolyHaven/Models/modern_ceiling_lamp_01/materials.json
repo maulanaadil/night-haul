@@ -1,0 +1,25 @@
+{
+ "materials": [
+  {
+   "name": "modern_ceiling_lamp_01_glass",
+   "diffuse": "modern_ceiling_lamp_01_diff_diff.jpg",
+   "mask": "modern_ceiling_lamp_01_arm_mask.png",
+   "normal": "modern_ceiling_lamp_01_nor_gl_nor.jpg",
+   "alpha": "OPAQUE"
+  },
+  {
+   "name": "modern_ceiling_lamp_01",
+   "diffuse": "modern_ceiling_lamp_01_diff_diff.jpg",
+   "mask": "modern_ceiling_lamp_01_arm_mask.png",
+   "normal": "modern_ceiling_lamp_01_nor_gl_nor.jpg",
+   "alpha": "OPAQUE"
+  },
+  {
+   "name": "modern_ceiling_globe",
+   "diffuse": "modern_ceiling_lamp_01_diff_diff.jpg",
+   "mask": "modern_ceiling_lamp_01_arm_mask.png",
+   "normal": "modern_ceiling_lamp_01_nor_gl_nor.jpg",
+   "alpha": "OPAQUE"
+  }
+ ]
+}

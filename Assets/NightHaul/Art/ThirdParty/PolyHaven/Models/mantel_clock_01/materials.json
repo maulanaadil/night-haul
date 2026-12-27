@@ -1,0 +1,18 @@
+{
+ "materials": [
+  {
+   "name": "mantel_clock_01",
+   "diffuse": "mantel_clock_01_diff_diff.jpg",
+   "mask": "mantel_clock_01_arm_mask.png",
+   "normal": "mantel_clock_01_nor_gl_nor.jpg",
+   "alpha": "OPAQUE"
+  },
+  {
+   "name": "mantel_clock_01_glass",
+   "diffuse": "mantel_clock_01_diff_diff.jpg",
+   "mask": "mantel_clock_01_arm_mask.png",
+   "normal": "mantel_clock_01_nor_gl_nor.jpg",
+   "alpha": "BLEND"
+  }
+ ]
+}

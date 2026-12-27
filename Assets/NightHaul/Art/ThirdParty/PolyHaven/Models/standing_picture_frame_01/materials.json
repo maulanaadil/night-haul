@@ -1,0 +1,25 @@
+{
+ "materials": [
+  {
+   "name": "standing_picture_frame_01_glass",
+   "diffuse": "standing_picture_frame_01_diff_diff.jpg",
+   "mask": "standing_picture_frame_01_arm_mask.png",
+   "normal": "standing_picture_frame_01_nor_gl_nor.jpg",
+   "alpha": "BLEND"
+  },
+  {
+   "name": "standing_picture_frame_01_artwork",
+   "diffuse": "standing_picture_frame_01_artwork_diff_diff.jpg",
+   "mask": "standing_picture_frame_01_artwork_rough_mask.png",
+   "normal": "standing_picture_frame_01_artwork_nor_gl_nor.jpg",
+   "alpha": "OPAQUE"
+  },
+  {
+   "name": "standing_picture_frame_01",
+   "diffuse": "standing_picture_frame_01_diff_diff.jpg",
+   "mask": "standing_picture_frame_01_arm_mask.png",
+   "normal": "standing_picture_frame_01_nor_gl_nor.jpg",
+   "alpha": "OPAQUE"
+  }
+ ]
+}

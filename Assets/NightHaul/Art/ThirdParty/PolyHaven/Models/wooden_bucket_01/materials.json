@@ -1,0 +1,11 @@
+{
+ "materials": [
+  {
+   "name": "wooden_bucket_01",
+   "diffuse": "wooden_bucket_01_diff_diff.jpg",
+   "mask": "wooden_bucket_01_arm_mask.png",
+   "normal": "wooden_bucket_01_nor_gl_nor.jpg",
+   "alpha": "OPAQUE"
+  }
+ ]
+}

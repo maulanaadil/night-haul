@@ -1,0 +1,18 @@
+{
+ "materials": [
+  {
+   "name": "vintage_grandfather_clock_01",
+   "diffuse": "vintage_grandfather_clock_01_diff_diff.jpg",
+   "mask": "vintage_grandfather_clock_01_arm_mask.png",
+   "normal": "vintage_grandfather_clock_01_nor_gl_nor.jpg",
+   "alpha": "OPAQUE"
+  },
+  {
+   "name": "vintage_grandfather_clock_01_glass",
+   "diffuse": "vintage_grandfather_clock_01_diff_diff.jpg",
+   "mask": "vintage_grandfather_clock_01_arm_mask.png",
+   "normal": "",
+   "alpha": "BLEND"
+  }
+ ]
+}

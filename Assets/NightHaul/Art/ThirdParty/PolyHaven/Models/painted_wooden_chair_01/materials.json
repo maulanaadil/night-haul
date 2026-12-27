@@ -1,0 +1,11 @@
+{
+ "materials": [
+  {
+   "name": "painted_wooden_chair_01",
+   "diffuse": "painted_wooden_chair_01_diff_diff.jpg",
+   "mask": "painted_wooden_chair_01_arm_mask.png",
+   "normal": "painted_wooden_chair_01_nor_gl_nor.jpg",
+   "alpha": "OPAQUE"
+  }
+ ]
+}

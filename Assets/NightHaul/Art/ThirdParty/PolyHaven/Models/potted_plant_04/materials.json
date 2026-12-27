@@ -1,0 +1,11 @@
+{
+ "materials": [
+  {
+   "name": "potted_plant_04",
+   "diffuse": "potted_plant_04_diff_diff.jpg",
+   "mask": "potted_plant_04_arm_mask.png",
+   "normal": "potted_plant_04_nor_gl_nor.jpg",
+   "alpha": "OPAQUE"
+  }
+ ]
+}

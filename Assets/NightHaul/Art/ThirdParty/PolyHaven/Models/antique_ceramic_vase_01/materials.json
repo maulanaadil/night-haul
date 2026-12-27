@@ -1,0 +1,11 @@
+{
+ "materials": [
+  {
+   "name": "antique_ceramic_vase_01",
+   "diffuse": "antique_ceramic_vase_01_diff_diff.jpg",
+   "mask": "antique_ceramic_vase_01_arm_mask.png",
+   "normal": "antique_ceramic_vase_01_nor_gl_nor.jpg",
+   "alpha": "OPAQUE"
+  }
+ ]
+}

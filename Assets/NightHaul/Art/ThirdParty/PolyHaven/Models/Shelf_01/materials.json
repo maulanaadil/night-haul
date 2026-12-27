@@ -1,0 +1,11 @@
+{
+ "materials": [
+  {
+   "name": "Shelf_01",
+   "diffuse": "Shelf_01_diff_diff.jpg",
+   "mask": "Shelf_01_arm_mask.png",
+   "normal": "Shelf_01_nor_gl_nor.jpg",
+   "alpha": "OPAQUE"
+  }
+ ]
+}

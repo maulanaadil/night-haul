@@ -1,0 +1,11 @@
+{
+ "materials": [
+  {
+   "name": "ClassicConsole_01",
+   "diffuse": "ClassicConsole_01_diff_diff.jpg",
+   "mask": "ClassicConsole_01_arm_mask.png",
+   "normal": "ClassicConsole_01_nor_gl_nor.jpg",
+   "alpha": "OPAQUE"
+  }
+ ]
+}

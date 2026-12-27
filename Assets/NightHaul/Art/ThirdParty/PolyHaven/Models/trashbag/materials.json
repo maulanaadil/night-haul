@@ -1,0 +1,11 @@
+{
+ "materials": [
+  {
+   "name": "trashbag",
+   "diffuse": "trashbag_diff_diff.jpg",
+   "mask": "trashbag_arm_mask.png",
+   "normal": "trashbag_nor_gl_nor.jpg",
+   "alpha": "OPAQUE"
+  }
+ ]
+}

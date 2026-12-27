@@ -1,0 +1,127 @@
+# Night Haul — agent notes
+
+Unity **6000.3.31f1**, URP (mobile), Input System, Test Framework. One scene: `Assets/NightHaul/Scenes/Game.unity`.
+Design brief: `docs/game-brief.md`.
+
+## Layout
+
+- `Assets/NightHaul/Core` — plain C# rules (round, scoring, damage, ghost brain). No `UnityEngine` references; keep it that way so Fusion can drive it later.
+- `Assets/NightHaul/Game` — MonoBehaviours: input, player, items, ghosts, world, UI.
+- `Assets/NightHaul/Editor` — project setup, scene baker (materials, mesh merging, light bake), art import, build scripts.
+- `Assets/NightHaul/Art/ThirdParty` — downloaded CC0/MIT art and fonts. `Art/Generated` and `Scenes/Game/` — bake output. Don't hand-edit any of them.
+- `Assets/StreamingAssets/ThirdPartyNotices.txt` — sources and licences of all third-party art; ships in the build.
+- `Assets/NightHaul/Tests/EditMode` / `PlayMode` — tests.
+
+There is one scene. `GameSession` opens on the main menu (`RoundPhase.Waiting`); `BeginRound` starts the clock. Play again skips the menu.
+Set `GameSession.OpenMenu = false` before loading to go straight into a round, and `WithStandIn = true` for the computer-controlled teammate (tests do both). A solo round is played alone.
+
+- `Game/World/MenuStage.cs` the view behind the menu · `Game/UI/MainMenu.cs`, `PauseMenu.cs`, `ResultsScreen.cs`, `SettingsPanel.cs`, `Hud.cs` one file per screen
+- `Game/UI/UiTheme.cs` colours, fonts, panels · `UiIcons.cs` icons drawn in code · `UiFactory.cs` buttons and labels
+- Create room and Join with code are switched off until Photon is connected.
+
+The scene is generated. Change it in code, then re-bake. Don't hand-edit `Game.unity`.
+
+- `Game/World/HousePlan.cs` the floor plan: three storeys (basement −1, ground 0, upstairs 1), 16 rooms, the stairwell. Everything else reads it
+- `HouseShell.cs` floors, walls, windows · `HouseStairs.cs` both flights and their rails · `HouseExterior.cs` roof, chimney, porch · `HouseYard.cs` garden, street, van
+- `HouseFurniture.cs` ground floor · `HouseUpstairs.cs` · `HouseBasement.cs` · `FurniturePieces.cs` the pieces they share, hiding spots included
+- `Game/World/HouseDecay.cs` what makes it abandoned: dust sheets, rubble, webs, blood, candles, dead trees
+- `HouseLighting.cs` lamps · `HouseDecay.Candles` where the candles stand · `LootVisuals.cs` item models · `HouseBuilder.cs` item places, player, teammate
+- `Editor/PaletteBuilder.cs` materials and tints · `Editor/LightingBaker.cs` sky, post-processing, probes, bake quality, occlusion culling
+- `Editor/WallpaperPainter.cs` printed wallpaper, `PaintedWoodPainter.cs` trim and outside boards; each covers a fixed number of metres
+
+Characters are generated too, during the bake, into `Art/Generated`:
+
+- `Editor/MoverFigureBuilder.cs` the players' body, plus the first-person hands; sculpted with `SoftSculpt.cs`. Moved by `Game/Players/MoverFigure.cs`
+- `Editor/GhostFigureBuilder.cs` the kuntilanak: Rocketbox head and hands, generated gown and hair. Moved by `Game/Ghosts/GhostFigure.cs`
+- `Editor/GhostPainter.cs`, `DecayPainter.cs` textures painted in code (skin, gown, hair, webs, damp, blood)
+- `Core/GhostKind.cs` the three kuntilanak (Putih, Merah, Hitam), their speeds and senses; `PaletteBuilder.GhostLooks` dyes the gown for each
+- `Core/PlayerColors.cs` the 12 player colours and who wears which; `Game/UI/ColorPicker.cs` the picker in the main menu and pause menu
+
+First-person hands are on the `FirstPerson` layer with their own light, so the flashlight doesn't burn them out.
+Menu **Night Haul > Preview Characters** takes studio shots of both characters without a bake.
+
+The ghosts' voices are real CC0 recordings, made into `Art/ThirdParty/FSD50K` by `Tools/make_voices.py`. It lists several takes per voice; the first is used. Run it, then re-bake.
+The heartbeat, creaks and wind are synthesised during the bake into `Art/Generated/Audio`: `Editor/Audio/HauntSounds.cs` has the recipes, `SoundTrack.cs` the instrument, `AudioBaker.cs` the import settings.
+`Game/Ghosts/GhostVoice.cs` decides when a ghost speaks, `DangerSense.cs` plays the heartbeat. Small effects (steps, grabs, clicks) are made at run time in `SoundBank.cs`.
+
+Round tuning (time, target, ghost timing) is in `Core/RoundConfig.cs`. To move the first ghost, change `FirstGhostDelaySeconds` there; no re-bake needed.
+Light: `Game/Players/FlashlightBeam.cs` dims the flashlight up close, `DarkAdaptedEyes.cs` brightens the view under the bed.
+What the local player carries moves to the `FirstPerson` layer, so the hands' light shows it instead of the flashlight.
+
+Furniture models have no colliders. Each is paired with an invisible `Solid` box, which is what the nav mesh, sight checks and physics use.
+Candles are baked. Only the hall, kitchen and landing ceiling lights, flashlights and ghost glows are real-time.
+Keep every baked light at least 15 cm from walls and furniture. One that almost touches a surface throws stray bright patches around the room, in new places on each bake.
+Speed on phones: occlusion culling hides the rooms and storeys out of view, with walls, floors, ceilings and stairs as the things that hide. It needs `com.unity.modules.umbra` in `Packages/manifest.json`; without it the Editor still culls but builds silently don't.
+`LightingBaker.LimitFlashlightShadows` stops small and finely modelled things from casting flashlight shadows; the shadow distance is in `ProjectSetup.cs`.
+The visible steps have no colliders; an invisible ramp over each flight carries players, loot and the nav mesh.
+Hanging cloth (`ProceduralMesh.Curtain`) has its own back. Don't use `_Cull 0` for cloth: the back side would be lit wrongly and look black.
+Tests find rooms and hiding spots from the plan and the scene (`Hideout("Pantry")`, `InFrontOf(spot)`), not from fixed positions. `StoreyTests` covers the stairs and ghosts on other floors.
+
+## Commands
+
+Close the Editor first; batch mode can't open a project that is already open.
+
+```sh
+U=/Applications/Unity/Hub/Editor/6000.3.31f1/Unity.app/Contents/MacOS/Unity
+
+# Re-bake the scene, materials, project settings and light (about 2 minutes). Needs graphics: no -nographics.
+$U -batchmode -quit -projectPath . -executeMethod NightHaul.EditorTools.SceneBaker.Rebuild -logFile -
+
+# The same without baked light, for trying out a layout (about 15 s). Bake properly before committing.
+$U -batchmode -quit -projectPath . -executeMethod NightHaul.EditorTools.SceneBaker.RebuildUnlit -logFile -
+
+# Tests (no -quit with -runTests). Exit code 0 = all passed.
+$U -batchmode -nographics -projectPath . -runTests -testPlatform EditMode -testResults Logs/editmode.xml -logFile Logs/editmode.log
+$U -batchmode -nographics -projectPath . -runTests -testPlatform PlayMode -testResults Logs/playmode.xml -logFile Logs/playmode.log
+
+# Screenshots (2400x1080) to .context/screenshots. Needs graphics: no -nographics.
+$U -batchmode -projectPath . -runTests -testPlatform PlayMode -testFilter NightHaul.Tests.ScreenshotTour -testResults Logs/shots.xml -logFile Logs/shots.log
+
+# Make the ghosts' voices again (needs ffmpeg). With --all DIR it writes every take to listen to.
+python3 Tools/make_voices.py
+
+# Download the Poly Haven models and textures again (needs ffmpeg; skips files that exist)
+python3 Tools/fetch_assets.py
+
+# After moving walls or changing the occlusion settings: checks that culling never hides anything in view. Needs graphics.
+$U -batchmode -projectPath . -runTests -testPlatform PlayMode -testFilter NightHaul.Tests.OcclusionTests -testResults Logs/occlusion.xml -logFile Logs/occlusion.log
+
+# Android APK -> Builds/Android/NightHaul.apk
+$U -batchmode -nographics -quit -projectPath . -buildTarget Android -executeMethod NightHaul.EditorTools.BuildScripts.BuildAndroid -logFile Logs/android.log
+adb install -r Builds/Android/NightHaul.apk
+adb shell monkey -p com.example.nighthaul -c android.intent.category.LAUNCHER 1
+
+# iOS Simulator: Unity writes an Xcode project to Builds/iOS-Simulator, then xcodebuild builds it unsigned
+$U -batchmode -nographics -quit -projectPath . -buildTarget iOS -executeMethod NightHaul.EditorTools.BuildScripts.BuildIOSSimulator -logFile Logs/ios.log
+xcodebuild -project Builds/iOS-Simulator/Unity-iPhone.xcodeproj -scheme Unity-iPhone -configuration Debug \
+  -sdk iphonesimulator -derivedDataPath Builds/xcdd CODE_SIGNING_ALLOWED=NO build
+xcrun simctl install booted Builds/xcdd/Build/Products/Debug-iphonesimulator/NightHaul.app
+xcrun simctl launch booted com.example.nighthaul
+```
+
+`BuildIOSDevice` writes a device Xcode project to `Builds/iOS-Device`. Signing is left empty on purpose.
+
+## Play in the Editor
+
+Open `Assets/NightHaul/Scenes/Game.unity` and press Play. Click the Game view to capture the mouse.
+
+| Key | Action |
+|---|---|
+| WASD, mouse | move, look |
+| Shift | run |
+| C / Ctrl | crouch |
+| E / right-click | grab, drop, deliver, hide, come out |
+| Q / left-click | shove, or throw what you carry |
+| F | flashlight |
+| L | leave in the van |
+| Tab | next view while spectating |
+| Esc | free the cursor |
+
+To use the touch controls, switch them on in the pause menu, or use the Device Simulator.
+
+## Rules
+
+- Downloaded art must be free for commercial use without sign-in (CC0 or public domain first, MIT if needed). Add it to `Tools/fetch_assets.py` and `ThirdPartyNotices.txt`. No Asset Store. Voices are recordings under the same licences (adults only, list them in the notices); other sounds are synthesised.
+- No Fusion, Vivox or accounts yet. Don't add a networking abstraction in advance.
+- Bundle ID stays `com.example.nighthaul`. Never commit `Library/`, `Temp/`, `Builds/`, licences or signing details.
+- Don't write `.cs` files into `Assets/` while a batch Unity process is running; it compiles half-written files.

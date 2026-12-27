@@ -1,0 +1,11 @@
+{
+ "materials": [
+  {
+   "name": "brass_pan_01",
+   "diffuse": "brass_pan_01_diff_diff.jpg",
+   "mask": "brass_pan_01_arm_mask.png",
+   "normal": "brass_pan_01_nor_gl_nor.jpg",
+   "alpha": "OPAQUE"
+  }
+ ]
+}

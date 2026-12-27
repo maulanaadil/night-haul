@@ -1,0 +1,11 @@
+{
+ "materials": [
+  {
+   "name": "ClassicNightstand_01",
+   "diffuse": "ClassicNightstand_01_diff_diff.jpg",
+   "mask": "ClassicNightstand_01_arm_mask.png",
+   "normal": "ClassicNightstand_01_nor_gl_nor.jpg",
+   "alpha": "OPAQUE"
+  }
+ ]
+}
