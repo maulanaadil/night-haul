@@ -58,7 +58,7 @@ What the local player carries moves to the `FirstPerson` layer, so the hands' li
 
 Furniture models have no colliders. Each is paired with an invisible `Solid` box, which is what the nav mesh, sight checks and physics use.
 Candles are baked. Only the hall, kitchen and landing ceiling lights, flashlights and ghost glows are real-time.
-Keep every baked light at least 15 cm from walls and furniture. One that almost touches a surface throws stray bright patches around the room, in new places on each bake.
+Keep every baked light at least 15 cm from walls and furniture. `HouseLighting.ClearOfWalls` moves candle lights off the walls by itself, but not off furniture. One that almost touches a surface throws stray bright patches around the room, in new places on each bake.
 Speed on phones: occlusion culling hides the rooms and storeys out of view, with walls, floors, ceilings and stairs as the things that hide. It needs `com.unity.modules.umbra` in `Packages/manifest.json`; without it the Editor still culls but builds silently don't.
 `LightingBaker.LimitFlashlightShadows` stops small and finely modelled things from casting flashlight shadows; the shadow distance is in `ProjectSetup.cs`.
 The visible steps have no colliders; an invisible ramp over each flight carries players, loot and the nav mesh.
