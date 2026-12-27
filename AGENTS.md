@@ -25,9 +25,11 @@ The scene is generated. Change it in code, then re-bake. Don't hand-edit `Game.u
 - `HouseShell.cs` floors, walls, windows · `HouseStairs.cs` both flights and their rails · `HouseExterior.cs` roof, chimney, porch · `HouseYard.cs` garden, street, van
 - `HouseFurniture.cs` ground floor · `HouseUpstairs.cs` · `HouseBasement.cs` · `FurniturePieces.cs` the pieces they share, hiding spots included
 - `Game/World/HouseDecay.cs` what makes it abandoned: dust sheets, rubble, webs, blood, candles, dead trees
-- `HouseLighting.cs` lamps · `HouseDecay.Candles` where the candles stand · `LootVisuals.cs` item models · `HouseBuilder.cs` item places, player, teammate
+- `Game/World/HouseRot.cs` what the damp did: stained ceilings, puddles, peeling paper, fungus, roots, hair, the covered guest. Tables of places at the top; nothing has a collider
+- `HouseLighting.cs` lamps · `HouseDecay.Candles` where the candles stand, `BurntOut` the ones that give no light · `LootVisuals.cs` item models · `HouseBuilder.cs` item places, player, teammate
 - `Editor/PaletteBuilder.cs` materials and tints · `Editor/LightingBaker.cs` sky, post-processing, probes, bake quality, occlusion culling
 - `Editor/WallpaperPainter.cs` printed wallpaper, `PaintedWoodPainter.cs` trim and outside boards; each covers a fixed number of metres
+- `Editor/MouldPainter.cs` mould, ceiling stains, puddles, scratches, loose hair
 
 Characters are generated too, during the bake, into `Art/Generated`:
 
@@ -44,7 +46,13 @@ The ghosts' voices are real CC0 recordings, made into `Art/ThirdParty/FSD50K` by
 The heartbeat, creaks and wind are synthesised during the bake into `Art/Generated/Audio`: `Editor/Audio/HauntSounds.cs` has the recipes, `SoundTrack.cs` the instrument, `AudioBaker.cs` the import settings.
 `Game/Ghosts/GhostVoice.cs` decides when a ghost speaks, `DangerSense.cs` plays the heartbeat. Small effects (steps, grabs, clicks) are made at run time in `SoundBank.cs`.
 
+Mould is part of the surfaces: `PaletteBuilder.GrowMould` puts it in each material's detail map with a strength per material. It adds no draw calls, so change those numbers before adding stain cards.
+Wall mould climbs from the floor and hangs from the ceiling, so its texture is exactly one storey high. Pass `place` to `HouseParts.Box` for pieces of a wall, or the pattern restarts at every door.
+New see-through marks and small props belong in the material list in `LightingBaker.LimitFlashlightShadows`.
+
 Round tuning (time, target, ghost timing) is in `Core/RoundConfig.cs`. To move the first ghost, change `FirstGhostDelaySeconds` there; no re-bake needed.
+How dark the house is: ambient, candles, moon and fog in `HouseLighting.cs`; contrast, tint and vignette in `LightingBaker.AddVolume`. Don't darken with `postExposure`: it dims the flashlight too.
+After any change to the light, run the screenshots. With the flashlight on, loot, doorways and hiding spots must be easy to see; with it off (the `*-dark` pictures), doorways must still show.
 Light: `Game/Players/FlashlightBeam.cs` dims the flashlight up close, `DarkAdaptedEyes.cs` brightens the view under the bed.
 What the local player carries moves to the `FirstPerson` layer, so the hands' light shows it instead of the flashlight.
 
@@ -121,6 +129,9 @@ To use the touch controls, switch them on in the pause menu, or use the Device S
 
 ## Rules
 
+- Commits and PR titles follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/): `feat:`, `fix:`, `docs:`, `test:`, `chore:`. No attribution lines.
+- The repository is public. No personal details, local paths or keys in files, commits or PRs; commit with a GitHub no-reply address.
+- Baked files are large. Commit them once, when the look is final, not after every bake.
 - Downloaded art must be free for commercial use without sign-in (CC0 or public domain first, MIT if needed). Add it to `Tools/fetch_assets.py` and `ThirdPartyNotices.txt`. No Asset Store. Voices are recordings under the same licences (adults only, list them in the notices); other sounds are synthesised.
 - No Fusion, Vivox or accounts yet. Don't add a networking abstraction in advance.
 - Bundle ID stays `com.example.nighthaul`. Never commit `Library/`, `Temp/`, `Builds/`, licences or signing details.
