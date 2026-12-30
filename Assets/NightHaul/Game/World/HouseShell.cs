@@ -48,8 +48,6 @@ namespace NightHaul.Game
             HouseStairs.Build(Group(parent, "Stairs"), Group(parent, "Balustrades"), p);
         }
 
-        // ---------- floors and ceilings ----------
-
         static void Floor(Transform floors, HousePalette p, HousePlan.Room room)
         {
             var parent = Group(floors, room.Name + " Floor", Vector3.up * room.Y);
@@ -116,7 +114,6 @@ namespace NightHaul.Game
             }
         }
 
-        // ---------- walls ----------
         // Each wall: along X or Z, its fixed position, its span, then the finish on the low and high side.
         // A missing finish leaves that face out, because nobody can ever see it.
 
@@ -169,7 +166,6 @@ namespace NightHaul.Game
             Wall(right, p, true, 7f, 2f, 5.6f, p.DiningWall, p.LaundryWall, Opening.Door(3f, 4.6f));
             Wall(right, p, true, 7f, 5.6f, 8f, p.DiningWall, p.BathWall);
             Wall(right, p, false, 5.6f, 7f, 12f, p.LaundryWall, p.BathWall, Opening.Door(9.4f, 11f));
-            FrontDoor(middle, p);
         }
 
         static void UpstairsWalls(Transform walls, HousePalette p)
@@ -341,23 +337,35 @@ namespace NightHaul.Game
             }
         }
 
-        static void FrontDoor(Transform walls, HousePalette p)
+        /// <summary>Two leaves that swing out against the front of the house, and the block that holds players in while they are shut.</summary>
+        public static void BuildFrontDoor(Transform parent, HousePalette p)
         {
-            foreach (var side in new[] { -1f, 1f })
+            const float Height = 2.13f;
+            const float AboveDeck = 0.04f;
+            const float Outside = -0.17f;
+            const float Hinge = HousePlan.DoorwayHalfWidth + 0.02f;
+            var door = Group(parent, "Front Door");
+            var leaves = new Transform[2];
+            for (int i = 0; i < 2; i++)
             {
-                // Both leaves stand open, folded back against the front of the house.
-                var leaf = Group(walls, "Front Door Leaf", new Vector3(side * 1.24f, 1.08f, -0.17f));
-                // One of them has come off its top hinge.
-                leaf.localRotation = Quaternion.Euler(0f, 0f, side > 0f ? -6f : 0f);
-                Trim(leaf, "Leaf", Vector3.zero, new Vector3(0.76f, 2.12f, 0.05f), p.DarkWood, turnGrain: true);
-                foreach (var y in new[] { -0.55f, 0.48f })
+                // Built shut: each leaf reaches from its hinge to the middle.
+                float inward = i == 0 ? 1f : -1f;
+                var leaf = leaves[i] = Group(door, "Front Door Leaf", new Vector3(-inward * Hinge, 0f, Outside));
+                float middle = inward * 0.405f;
+                Trim(leaf, "Leaf", new Vector3(middle, AboveDeck + Height * 0.5f, 0f), new Vector3(0.8f, Height, 0.05f), p.DarkWood, turnGrain: true);
+                foreach (var face in new[] { -1f, 1f })
                 {
-                    Trim(leaf, "Door Panel", new Vector3(0f, y, -0.032f), new Vector3(0.5f, y < 0f ? 0.7f : 0.95f, 0.02f), p.Panel, turnGrain: true);
+                    foreach (var (y, height) in new[] { (0.53f, 0.7f), (1.56f, 0.95f) })
+                    {
+                        Trim(leaf, "Door Panel", new Vector3(middle, y, face * 0.032f), new Vector3(0.5f, height, 0.02f), p.Panel, turnGrain: true);
+                    }
+                    Round(leaf, "Door Knob", new Vector3(inward * 0.74f, 1.02f, face * 0.025f), p.Brass,
+                        new Vector2(0f, 0f), new Vector2(0.03f, 0.005f), new Vector2(0.012f, 0.02f), new Vector2(0.03f, 0.045f), new Vector2(0.025f, 0.065f), new Vector2(0f, 0.072f))
+                        .transform.localRotation = Quaternion.Euler(face * 90f, 0f, 0f);
                 }
-                Round(leaf, "Door Knob", new Vector3(side * 0.31f, -0.06f, -0.025f), p.Brass,
-                    new Vector2(0f, 0f), new Vector2(0.03f, 0.005f), new Vector2(0.012f, 0.02f), new Vector2(0.03f, 0.045f), new Vector2(0.025f, 0.065f), new Vector2(0f, 0.072f))
-                    .transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
             }
+            var block = Solid(door, "Barrier", new Vector3(0f, 1.2f, -0.08f), new Vector3(1.8f, 2.4f, 0.2f)).GetComponent<BoxCollider>();
+            door.gameObject.AddComponent<FrontDoor>().Configure(leaves, block);
         }
     }
 }

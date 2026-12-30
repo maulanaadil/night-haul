@@ -31,10 +31,10 @@ namespace NightHaul.Core
             {
                 case GhostKind.Merah:
                     // Furious: quick to strike and slow to give up.
-                    return new GhostTuning { PatrolSpeed = 1.7f, SearchSpeed = 2.6f, ChaseSpeed = 4.4f, NoticeSeconds = 0.6f, SearchSeconds = 9f };
+                    return new GhostTuning { PatrolSpeed = 1.7f, SearchSpeed = 2.6f, ChaseSpeed = 4.4f, NoticeSeconds = 0.6f, SearchSeconds = 13f, PlacesToCheck = 3 };
                 case GhostKind.Hitam:
-                    // Patient: slower, but at home in the dark.
-                    return new GhostTuning { PatrolSpeed = 1.25f, ChaseSpeed = 3.4f, SightRangeDark = 9f, CloseSenseRange = 2.8f };
+                    // Patient: slower, but at home in the dark, and she hears every board.
+                    return new GhostTuning { PatrolSpeed = 1.25f, ChaseSpeed = 3.4f, SightRangeDark = 9f, CloseSenseRange = 2.8f, Hearing = 1.35f };
                 default:
                     return new GhostTuning();
             }

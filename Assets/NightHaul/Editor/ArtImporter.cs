@@ -9,7 +9,10 @@ namespace NightHaul.EditorTools
     {
         public const string ThirdParty = "Assets/NightHaul/Art/ThirdParty/";
 
-        public override uint GetVersion() => 3;
+        /// <summary>The platforms that get small ASTC textures. The browser version has to run on phones as well.</summary>
+        public static readonly string[] CompactTexturePlatforms = { "Android", "iPhone", "WebGL" };
+
+        public override uint GetVersion() => 4;
 
         void OnPreprocessTexture()
         {
@@ -25,7 +28,7 @@ namespace NightHaul.EditorTools
             importer.mipmapEnabled = true;
             importer.streamingMipmaps = true;
             importer.anisoLevel = assetPath.Contains("/Textures/") ? 4 : 1;
-            foreach (var platform in new[] { "Android", "iPhone" })
+            foreach (var platform in CompactTexturePlatforms)
             {
                 importer.SetPlatformTextureSettings(new TextureImporterPlatformSettings
                 {

@@ -38,6 +38,7 @@ namespace NightHaul.Game
             HouseYard.BuildPlants(furniture, p);
             HouseYard.BuildVan(furniture, p);
             HouseLighting.Build(level.transform, p);
+            HouseShell.BuildFrontDoor(level.transform, p);
             BuildMarkers(level.transform);
             BuildItems(level.transform, p);
 
@@ -59,8 +60,6 @@ namespace NightHaul.Game
             session.Configure(surface, p.Ghost, p.Mover, player, zone, p.Audio, p.Logo);
             return level;
         }
-
-        // ---------- gameplay markers ----------
 
         static void BuildMarkers(Transform parent)
         {
@@ -146,8 +145,6 @@ namespace NightHaul.Game
                     break;
             }
         }
-
-        // ---------- characters ----------
 
         static PlayerAgent BuildPlayer(Transform parent, HousePalette p)
         {

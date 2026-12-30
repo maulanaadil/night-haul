@@ -15,5 +15,11 @@ namespace NightHaul.Core
 
         /// <summary>Time between each ghost after the first.</summary>
         public float GhostIntervalSeconds = 75f;
+
+        /// <summary>How long the front door stays shut after a ghost arrives. 0 leaves it open.</summary>
+        public float FrontDoorShutSeconds = 20f;
+
+        /// <summary>The door never shuts if it would open again with less than this left.</summary>
+        public float FrontDoorOpenAtEndSeconds = 40f;
     }
 }

@@ -81,6 +81,9 @@ namespace NightHaul.EditorTools
             PlayerSettings.iOS.targetOSVersionString = "15.0";
             PlayerSettings.iOS.appleEnableAutomaticSigning = false;
             PlayerSettings.iOS.appleDeveloperTeamID = string.Empty;
+
+            PlayerSettings.WebGL.template = "PROJECT:NightHaul";
+            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
         }
 
         static void ApplyLayers()

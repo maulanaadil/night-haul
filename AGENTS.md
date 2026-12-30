@@ -43,12 +43,19 @@ First-person hands are on the `FirstPerson` layer with their own light, so the f
 Menu **Night Haul > Preview Characters** takes studio shots of both characters without a bake.
 
 The ghosts' voices are real CC0 recordings, made into `Art/ThirdParty/FSD50K` by `Tools/make_voices.py`. It lists several takes per voice; the first is used. Run it, then re-bake.
+Footsteps and the front door are real CC0 recordings too, cut by `Tools/make_steps.py` from the same collection. Several cuts per floor (`StepWood-1`, `-2`...); add or remove numbers freely, the bake picks up what is there.
+`Game/Players/Footsteps.cs` chooses them with `HousePlan.SurfaceAt`, and makes each step a noise for the ghosts. A new hard-floored room must be listed there.
 The heartbeat, creaks and wind are synthesised during the bake into `Art/Generated/Audio`: `Editor/Audio/HauntSounds.cs` has the recipes, `SoundTrack.cs` the instrument, `AudioBaker.cs` the import settings.
-`Game/Ghosts/GhostVoice.cs` decides when a ghost speaks, `DangerSense.cs` plays the heartbeat. Small effects (steps, grabs, clicks) are made at run time in `SoundBank.cs`.
+`Game/Ghosts/GhostVoice.cs` decides when a ghost speaks, `DangerSense.cs` plays the heartbeat. Small effects (grabs, clicks) are made at run time in `SoundBank.cs`.
 
 Mould is part of the surfaces: `PaletteBuilder.GrowMould` puts it in each material's detail map with a strength per material. It adds no draw calls, so change those numbers before adding stain cards.
 Wall mould climbs from the floor and hangs from the ceiling, so its texture is exactly one storey high. Pass `place` to `HouseParts.Box` for pieces of a wall, or the pattern restarts at every door.
 New see-through marks and small props belong in the material list in `LightingBaker.LimitFlashlightShadows`.
+
+How ghosts think is in `Core/GhostBrain.cs`, their numbers in `GhostTuning.cs` and `GhostKind.cs`: they pause and look around on patrol, follow sounds, guess where you were heading, stare at hiding places near a clue and come back to it later. Someone hidden is never seen or touched; the HUD promises that, so keep it.
+What they hear is in `NoiseRules` (walking 3.5 m, running 8.5 m, crouching nothing; a floor in between counts 2.5 times). A ghost that starts a chase calls the others.
+When a ghost arrives on schedule and someone is inside, `Game/Ghosts/GhostArrival.cs` lets her in at the front door, which slams and holds players for `FrontDoorShutSeconds` (`Game/World/FrontDoor.cs`). `SpawnGhost` alone, as tests use it, never touches the door.
+The front door is not under `World`: it moves, so it is neither static nor in the nav mesh, and ghosts pass through it.
 
 Round tuning (time, target, ghost timing) is in `Core/RoundConfig.cs`. To move the first ghost, change `FirstGhostDelaySeconds` there; no re-bake needed.
 How dark the house is: ambient, candles, moon and fog in `HouseLighting.cs`; contrast, tint and vignette in `LightingBaker.AddVolume`. Don't darken with `postExposure`: it dims the flashlight too.
@@ -89,6 +96,9 @@ $U -batchmode -projectPath . -runTests -testPlatform PlayMode -testFilter NightH
 # Make the ghosts' voices again (needs ffmpeg). With --all DIR it writes every take to listen to.
 python3 Tools/make_voices.py
 
+# Cut the footsteps and the front door again (needs ffmpeg). Give it a folder to write there and listen first.
+python3 Tools/make_steps.py
+
 # Download the Poly Haven models and textures again (needs ffmpeg; skips files that exist)
 python3 Tools/fetch_assets.py
 
@@ -110,6 +120,18 @@ xcrun simctl launch booted com.example.nighthaul
 
 `BuildIOSDevice` writes a device Xcode project to `Builds/iOS-Device`. Signing is left empty on purpose.
 
+```sh
+# Web -> Builds/Web. Needs Web Build Support for this Unity version.
+$U -batchmode -nographics -quit -projectPath . -buildTarget WebGL -executeMethod NightHaul.EditorTools.BuildScripts.BuildWeb -logFile Logs/web.log
+
+# Serve it to this computer and to phones on the same Wi-Fi; prints both links. A plain file server won't do: the files are gzipped.
+python3 Tools/serve_web.py
+```
+
+The web build has its own page, `Assets/WebGLTemplates/NightHaul/index.html`: loading bar, error messages, and a "turn your phone" notice, because iPhones don't let a page lock the rotation.
+Its textures use the same small ASTC formats as the phone apps (`ArtImporter.CompactTexturePlatforms`). Computers without ASTC support unpack them, which takes more memory.
+On the web `Touchscreen.current` is always set; use `Application.isMobilePlatform` to tell phones from computers. Browsers have no low-pass filter, so ghosts don't sound muffled behind walls.
+
 ## Play in the Editor
 
 Open `Assets/NightHaul/Scenes/Game.unity` and press Play. Click the Game view to capture the mouse.
@@ -118,7 +140,7 @@ Open `Assets/NightHaul/Scenes/Game.unity` and press Play. Click the Game view to
 |---|---|
 | WASD, mouse | move, look |
 | Shift | run |
-| C / Ctrl | crouch |
+| C / Ctrl | crouch: slow, but ghosts can't hear you |
 | E / right-click | grab, drop, deliver, hide, come out |
 | Q / left-click | shove, or throw what you carry |
 | F | flashlight |
@@ -133,7 +155,7 @@ To use the touch controls, switch them on in the pause menu, or use the Device S
 - Commits and PR titles follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/): `feat:`, `fix:`, `docs:`, `test:`, `chore:`. No attribution lines.
 - The repository is public. No personal details, local paths or keys in files, commits or PRs; commit with a GitHub no-reply address.
 - Baked files are large. Commit them once, when the look is final, not after every bake.
-- Downloaded art must be free for commercial use without sign-in (CC0 or public domain first, MIT if needed). Add it to `Tools/fetch_assets.py` and `ThirdPartyNotices.txt`. No Asset Store. Voices are recordings under the same licences (adults only, list them in the notices); other sounds are synthesised.
+- Downloaded art must be free for commercial use without sign-in (CC0 or public domain first, MIT if needed). Add it to `Tools/fetch_assets.py` and `ThirdPartyNotices.txt`. No Asset Store. Voices, footsteps and doors are recordings under the same licences (voices of adults only, list all of them in the notices); other sounds are synthesised.
 - No Fusion, Vivox or accounts yet. Don't add a networking abstraction in advance.
 - Bundle ID stays `com.example.nighthaul`. Never commit `Library/`, `Temp/`, `Builds/`, licences or signing details.
 - Don't write `.cs` files into `Assets/` while a batch Unity process is running; it compiles half-written files.

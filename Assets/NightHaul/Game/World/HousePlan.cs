@@ -3,6 +3,15 @@ using UnityEngine;
 
 namespace NightHaul.Game
 {
+    /// <summary>What a foot lands on.</summary>
+    public enum Surface
+    {
+        Wood,
+        Stairs,
+        Hard,
+        Garden,
+    }
+
     /// <summary>The floor plan: three storeys, their rooms, and the strip the stairs run in. X and Z are the same on every storey.</summary>
     public static class HousePlan
     {
@@ -16,6 +25,13 @@ namespace NightHaul.Game
 
         /// <summary>Hall side of the stairs. Both flights rise towards the back between here and the wall at x = 2.</summary>
         public static readonly Rect Stairs = Rect.MinMaxRect(0.3f, 3.4f, 2f, 7.6f);
+
+        /// <summary>The front doorway, in the middle of the wall at z = 0.</summary>
+        public const float DoorwayHalfWidth = 0.8f;
+
+        public static readonly Rect Porch = Rect.MinMaxRect(-2.7f, -2.2f, 2.7f, 0f);
+        public const float PathHalfWidth = 0.9f;
+        public const float DriveEdge = -6f;
 
         public readonly struct Room
         {
@@ -58,6 +74,32 @@ namespace NightHaul.Game
         public static float HeightOf(int level) => level * StoreyHeight;
 
         public static string NameOf(int level) => level == Basement ? "Basement" : level == Ground ? "Ground" : "Upstairs";
+
+        public static bool IsInside(Vector3 place) =>
+            place.x > Left && place.x < Right && place.z > 0f && place.z < Back;
+
+        /// <summary>The surface under someone's feet.</summary>
+        public static Surface SurfaceAt(Vector3 feet)
+        {
+            const float StepsBegin = 0.2f;
+            var at = new Vector2(feet.x, feet.z);
+            if (!IsInside(feet))
+            {
+                bool porch = Porch.Contains(at);
+                return porch ? Surface.Wood : Mathf.Abs(at.x) < PathHalfWidth || at.y < DriveEdge ? Surface.Hard : Surface.Garden;
+            }
+            int level = Mathf.RoundToInt(feet.y / StoreyHeight);
+            if (Stairs.Contains(at) && Mathf.Abs(feet.y - HeightOf(level)) > StepsBegin)
+            {
+                return Surface.Stairs;
+            }
+            if (level == Basement)
+            {
+                return Surface.Hard;
+            }
+            string room = Rooms.FirstOrDefault(r => r.Level == level && r.Floor.Contains(at)).Name;
+            return room is "Kitchen" or "Washroom" or "Bathroom" or "Laundry" ? Surface.Hard : Surface.Wood;
+        }
 
         public static Room Find(string name) => Rooms.First(r => r.Name == name);
     }

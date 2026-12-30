@@ -16,6 +16,7 @@ namespace NightHaul.EditorTools
         public const string IOSSimulatorPath = "Builds/iOS-Simulator";
         public const string IOSDevicePath = "Builds/iOS-Device";
         public const string AndroidPath = "Builds/Android/NightHaul.apk";
+        public const string WebPath = "Builds/Web";
 
         static string[] Scenes()
         {
@@ -57,6 +58,14 @@ namespace NightHaul.EditorTools
             EditorUserBuildSettings.buildAppBundle = false;
             Directory.CreateDirectory(Path.GetDirectoryName(AndroidPath));
             Build(BuildTarget.Android, AndroidPath, BuildOptions.Development);
+        }
+
+        [MenuItem("Night Haul/Build/Web")]
+        public static void BuildWeb()
+        {
+            // Phones can't read the desktop texture formats; the browser would unpack every texture and run out of memory.
+            EditorUserBuildSettings.webGLBuildSubtarget = WebGLTextureSubtarget.ASTC;
+            Build(BuildTarget.WebGL, WebPath, BuildOptions.None);
         }
 
         static void Build(BuildTarget target, string path, BuildOptions options)

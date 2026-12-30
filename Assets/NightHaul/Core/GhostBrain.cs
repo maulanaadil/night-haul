@@ -12,137 +12,47 @@ namespace NightHaul.Core
         Search,
     }
 
-    public sealed class GhostTuning
-    {
-        public float PatrolSpeed = 1.5f;
-        public float SearchSpeed = 2.3f;
-        public float ChaseSpeed = 3.7f;
-        public float NoticeSeconds = 0.8f;
-        public float LoseSightSeconds = 1.2f;
-        public float SearchSeconds = 7f;
-        public float SearchRadius = 3.5f;
-        public float TouchRadius = 0.9f;
-
-        public float SightRangeDark = 7f;
-        public float SightRangeFlashlight = 14f;
-        public float CrouchSightFactor = 0.6f;
-        public float FieldOfViewDegrees = 120f;
-        public float CloseSenseRange = 2.2f;
-
-        /// <summary>How often a patrol moves on within the same storey instead of taking the stairs.</summary>
-        public float StayOnFloorChance = 0.75f;
-    }
-
-    /// <summary>What a ghost sensed this tick. Built by the engine side (raycasts, distances).</summary>
-    public struct GhostPercept
-    {
-        public float DeltaTime;
-        public Vector3 Position;
-        public bool ReachedDestination;
-
-        public int VisibleTargetId;
-        public Vector3 VisibleTargetPosition;
-
-        public bool HeardNoise;
-        public Vector3 NoisePosition;
-
-        public int NearestTargetId;
-        public float NearestTargetDistance;
-
-        public static GhostPercept Empty(Vector3 position, float deltaTime) => new GhostPercept
-        {
-            DeltaTime = deltaTime,
-            Position = position,
-            VisibleTargetId = -1,
-            NearestTargetId = -1,
-            NearestTargetDistance = float.MaxValue,
-        };
-    }
-
-    /// <summary>What the ghost wants to do this tick. The engine side moves it there.</summary>
-    public struct GhostIntent
-    {
-        public GhostState State;
-        public bool HasDestination;
-        public Vector3 Destination;
-        public float Speed;
-        public bool HasLookTarget;
-        public Vector3 LookTarget;
-        public int ChaseTargetId;
-        public int KillTargetId;
-    }
-
-    /// <summary>Whether a ghost can see a player. Line of sight is checked by the engine.</summary>
-    public static class GhostSenses
-    {
-        public static float SightRange(GhostTuning tuning, bool targetFlashlightOn, bool targetCrouched)
-        {
-            float range = targetFlashlightOn ? tuning.SightRangeFlashlight : tuning.SightRangeDark;
-            return targetCrouched ? range * tuning.CrouchSightFactor : range;
-        }
-
-        public static bool CanSee(GhostTuning tuning, Vector3 ghostPosition, Vector3 ghostForward, Vector3 targetPosition,
-            bool targetFlashlightOn, bool targetCrouched, bool targetHidden, bool hasLineOfSight)
-        {
-            if (targetHidden || !hasLineOfSight)
-            {
-                return false;
-            }
-            var toTarget = targetPosition - ghostPosition;
-            toTarget.Y = 0f;
-            float distance = toTarget.Length();
-            if (distance <= tuning.CloseSenseRange)
-            {
-                return true;
-            }
-            if (distance > SightRange(tuning, targetFlashlightOn, targetCrouched))
-            {
-                return false;
-            }
-            var forward = new Vector3(ghostForward.X, 0f, ghostForward.Z);
-            if (forward.LengthSquared() < 1e-6f)
-            {
-                return true;
-            }
-            float cos = Vector3.Dot(Vector3.Normalize(forward), toTarget / distance);
-            float halfFov = tuning.FieldOfViewDegrees * 0.5f * (float)Math.PI / 180f;
-            return cos >= (float)Math.Cos(halfFov);
-        }
-    }
-
     /// <summary>
     /// Decision making for one ghost: patrol, notice, chase, search, and touch-kill.
+    /// She guesses where someone she lost was heading, follows what she hears, stops to stare at hiding places
+    /// near by, and comes back later to where she last had a clue.
     /// Deterministic for a given seed and percept sequence, so it can run on the master client only.
     /// </summary>
     public sealed class GhostBrain
     {
-        /// <summary>Two places closer in height than this are on the same storey.</summary>
-        const float SameFloor = 1.2f;
+        /// <summary>Faster than anyone can run: a jump like that says nothing about where they are heading.</summary>
+        const float FastestMove = 8f;
 
-        readonly IReadOnlyList<Vector3> patrolPoints;
+        readonly PatrolRoute route;
+        readonly IReadOnlyList<HidingPlace> hidingPlaces;
         readonly GhostTuning tuning;
         readonly Random random;
+        readonly Queue<HidingPlace> toCheck = new Queue<HidingPlace>();
 
-        int patrolIndex;
         float stateTime;
         bool noticedTarget;
         int targetId = -1;
         Vector3 stimulus;
         Vector3 lastKnownTargetPosition;
+        Vector3 heading;
         float timeSinceSeen;
         Vector3 searchCenter;
         Vector3 searchPoint;
+        float searchLimit;
+        bool checking;
+        Vector3 checkedPlace;
 
-        public GhostBrain(IReadOnlyList<Vector3> patrolPoints, GhostTuning tuning, int seed)
+        // While this runs she stands still and looks about.
+        float standingFor;
+        float lookAngle;
+        float lookSide;
+
+        public GhostBrain(IReadOnlyList<Vector3> patrolPoints, GhostTuning tuning, int seed, IReadOnlyList<HidingPlace> hidingPlaces = null)
         {
-            if (patrolPoints == null || patrolPoints.Count == 0)
-            {
-                throw new ArgumentException("A ghost needs at least one patrol point.", nameof(patrolPoints));
-            }
-            this.patrolPoints = patrolPoints;
             this.tuning = tuning ?? new GhostTuning();
+            this.hidingPlaces = hidingPlaces ?? Array.Empty<HidingPlace>();
             random = new Random(seed);
-            patrolIndex = random.Next(patrolPoints.Count);
+            route = new PatrolRoute(patrolPoints, this.tuning, random);
         }
 
         public GhostState State { get; private set; } = GhostState.Patrol;
@@ -152,9 +62,14 @@ namespace NightHaul.Core
 
         public event Action<GhostState, GhostState> StateChanged;
 
+        /// <summary>Sends her to look around a place, as if she had heard something there.</summary>
+        public void Investigate(Vector3 from, Vector3 where) => BeginSearch(from, where);
+
         public GhostIntent Tick(in GhostPercept p)
         {
             stateTime += p.DeltaTime;
+            route.Tick(p.DeltaTime);
+            standingFor = Math.Max(0f, standingFor - p.DeltaTime);
             bool sees = p.VisibleTargetId >= 0;
 
             switch (State)
@@ -186,9 +101,18 @@ namespace NightHaul.Core
             {
                 BeginNotice(false, -1, p.NoisePosition);
             }
-            else if (p.ReachedDestination || Apart(p.Position, patrolPoints[patrolIndex]) < 0.6f)
+            else if (checking)
             {
-                AdvancePatrol();
+                if (standingFor <= 0f)
+                {
+                    checking = false;
+                    route.Advance();
+                }
+            }
+            else if (p.ReachedDestination || PatrolRoute.Apart(p.Position, route.Stop) < 0.6f)
+            {
+                checking = true;
+                Stand(tuning.LookAroundSeconds * (0.6f + 0.8f * (float)random.NextDouble()));
             }
         }
 
@@ -197,9 +121,8 @@ namespace NightHaul.Core
             if (sees)
             {
                 noticedTarget = true;
-                targetId = p.VisibleTargetId;
+                Follow(p);
                 stimulus = p.VisibleTargetPosition;
-                lastKnownTargetPosition = p.VisibleTargetPosition;
             }
             else if (p.HeardNoise && !noticedTarget)
             {
@@ -212,11 +135,11 @@ namespace NightHaul.Core
             }
             if (noticedTarget && sees)
             {
-                BeginChase(p.VisibleTargetId, p.VisibleTargetPosition);
+                BeginChase();
             }
             else
             {
-                BeginSearch(noticedTarget ? lastKnownTargetPosition : stimulus);
+                BeginSearch(p.Position, noticedTarget ? Guess() : stimulus);
             }
         }
 
@@ -224,15 +147,21 @@ namespace NightHaul.Core
         {
             if (sees)
             {
-                targetId = p.VisibleTargetId;
-                lastKnownTargetPosition = p.VisibleTargetPosition;
+                Follow(p);
+                return;
+            }
+            if (p.HeardNoise)
+            {
+                // Out of sight, but she can hear where you went.
+                lastKnownTargetPosition = p.NoisePosition;
+                heading = Vector3.Zero;
                 timeSinceSeen = 0f;
                 return;
             }
             timeSinceSeen += p.DeltaTime;
             if (timeSinceSeen >= tuning.LoseSightSeconds || p.ReachedDestination)
             {
-                BeginSearch(lastKnownTargetPosition);
+                BeginSearch(p.Position, Guess());
             }
         }
 
@@ -240,25 +169,50 @@ namespace NightHaul.Core
         {
             if (sees)
             {
-                BeginChase(p.VisibleTargetId, p.VisibleTargetPosition);
+                heading = Vector3.Zero;
+                Follow(p);
+                BeginChase();
                 return;
             }
             if (p.HeardNoise)
             {
-                searchCenter = p.NoisePosition;
-                searchPoint = p.NoisePosition;
-                stateTime = 0f;
+                PlanSearch(p.Position, p.NoisePosition);
                 return;
             }
-            if (stateTime >= tuning.SearchSeconds)
+            if (standingFor > 0f)
+            {
+                return;
+            }
+            if (stateTime >= searchLimit)
             {
                 BeginPatrol(p.Position);
                 return;
             }
-            if (p.ReachedDestination || Apart(p.Position, searchPoint) < 0.5f)
+            if (p.ReachedDestination || PatrolRoute.Apart(p.Position, searchPoint) < 0.5f)
             {
-                searchPoint = searchCenter + RandomOffset(tuning.SearchRadius);
+                SearchOn();
             }
+        }
+
+        /// <summary>At each stop she first stares, then moves on: hiding places near the clue, then anywhere around it.</summary>
+        void SearchOn()
+        {
+            if (checking)
+            {
+                checking = false;
+                Stand(tuning.StareSeconds);
+                return;
+            }
+            if (toCheck.Count > 0)
+            {
+                var place = toCheck.Dequeue();
+                searchPoint = place.Stand;
+                checkedPlace = place.Inside;
+                checking = true;
+                return;
+            }
+            checkedPlace = searchCenter;
+            searchPoint = searchCenter + RandomOffset(tuning.SearchRadius);
         }
 
         GhostIntent BuildIntent(in GhostPercept p)
@@ -272,9 +226,11 @@ namespace NightHaul.Core
             switch (State)
             {
                 case GhostState.Patrol:
-                    intent.HasDestination = true;
-                    intent.Destination = patrolPoints[patrolIndex];
+                    intent.HasDestination = !checking;
+                    intent.Destination = route.Stop;
                     intent.Speed = tuning.PatrolSpeed;
+                    intent.HasLookTarget = checking;
+                    intent.LookTarget = LookAbout(p.Position);
                     break;
                 case GhostState.Notice:
                     intent.HasLookTarget = true;
@@ -282,16 +238,35 @@ namespace NightHaul.Core
                     break;
                 case GhostState.Chase:
                     intent.HasDestination = true;
-                    intent.Destination = lastKnownTargetPosition;
+                    intent.Destination = Guess();
                     intent.Speed = tuning.ChaseSpeed;
+                    intent.HasLookTarget = true;
+                    intent.LookTarget = lastKnownTargetPosition;
                     break;
                 case GhostState.Search:
-                    intent.HasDestination = true;
+                    intent.HasDestination = standingFor <= 0f;
                     intent.Destination = searchPoint;
                     intent.Speed = tuning.SearchSpeed;
+                    intent.HasLookTarget = true;
+                    intent.LookTarget = checkedPlace;
                     break;
             }
             return intent;
+        }
+
+        /// <summary>Where the target is by now. Someone out of sight probably kept going for a moment.</summary>
+        Vector3 Guess() => lastKnownTargetPosition + heading * Math.Min(timeSinceSeen, tuning.GuessSeconds);
+
+        void Follow(in GhostPercept p)
+        {
+            var step = p.VisibleTargetPosition - lastKnownTargetPosition;
+            bool sameTarget = targetId == p.VisibleTargetId && p.DeltaTime > 0f;
+            var speed = sameTarget ? step / p.DeltaTime : Vector3.Zero;
+            speed.Y = 0f;
+            heading = speed.Length() > FastestMove ? Vector3.Zero : Vector3.Lerp(heading, speed, 0.3f);
+            targetId = p.VisibleTargetId;
+            lastKnownTargetPosition = p.VisibleTargetPosition;
+            timeSinceSeen = 0f;
         }
 
         void BeginNotice(bool isTarget, int id, Vector3 where)
@@ -300,60 +275,58 @@ namespace NightHaul.Core
             targetId = id;
             stimulus = where;
             lastKnownTargetPosition = where;
+            heading = Vector3.Zero;
+            timeSinceSeen = 0f;
             Enter(GhostState.Notice);
         }
 
-        void BeginChase(int id, Vector3 where)
+        void BeginChase()
         {
-            targetId = id;
-            lastKnownTargetPosition = where;
             timeSinceSeen = 0f;
             Enter(GhostState.Chase);
         }
 
-        void BeginSearch(Vector3 center)
+        void BeginSearch(Vector3 from, Vector3 center)
         {
-            searchCenter = center;
-            searchPoint = center;
+            PlanSearch(from, center);
             Enter(GhostState.Search);
+        }
+
+        void PlanSearch(Vector3 from, Vector3 center)
+        {
+            searchCenter = searchPoint = checkedPlace = center;
+            route.Remember(center);
+            stateTime = 0f;
+            standingFor = 0f;
+            checking = false;
+            // The search itself starts once she gets there.
+            searchLimit = tuning.SearchSeconds + Math.Min(PatrolRoute.Apart(from, center) / tuning.SearchSpeed, tuning.LongestWalkSeconds);
+            toCheck.Clear();
+            foreach (var place in Nearest(hidingPlaces, center, tuning.CheckRadius, tuning.PlacesToCheck))
+            {
+                toCheck.Enqueue(place);
+            }
+        }
+
+        static List<HidingPlace> Nearest(IReadOnlyList<HidingPlace> places, Vector3 to, float within, int most)
+        {
+            var near = new List<HidingPlace>();
+            foreach (var place in places)
+            {
+                if (PatrolRoute.Apart(place.Stand, to) <= within)
+                {
+                    near.Add(place);
+                }
+            }
+            near.Sort((a, b) => PatrolRoute.Apart(a.Stand, to).CompareTo(PatrolRoute.Apart(b.Stand, to)));
+            return near.Count > most ? near.GetRange(0, most) : near;
         }
 
         void BeginPatrol(Vector3 from)
         {
             targetId = -1;
-            float best = float.MaxValue;
-            for (int i = 0; i < patrolPoints.Count; i++)
-            {
-                float d = Apart(from, patrolPoints[i]);
-                if (d < best)
-                {
-                    best = d;
-                    patrolIndex = i;
-                }
-            }
+            route.JoinAt(from);
             Enter(GhostState.Patrol);
-        }
-
-        void AdvancePatrol()
-        {
-            if (patrolPoints.Count == 1)
-            {
-                return;
-            }
-            bool stay = random.NextDouble() < tuning.StayOnFloorChance;
-            var choices = new List<int>();
-            for (int pass = 0; pass < 2 && choices.Count == 0; pass++)
-            {
-                for (int i = 0; i < patrolPoints.Count; i++)
-                {
-                    bool here = Math.Abs(patrolPoints[i].Y - patrolPoints[patrolIndex].Y) < SameFloor;
-                    if (i != patrolIndex && (here || !stay || pass > 0))
-                    {
-                        choices.Add(i);
-                    }
-                }
-            }
-            patrolIndex = choices[random.Next(choices.Count)];
         }
 
         void Enter(GhostState next)
@@ -361,10 +334,26 @@ namespace NightHaul.Core
             var previous = State;
             State = next;
             stateTime = 0f;
+            standingFor = 0f;
+            checking = false;
             if (previous != next)
             {
                 StateChanged?.Invoke(previous, next);
             }
+        }
+
+        void Stand(float seconds)
+        {
+            standingFor = seconds;
+            lookSide = random.NextDouble() < 0.5 ? -1f : 1f;
+            lookAngle = (float)(random.NextDouble() * Math.PI * 2.0);
+        }
+
+        /// <summary>Turns slowly through about a quarter circle while she stands.</summary>
+        Vector3 LookAbout(Vector3 from)
+        {
+            float angle = lookAngle + lookSide * standingFor * 0.9f;
+            return from + new Vector3((float)Math.Cos(angle), 0f, (float)Math.Sin(angle)) * 4f;
         }
 
         Vector3 RandomOffset(float radius)
@@ -372,32 +361,6 @@ namespace NightHaul.Core
             double angle = random.NextDouble() * Math.PI * 2.0;
             double r = radius * (0.4 + 0.6 * random.NextDouble());
             return new Vector3((float)(Math.Cos(angle) * r), 0f, (float)(Math.Sin(angle) * r));
-        }
-
-        /// <summary>Roughly how far there is to walk. A place one storey up or down is a trip by the stairs, not "here".</summary>
-        static float Apart(Vector3 a, Vector3 b)
-        {
-            var v = a - b;
-            float climb = Math.Max(0f, Math.Abs(v.Y) - SameFloor);
-            return (float)Math.Sqrt(v.X * v.X + v.Z * v.Z) + climb * 5f;
-        }
-    }
-
-    /// <summary>More ghosts over time, up to the configured cap.</summary>
-    public static class GhostSpawnSchedule
-    {
-        public static int DesiredCount(RoundConfig config, float elapsedSeconds)
-        {
-            if (elapsedSeconds < config.FirstGhostDelaySeconds || config.MaxGhosts <= 0)
-            {
-                return 0;
-            }
-            if (config.GhostIntervalSeconds <= 0f)
-            {
-                return config.MaxGhosts;
-            }
-            int count = 1 + (int)((elapsedSeconds - config.FirstGhostDelaySeconds) / config.GhostIntervalSeconds);
-            return Math.Min(count, config.MaxGhosts);
         }
     }
 }

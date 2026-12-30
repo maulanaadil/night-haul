@@ -1,3 +1,4 @@
+using NightHaul.Core;
 using UnityEngine;
 
 namespace NightHaul.Game
@@ -8,7 +9,7 @@ namespace NightHaul.Game
         UnderBed,
     }
 
-    /// <summary>A closet or a bed. While inside, ghosts cannot see or touch you.</summary>
+    /// <summary>A closet or a bed. While inside, ghosts cannot see or touch you, though one may stop in front and stare.</summary>
     public sealed class HidingSpot : MonoBehaviour
     {
         [SerializeField] HidingKind kind;
@@ -29,6 +30,13 @@ namespace NightHaul.Game
             label = displayLabel;
             viewPoint = view;
             exitPoint = exit;
+        }
+
+        /// <summary>A step back from where a player comes out, so she never stands on the way.</summary>
+        public HidingPlace SeenByGhosts()
+        {
+            var away = (exitPoint.position - transform.position).Flat().normalized;
+            return new HidingPlace((exitPoint.position + away * 0.7f).ToNumerics(), viewPoint.position.ToNumerics());
         }
 
         public bool TryOccupy(PlayerAgent agent)

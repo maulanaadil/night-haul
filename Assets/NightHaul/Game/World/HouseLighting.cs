@@ -15,7 +15,7 @@ namespace NightHaul.Game
             moon.transform.localRotation = Quaternion.LookRotation(new Vector3(0.5f, -0.62f, 0.6f));
             moon.type = LightType.Directional;
             moon.color = new Color(0.62f, 0.76f, 0.88f);
-            moon.intensity = 1.7f;
+            moon.intensity = 1.05f;
             moon.bounceIntensity = 2.5f;
             moon.shadows = LightShadows.Soft;
             Bake(moon);
@@ -23,20 +23,20 @@ namespace NightHaul.Game
             // Nobody pays the electricity bill: candles, a dying bulb in each hall and a kitchen lamp that won't settle.
             foreach (var candle in HouseDecay.Candles)
             {
-                Lamp(lights, "Candlelight", ClearOfWalls(candle) + new Vector3(0f, 0.5f, 0f), new Color(1f, 0.63f, 0.33f), 5.5f, 1.45f);
+                Lamp(lights, "Candlelight", ClearOfWalls(candle) + new Vector3(0f, 0.5f, 0f), new Color(1f, 0.63f, 0.33f), 5f, 0.9f);
             }
-            Lamp(lights, "Hall Glow", new Vector3(-0.85f, 2f, 5.3f), new Color(1f, 0.82f, 0.58f), 8f, 0.36f);
-            Lamp(lights, "Kitchen Glow", new Vector3(-5f, 2.2f, 9.3f), new Color(0.75f, 0.92f, 0.95f), 7f, 0.45f);
-            Lamp(lights, "Landing Glow", new Vector3(-0.85f, 5f, 6.6f), new Color(1f, 0.86f, 0.62f), 8f, 0.4f);
-            Lamp(lights, "Television Glow", new Vector3(-5.45f, 0.75f, 5.9f), new Color(0.62f, 0.76f, 1f), 5.5f, 0.9f);
-            Lamp(lights, "Boiler Glow", new Vector3(-4.7f, -2.4f, 10.05f), new Color(1f, 0.42f, 0.14f), 6f, 1.7f);
-            Lamp(lights, "Porch Glow", new Vector3(0f, 2.1f, -0.8f), new Color(1f, 0.8f, 0.52f), 6f, 0.35f);
-            Lamp(lights, "Street Light", HouseYard.StreetLamp + new Vector3(0f, 3.9f, 0.9f), new Color(1f, 0.8f, 0.5f), 15f, 1.9f);
-            Lamp(lights, "Van Light", new Vector3(0f, 2.2f, -7.4f), new Color(0.75f, 1f, 0.8f), 7f, 1.6f);
+            Lamp(lights, "Hall Glow", new Vector3(-0.85f, 2f, 5.3f), new Color(1f, 0.82f, 0.58f), 8f, 0.2f);
+            Lamp(lights, "Kitchen Glow", new Vector3(-5f, 2.2f, 9.3f), new Color(0.75f, 0.92f, 0.95f), 7f, 0.24f);
+            Lamp(lights, "Landing Glow", new Vector3(-0.85f, 5f, 6.6f), new Color(1f, 0.86f, 0.62f), 8f, 0.22f);
+            Lamp(lights, "Television Glow", new Vector3(-5.45f, 0.75f, 5.9f), new Color(0.62f, 0.76f, 1f), 5.5f, 0.6f);
+            Lamp(lights, "Boiler Glow", new Vector3(-4.7f, -2.4f, 10.05f), new Color(1f, 0.42f, 0.14f), 6f, 1.15f);
+            Lamp(lights, "Porch Glow", new Vector3(0f, 2.1f, -0.8f), new Color(1f, 0.8f, 0.52f), 6f, 0.24f);
+            Lamp(lights, "Street Light", HouseYard.StreetLamp + new Vector3(0f, 3.9f, 0.9f), new Color(1f, 0.8f, 0.5f), 15f, 1.2f);
+            Lamp(lights, "Van Light", new Vector3(0f, 2.2f, -7.4f), new Color(0.75f, 1f, 0.8f), 7f, 1.25f);
 
-            Flickering(lights, "Hall Light", new Vector3(-0.85f, 2.35f, 5.3f), new Color(1f, 0.8f, 0.55f), 2.3f, 0.45f);
-            Flickering(lights, "Kitchen Light", new Vector3(-5f, 2.2f, 9.3f), new Color(0.72f, 0.95f, 0.95f), 3f, 0.38f);
-            Flickering(lights, "Landing Light", new Vector3(-0.85f, 5.35f, 6.6f), new Color(1f, 0.86f, 0.62f), 2.6f, 0.48f);
+            Flickering(lights, "Hall Light", new Vector3(-0.85f, 2.35f, 5.3f), new Color(1f, 0.8f, 0.55f), 1.45f, 0.45f);
+            Flickering(lights, "Kitchen Light", new Vector3(-5f, 2.2f, 9.3f), new Color(0.72f, 0.95f, 0.95f), 1.8f, 0.38f);
+            Flickering(lights, "Landing Light", new Vector3(-0.85f, 5.35f, 6.6f), new Color(1f, 0.86f, 0.62f), 1.6f, 0.48f);
 
             var fittings = Group(parent, "Light Fittings");
             Model(fittings, p, "lantern_chandelier_01", new Vector3(5.2f, HousePlan.WallHeight, 3.8f), 0f, 0.8f).transform.localRotation *= Quaternion.Euler(9f, 0f, 7f);
@@ -54,10 +54,10 @@ namespace NightHaul.Game
             }
 
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.125f, 0.162f, 0.165f);
+            RenderSettings.ambientLight = new Color(0.066f, 0.088f, 0.092f);
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogColor = new Color(0.017f, 0.025f, 0.024f);
+            RenderSettings.fogColor = new Color(0.009f, 0.0135f, 0.0135f);
             RenderSettings.fogDensity = 0.055f;
         }
 
