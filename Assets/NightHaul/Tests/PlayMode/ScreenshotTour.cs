@@ -214,6 +214,49 @@ namespace NightHaul.Tests
         }
 
         [UnityTest]
+        public IEnumerator FrontDoor()
+        {
+            var outside = (new Vector3(0.9f, 0.05f, -3.6f), new Vector3(0f, 1.2f, 0f));
+            var inside = (new Vector3(-0.6f, 0.05f, 3.6f), new Vector3(0f, 1.1f, 0f));
+            yield return StandAndAim(outside.Item1, outside.Item2);
+            yield return new WaitForSeconds(0.6f);
+            yield return Capture("door-open-outside");
+            Player.Teleport(inside.Item1, 0f);
+            Player.LookAt(inside.Item2);
+            yield return new WaitForSeconds(0.6f);
+            yield return Capture("door-open-inside");
+            Session.FrontDoor.Shut(20f);
+            yield return new WaitForSeconds(0.8f);
+            yield return Capture("door-shut-inside");
+            Player.Teleport(outside.Item1, 0f);
+            Player.LookAt(outside.Item2);
+            yield return new WaitForSeconds(0.6f);
+            yield return Capture("door-shut-outside");
+        }
+
+        [UnityTest]
+        public IEnumerator GhostMoods()
+        {
+            Player.Teleport(new Vector3(-0.85f, 0.05f, 2.4f), 0f, 3f);
+            var ghost = Session.SpawnGhost(new Vector3(-0.85f, 0f, 5f), 180f);
+            yield return null;
+            ghost.enabled = false;
+            var figure = ghost.GetComponentInChildren<GhostFigure>();
+            foreach (var (name, state, look) in new[]
+            {
+                ("patrol", GhostState.Patrol, new Vector3(-6f, 1.4f, 4f)), ("search", GhostState.Search, new Vector3(4f, 1f, 3.4f)), ("chase", GhostState.Chase, new Vector3(-0.85f, 1.4f, 2.4f)),
+            })
+            {
+                figure.LookAt(look);
+                for (int i = 0; i < 40; i++)
+                {
+                    figure.Animate(state, 0.04f);
+                }
+                yield return Capture("ghost-" + name);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator Brightness()
         {
             int saved = GameSettings.Brightness;
@@ -303,8 +346,8 @@ namespace NightHaul.Tests
             // 4. Being chased in the hallway.
             Input.PressContext();
             yield return new WaitForSeconds(0.3f);
-            Bot.Wander = true;
-            Bot.Agent.GetComponent<UnityEngine.AI.NavMeshAgent>().Warp(new Vector3(-3.4f, 0f, 9.4f));
+            // The teammate stays upstairs, or she would go for them first.
+            Bot.Agent.GetComponent<UnityEngine.AI.NavMeshAgent>().Warp(new Vector3(4.4f, 3f, 2.6f));
             Player.Teleport(new Vector3(-0.8f, 0.05f, 2.5f), 0f, 2f);
             var ghost = SpawnGhostFacing(new Vector3(-0.8f, 0f, 9f), PlayerAgent.transform.position);
             float end = Time.time + 6f;

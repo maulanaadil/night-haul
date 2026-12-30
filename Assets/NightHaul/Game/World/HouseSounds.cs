@@ -13,6 +13,24 @@ namespace NightHaul.Game
         public AudioClip Caught;
         public AudioClip Creak;
         public AudioClip MenuLaugh;
+        public AudioClip DoorSlam;
+        public AudioClip DoorCreak;
+        public AudioClip[] StepsWood;
+        public AudioClip[] StepsRunning;
+        public AudioClip[] StepsStairs;
+        public AudioClip[] StepsHard;
+        public AudioClip[] StepsGarden;
+
+        public AudioClip[] StepsOn(Surface surface, bool running)
+        {
+            switch (surface)
+            {
+                case Surface.Hard: return StepsHard;
+                case Surface.Garden: return StepsGarden;
+                case Surface.Stairs when !running: return StepsStairs;
+                default: return running ? StepsRunning : StepsWood;
+            }
+        }
     }
 
     /// <summary>The empty house itself: wind and a drone all the time, and now and then a floorboard near you.</summary>

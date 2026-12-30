@@ -82,6 +82,7 @@ namespace NightHaul.Game
         {
             float time = Time.time;
             Frame(time);
+            figure.LookAt(View.transform.position);
             figure.Animate(GhostState.Patrol, Time.deltaTime);
             shownFor += Time.deltaTime;
             if (shownFor > 3f && !wasHeard)

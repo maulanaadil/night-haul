@@ -22,11 +22,11 @@ namespace NightHaul.EditorTools
             AssetDatabase.CreateAsset(bundle, BundlePath);
             foreach (var root in Roots(level.transform))
             {
-                bool isStatic = root.GetComponent<LootItem>() == null;
+                bool moves = root.GetComponent<LootItem>() != null || root.IsChildOf(level.transform.Find("Front Door"));
                 foreach (var group in Generated(root).GroupBy(f => (Material: f.GetComponent<Renderer>().sharedMaterial, f.GetComponent<Renderer>().shadowCastingMode)))
                 {
                     var mesh = Merge(root, group.ToList(), group.Key.Material, group.Key.shadowCastingMode);
-                    if (isStatic)
+                    if (!moves)
                     {
                         Unwrap(mesh);
                     }
@@ -48,6 +48,7 @@ namespace NightHaul.EditorTools
             }
             roots.Add(level.Find("Light Fittings"));
             roots.AddRange(level.Find("Loot").Cast<Transform>());
+            roots.AddRange(level.Find("Front Door").Cast<Transform>().Where(part => part.GetComponent<Collider>() == null));
             return roots;
         }
 

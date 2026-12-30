@@ -2,14 +2,13 @@ using UnityEngine;
 
 namespace NightHaul.Game
 {
-    /// <summary>Short effects synthesised the first time they are needed. The ghosts' voices are recorded by the scene baker instead.</summary>
+    /// <summary>Short effects synthesised the first time they are needed. Voices, footsteps and the front door are recordings; see <see cref="HauntAudio"/>.</summary>
     public static class SoundBank
     {
         const int Rate = 22050;
 
-        static AudioClip footstep, thud, chime, whoosh, hum, grab, hurt, click;
+        static AudioClip thud, chime, whoosh, hum, grab, hurt, click;
 
-        public static AudioClip Footstep => footstep ??= Make("footstep", 0.12f, (t, r) => Noise(r) * Decay(t, 30f) * 0.5f);
         public static AudioClip Thud => thud ??= Make("thud", 0.3f, (t, r) => (Mathf.Sin(t * 2f * Mathf.PI * 70f) * 0.8f + Noise(r) * 0.4f) * Decay(t, 14f));
         public static AudioClip Chime => chime ??= Make("chime", 0.7f, (t, r) => (Tone(t, 880f) * Gate(t, 0f, 0.35f) + Tone(t, 1320f) * Gate(t, 0.15f, 0.7f)) * Decay(t, 4f) * 0.45f);
         public static AudioClip Whoosh => whoosh ??= Make("whoosh", 0.25f, (t, r) => Noise(r) * Mathf.Sin(t / 0.25f * Mathf.PI) * 0.5f);
@@ -18,7 +17,7 @@ namespace NightHaul.Game
         public static AudioClip Click => click ??= Make("click", 0.09f, (t, r) => (Noise(r) * Decay(t, 160f) + Mathf.Sin(t * 2f * Mathf.PI * 145f) * Decay(t, 45f)) * 0.45f);
         public static AudioClip GhostHum => hum ??= Make("ghost-hum", 2f, (t, r) => (Tone(t, 55f) * 0.6f + Tone(t, 82.5f) * 0.3f + Noise(r) * 0.08f) * (0.7f + 0.3f * Mathf.Sin(t * Mathf.PI)), true);
 
-        public static void PlayAt(AudioClip clip, Vector3 position, float volume = 1f, float pitch = 1f)
+        public static void PlayAt(AudioClip clip, Vector3 position, float volume = 1f, float pitch = 1f, float reach = 25f)
         {
             var go = new GameObject("Sfx " + clip.name);
             go.transform.position = position;
@@ -28,7 +27,7 @@ namespace NightHaul.Game
             source.pitch = pitch;
             source.spatialBlend = 1f;
             source.minDistance = 1.5f;
-            source.maxDistance = 25f;
+            source.maxDistance = reach;
             source.rolloffMode = AudioRolloffMode.Linear;
             source.Play();
             Object.Destroy(go, clip.length / Mathf.Max(0.1f, pitch) + 0.1f);

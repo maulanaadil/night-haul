@@ -30,8 +30,9 @@ namespace NightHaul.Game
         GhostBrain brain;
         GameSession session;
         AudioSource hum;
-        float lastHeard;
-        Vector3 lastDestination = new Vector3(float.MaxValue, 0f, 0f);
+        int lastHeard;
+        bool underWay;
+        Vector3 lastDestination;
 
         public GhostKind Kind { get; private set; }
         public string DisplayName => GhostKinds.NameOf(Kind);
@@ -59,7 +60,7 @@ namespace NightHaul.Game
             glow.color = looks[(int)kind].Glow;
         }
 
-        public void Init(GameSession owner, IReadOnlyList<System.Numerics.Vector3> patrolPoints, GhostKind kind, int seed)
+        public void Init(GameSession owner, IReadOnlyList<System.Numerics.Vector3> patrolPoints, IReadOnlyList<HidingPlace> hidingPlaces, GhostKind kind, int seed)
         {
             session = owner;
             Wear(kind);
@@ -72,7 +73,7 @@ namespace NightHaul.Game
             agent.autoBraking = true;
             agent.obstacleAvoidanceType = ObstacleAvoidanceType.LowQualityObstacleAvoidance;
 
-            brain = new GhostBrain(patrolPoints, GhostKinds.Tuning(kind), seed);
+            brain = new GhostBrain(patrolPoints, GhostKinds.Tuning(kind), seed, hidingPlaces);
             brain.StateChanged += OnStateChanged;
             History.Add(brain.State);
 
@@ -86,8 +87,11 @@ namespace NightHaul.Game
             hum.volume = 0.35f;
             hum.Play();
             voice.Begin(looks[(int)kind]);
-            lastHeard = Time.time;
+            lastHeard = session.Noise.Latest;
         }
+
+        /// <summary>Sends her to look around a place.</summary>
+        public void Investigate(Vector3 where) => brain.Investigate(transform.position.ToNumerics(), where.ToNumerics());
 
         void Update()
         {
@@ -108,7 +112,7 @@ namespace NightHaul.Game
             var percept = Sense();
             var intent = brain.Tick(percept);
             Act(intent);
-            Animate();
+            Animate(intent);
             voice.Tick(brain.State);
 
             if (intent.KillTargetId >= 0)
@@ -125,7 +129,7 @@ namespace NightHaul.Game
         {
             var position = transform.position;
             var percept = GhostPercept.Empty(position.ToNumerics(), Time.deltaTime);
-            percept.ReachedDestination = agent.isOnNavMesh && !agent.pathPending &&
+            percept.ReachedDestination = underWay && agent.isOnNavMesh && !agent.pathPending &&
                 (agent.pathStatus == NavMeshPathStatus.PathInvalid || agent.remainingDistance <= agent.stoppingDistance + 0.15f);
 
             var eye = position + Vector3.up * EyeHeight;
@@ -159,12 +163,12 @@ namespace NightHaul.Game
                 }
             }
 
-            if (session.Noise.TryHear(position, lastHeard, out var noise))
+            if (session.Noise.TryHear(this, brain.Tuning.Hearing, lastHeard, out var noise))
             {
                 percept.HeardNoise = true;
                 percept.NoisePosition = noise.ToNumerics();
             }
-            lastHeard = Time.time;
+            lastHeard = session.Noise.Latest;
             return percept;
         }
 
@@ -190,7 +194,7 @@ namespace NightHaul.Game
             agent.isStopped = false;
             agent.speed = intent.Speed;
             var destination = intent.Destination.ToUnity();
-            if ((destination - lastDestination).sqrMagnitude > RepathDistance * RepathDistance || !agent.hasPath && !agent.pathPending)
+            if (!underWay || (destination - lastDestination).sqrMagnitude > RepathDistance * RepathDistance || !agent.hasPath && !agent.pathPending)
             {
                 if (NavMesh.SamplePosition(destination, out var hit, 2f, NavMesh.AllAreas))
                 {
@@ -198,11 +202,13 @@ namespace NightHaul.Game
                 }
                 agent.SetDestination(destination);
                 lastDestination = intent.Destination.ToUnity();
+                underWay = true;
             }
         }
 
-        void Animate()
+        void Animate(in GhostIntent intent)
         {
+            figure.LookAt(intent.HasLookTarget ? intent.LookTarget.ToUnity() + Vector3.up * 1.2f : (Vector3?)null);
             figure.Animate(brain.State, Time.deltaTime);
             glow.color = Color.Lerp(glow.color, StateColor(brain.State), 6f * Time.deltaTime);
             glow.intensity = brain.State == GhostState.Chase ? 2.2f + Mathf.Sin(Time.time * 20f) * 0.6f : 1.1f;

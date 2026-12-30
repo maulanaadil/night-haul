@@ -10,6 +10,8 @@ A first-person horror game for phones. Break into an abandoned house, carry the 
 
 - **Haul $1,200 of loot in 6 minutes.** Items only count once they reach the van. Heavy ones slow you down.
 - **Three ghosts hunt you.** They are kuntilanak, from Indonesian folklore. The first arrives after 40 seconds, and each one moves and hunts differently. One touch kills.
+- **The door slams shut.** When a ghost comes in while you are inside, the front door shuts behind her for 20 seconds. Hide.
+- **They listen.** Ghosts hear running from far away and walking when they are close. Crouch and you make no sound.
 - **You can't fight them.** Hide, run, or throw something to draw them away with the noise. Running is loud, and your flashlight makes you easier to see.
 - **Get out in time.** Leave in the van with enough loot to win. You lose if time runs out or everyone is dead.
 
@@ -90,6 +92,6 @@ Commits follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.
 
 ## Credits
 
-Models and textures come from [Poly Haven](https://polyhaven.com), the globe map from NASA, the ghosts' head and hands from [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), the fonts from [Dot Colon](https://dotcolon.net) and the ghosts' voices from [FSD50K](https://zenodo.org/records/4060432). Sources and licences are listed in [ThirdPartyNotices.txt](Assets/StreamingAssets/ThirdPartyNotices.txt).
+Models and textures come from [Poly Haven](https://polyhaven.com), the globe map from NASA, the ghosts' head and hands from [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), the fonts from [Dot Colon](https://dotcolon.net) and the ghosts' voices, footsteps and door from [FSD50K](https://zenodo.org/records/4060432). Sources and licences are listed in [ThirdPartyNotices.txt](Assets/StreamingAssets/ThirdPartyNotices.txt).
 
 Those licences cover only the third-party work. The project's own code, design and artwork have no licence, so no permission is given to reuse them.

@@ -39,6 +39,7 @@ namespace NightHaul.Game
 
         readonly List<GhostAgent> ghosts = new List<GhostAgent>();
         readonly List<System.Numerics.Vector3> patrolPoints = new List<System.Numerics.Vector3>();
+        readonly List<HidingPlace> hidingPlaces = new List<HidingPlace>();
         readonly List<Transform> spawnPoints = new List<Transform>();
         int ghostSeed = 1;
 
@@ -49,6 +50,7 @@ namespace NightHaul.Game
         public PlayerAgent LocalPlayer => localPlayer;
         public PlayerController LocalController { get; private set; }
         public DeliveryZone Van => van;
+        public FrontDoor FrontDoor { get; private set; }
         public IReadOnlyList<GhostAgent> Ghosts => ghosts;
         public Hud Hud { get; private set; }
         public SpectatorCamera Spectator { get; private set; }
@@ -124,6 +126,12 @@ namespace NightHaul.Game
             {
                 spawnPoints.Add(s.transform);
             }
+            foreach (var spot in FindObjectsByType<HidingSpot>(FindObjectsSortMode.InstanceID))
+            {
+                hidingPlaces.Add(spot.SeenByGhosts());
+            }
+            FrontDoor = FindFirstObjectByType<FrontDoor>();
+            FrontDoor.UseSounds(audioClips);
 
             Spectator = LocalController.View.gameObject.AddComponent<SpectatorCamera>();
             Spectator.enabled = false;
@@ -177,36 +185,8 @@ namespace NightHaul.Game
             Round.Tick(Time.deltaTime);
             while (Round.IsPlaying && ghosts.Count < Round.DesiredGhostCount && spawnPoints.Count > 0)
             {
-                var arrived = SpawnGhost(PickSpawnPoint(), 0f);
-                Hud.Toast($"{arrived.DisplayName} is in the house.", 3.5f);
+                GhostArrival.Next(this, spawnPoints);
             }
-        }
-
-        Vector3 PickSpawnPoint()
-        {
-            Transform best = spawnPoints[0];
-            float bestDistance = -1f;
-            foreach (var point in spawnPoints)
-            {
-                float nearest = float.MaxValue;
-                foreach (var player in PlayerAgent.All)
-                {
-                    if (!player.IsDead)
-                    {
-                        nearest = Mathf.Min(nearest, Vector3.Distance(point.position, player.transform.position));
-                    }
-                }
-                foreach (var ghost in ghosts)
-                {
-                    nearest = Mathf.Min(nearest, Vector3.Distance(point.position, ghost.transform.position) * 1.5f);
-                }
-                if (nearest > bestDistance)
-                {
-                    bestDistance = nearest;
-                    best = point;
-                }
-            }
-            return best.position;
         }
 
         /// <summary>Brings in the next kuntilanak in order of arrival.</summary>
@@ -220,7 +200,7 @@ namespace NightHaul.Game
                 position = hit.position;
             }
             var agent = Instantiate(ghostPrefab, position, Quaternion.Euler(0f, yawDegrees, 0f)).GetComponent<GhostAgent>();
-            agent.Init(this, patrolPoints, kind, ghostSeed++);
+            agent.Init(this, patrolPoints, hidingPlaces, kind, ghostSeed++);
             ghosts.Add(agent);
             return agent;
         }
@@ -284,7 +264,17 @@ namespace NightHaul.Game
 
         public void OnGhostStateChanged(GhostAgent ghost, GhostState previous, GhostState next)
         {
-            if (next == GhostState.Chase && ghost.ChaseTargetId == localPlayer.PlayerId && !localPlayer.IsDead)
+            if (next != GhostState.Chase)
+            {
+                return;
+            }
+            var found = PlayerAgent.Find(ghost.ChaseTargetId);
+            if (found != null)
+            {
+                // Her shriek tells the others where to come.
+                Noise.Emit(found.transform.position, NoiseRules.Shriek, ghost);
+            }
+            if (found == localPlayer && !localPlayer.IsDead)
             {
                 Hud.Toast($"{ghost.DisplayName} sees you! Run or hide!", 2f);
             }

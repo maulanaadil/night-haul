@@ -6,32 +6,44 @@ using UnityEngine;
 
 namespace NightHaul.EditorTools
 {
-    /// <summary>Records <see cref="HauntSounds"/> to files, and sets how phones load them and the ghosts' recorded voices.</summary>
+    /// <summary>Records <see cref="HauntSounds"/> to files, and sets how phones load them and the real recordings.</summary>
     static class AudioBaker
     {
         const string Folder = "Assets/NightHaul/Art/Generated/Audio";
-        const string VoiceFolder = "Assets/NightHaul/Art/ThirdParty/FSD50K";
+        const string RecordingFolder = "Assets/NightHaul/Art/ThirdParty/FSD50K";
 
         public static void Bake(HousePalette p)
         {
             HauntSounds.WriteAll(Folder);
             AssetDatabase.Refresh();
-            foreach (string path in Directory.GetFiles(Folder, "*.wav").Concat(Directory.GetFiles(VoiceFolder, "*.wav")))
+            foreach (string path in Directory.GetFiles(Folder, "*.wav").Concat(Directory.GetFiles(RecordingFolder, "*.wav")))
             {
                 Import(path.Replace('\\', '/'));
             }
-            p.GhostGasp = LoadVoice("Gasp");
+            p.GhostGasp = LoadRecording("Gasp");
             p.Audio = new HauntAudio
             {
                 EmptyHouse = Load("EmptyHouse"),
                 Heartbeat = Load("Heartbeat"),
-                Caught = LoadVoice("Caught"),
+                Caught = LoadRecording("Caught"),
                 Creak = Load("Creak"),
-                MenuLaugh = LoadVoice("LaughPutih"),
+                MenuLaugh = LoadRecording("LaughPutih"),
+                DoorSlam = LoadRecording("DoorSlam"),
+                DoorCreak = LoadRecording("DoorCreak"),
+                StepsWood = LoadSteps("StepWood"),
+                StepsRunning = LoadSteps("StepRun"),
+                StepsStairs = LoadSteps("StepStairs"),
+                StepsHard = LoadSteps("StepHard"),
+                StepsGarden = LoadSteps("StepGarden"),
             };
         }
 
-        public static AudioClip LoadVoice(string name) => AssetDatabase.LoadAssetAtPath<AudioClip>($"{VoiceFolder}/{name}.wav");
+        /// <summary>Every take of one kind of step: name-1, name-2 and so on.</summary>
+        static AudioClip[] LoadSteps(string name) =>
+            Directory.GetFiles(RecordingFolder, name + "-*.wav").OrderBy(path => path, System.StringComparer.Ordinal)
+                .Select(path => LoadRecording(Path.GetFileNameWithoutExtension(path))).ToArray();
+
+        public static AudioClip LoadRecording(string name) => AssetDatabase.LoadAssetAtPath<AudioClip>($"{RecordingFolder}/{name}.wav");
 
         static AudioClip Load(string name) => AssetDatabase.LoadAssetAtPath<AudioClip>($"{Folder}/{name}.wav");
 

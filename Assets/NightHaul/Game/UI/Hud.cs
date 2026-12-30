@@ -75,8 +75,6 @@ namespace NightHaul.Game
             DontDestroyOnLoad(es);
         }
 
-        // ---------- building ----------
-
         void Build()
         {
             var root = (RectTransform)transform;
@@ -173,8 +171,6 @@ namespace NightHaul.Game
             UiFactory.Label(hiddenOverlay, "HiddenText", "Hidden. She can't see or touch you.", 34, TextAnchor.MiddleCenter, UiTheme.Safe, bottom, bottom, Middle, new Vector2(20f, 66f), new Vector2(700f, 60f));
             hiddenOverlay.gameObject.SetActive(false);
         }
-
-        // ---------- every frame ----------
 
         void Update()
         {
@@ -313,6 +309,10 @@ namespace NightHaul.Game
             float now = Time.unscaledTime;
             toasts.RemoveAll(t => t.Until < now);
             builder.Clear();
+            if (session.FrontDoor.IsShut)
+            {
+                builder.Append($"<color=#ff6a5c>The front door is shut: {Mathf.CeilToInt(session.FrontDoor.SecondsLeft)}</color>");
+            }
             for (int i = Mathf.Max(0, toasts.Count - 3); i < toasts.Count; i++)
             {
                 if (builder.Length > 0)
@@ -324,8 +324,6 @@ namespace NightHaul.Game
             // The death banner takes the same place.
             toastText.text = deathBanner.gameObject.activeSelf ? "" : builder.ToString();
         }
-
-        // ---------- what the session tells it ----------
 
         /// <summary>Swaps the menu for the game, coming up out of black.</summary>
         public void EnterRound()

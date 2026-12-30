@@ -15,7 +15,6 @@ namespace NightHaul.Game
         const float StandEye = 1.6f;
         const float CrouchEye = 0.95f;
         const float Gravity = -18f;
-        const float RunNoiseInterval = 0.45f;
         const float OtherBodyRadius = 0.3f;
 
         [SerializeField] Transform head;
@@ -27,13 +26,12 @@ namespace NightHaul.Game
         ItemCarrier carrier;
         Interactor interactor;
         Shover shover;
+        Footsteps footsteps;
 
         float yaw;
         float pitch;
         float verticalSpeed;
         Vector3 knockback;
-        float stepTimer;
-        float runNoiseTimer;
         HidingSpot hidingIn;
         bool flashlightBeforeHiding;
 
@@ -58,6 +56,7 @@ namespace NightHaul.Game
             carrier = GetComponent<ItemCarrier>();
             interactor = GetComponent<Interactor>();
             shover = GetComponent<Shover>();
+            footsteps = gameObject.AddComponent<Footsteps>();
             yaw = transform.eulerAngles.y;
             agent.Knocked += v => knockback += v;
             agent.Died += OnDied;
@@ -187,33 +186,7 @@ namespace NightHaul.Game
             float eye = agent.Crouched ? CrouchEye : StandEye;
             head.localPosition = new Vector3(0f, Mathf.MoveTowards(head.localPosition.y, eye, 3f * Time.deltaTime), 0f);
 
-            Footsteps(magnitude * speed, session);
-        }
-
-        void Footsteps(float planarSpeed, GameSession session)
-        {
-            if (planarSpeed < 0.5f)
-            {
-                stepTimer = 0f;
-                return;
-            }
-            stepTimer -= Time.deltaTime;
-            if (stepTimer <= 0f)
-            {
-                stepTimer = IsRunning ? 0.32f : (agent.Crouched ? 0.75f : 0.5f);
-                float volume = IsRunning ? 0.7f : (agent.Crouched ? 0.12f : 0.3f);
-                SoundBank.PlayAt(SoundBank.Footstep, transform.position, volume, Random.Range(0.9f, 1.1f));
-            }
-            if (!IsRunning)
-            {
-                return;
-            }
-            runNoiseTimer -= Time.deltaTime;
-            if (runNoiseTimer <= 0f)
-            {
-                runNoiseTimer = RunNoiseInterval;
-                session.Noise.Emit(transform.position, NoiseRules.Running);
-            }
+            footsteps.Move(session, magnitude * speed, IsRunning, agent.Crouched, carrier.HasItem ? carrier.Held.Definition.WeightKg : 0f);
         }
 
         public void SetFlashlight(bool on)
@@ -264,7 +237,7 @@ namespace NightHaul.Game
             yaw = view.eulerAngles.y;
             pitch = 0f;
             Look(Vector2.zero);
-            SoundBank.PlayAt(SoundBank.Footstep, transform.position, 0.3f, 0.6f);
+            footsteps.Shuffle(GameSession.Current);
             return true;
         }
 
