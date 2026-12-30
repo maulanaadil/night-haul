@@ -22,7 +22,7 @@ namespace NightHaul.EditorTools
             AssetDatabase.CreateAsset(bundle, BundlePath);
             foreach (var root in Roots(level.transform))
             {
-                bool moves = root.GetComponent<LootItem>() != null || root.IsChildOf(level.transform.Find("Front Door"));
+                bool moves = root.GetComponent<LootItem>() != null || root.GetComponent<Rat>() != null || root.IsChildOf(level.transform.Find("Front Door"));
                 foreach (var group in Generated(root).GroupBy(f => (Material: f.GetComponent<Renderer>().sharedMaterial, f.GetComponent<Renderer>().shadowCastingMode)))
                 {
                     var mesh = Merge(root, group.ToList(), group.Key.Material, group.Key.shadowCastingMode);
@@ -48,12 +48,18 @@ namespace NightHaul.EditorTools
             }
             roots.Add(level.Find("Light Fittings"));
             roots.AddRange(level.Find("Loot").Cast<Transform>());
+            roots.AddRange(level.Find("Rats").Cast<Transform>());
             roots.AddRange(level.Find("Front Door").Cast<Transform>().Where(part => part.GetComponent<Collider>() == null));
             return roots;
         }
 
-        static IEnumerable<MeshFilter> Generated(Transform root) =>
-            root.GetComponentsInChildren<MeshFilter>().Where(f => !AssetDatabase.Contains(f.sharedMesh) && !f.TryGetComponent<TvStatic>(out _)).ToList();
+        static IEnumerable<MeshFilter> Generated(Transform root)
+        {
+            // Each flickering lamp dims its own bulb, so those stay apart.
+            var bulbs = Object.FindObjectsByType<LightFlicker>(FindObjectsSortMode.None).Select(lamp => lamp.Bulb).ToList();
+            return root.GetComponentsInChildren<MeshFilter>()
+                .Where(f => !AssetDatabase.Contains(f.sharedMesh) && !f.TryGetComponent<TvStatic>(out _) && !bulbs.Contains(f.GetComponent<Renderer>())).ToList();
+        }
 
         static Mesh Merge(Transform root, List<MeshFilter> filters, Material material, ShadowCastingMode shadows)
         {

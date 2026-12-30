@@ -27,6 +27,9 @@ namespace NightHaul.Game
         /// <summary>Puts the computer-controlled teammate in the round. Only tests need it; a solo round is played alone.</summary>
         public static bool WithStandIn;
 
+        /// <summary>Whether the house does things by itself. Tests and pictures switch it off to see the same thing every time.</summary>
+        public static bool Haunted = true;
+
         public static GameSession Current { get; private set; }
 
         [SerializeField] NavMeshSurface navSurface;
@@ -55,6 +58,7 @@ namespace NightHaul.Game
         public Hud Hud { get; private set; }
         public SpectatorCamera Spectator { get; private set; }
         public DangerSense Danger { get; private set; }
+        public Haunting Haunting { get; private set; }
         public MenuStage Stage { get; private set; }
         public HauntAudio Audio => audioClips;
         public Texture2D Logo => logo;
@@ -162,6 +166,10 @@ namespace NightHaul.Game
                 Round.AddPlayer(agent.PlayerId, agent.DisplayName);
             }
             Round.Begin();
+            if (Haunted)
+            {
+                Haunting = Haunting.Create(this, ghostPrefab);
+            }
             Hud.EnterRound();
             Hud.Toast($"Haul ${Round.Target:N0} of loot to the van. If a kuntilanak touches you, you die: hide, run or distract her.", 6f);
         }

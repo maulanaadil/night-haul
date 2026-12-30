@@ -13,11 +13,11 @@ namespace NightHaul.Game
             Group(furniture, name, Vector3.up * HousePlan.Find(name).Y);
 
         /// <summary>A model and the plain box that stands in for it, both on the floor.</summary>
-        public static void Furnish(Transform r, HousePalette p, string model, Vector3 position, float yaw, Vector3 size, float scale = 1f)
+        public static GameObject Furnish(Transform r, HousePalette p, string model, Vector3 position, float yaw, Vector3 size, float scale = 1f)
         {
             var piece = Group(r, model, position, yaw);
-            Model(piece, p, model, new Vector3(0f, 0.02f, 0f), 0f, scale);
             Solid(piece, "Body", new Vector3(0f, size.y * 0.5f, 0f), size);
+            return Model(piece, p, model, new Vector3(0f, 0.02f, 0f), 0f, scale);
         }
 
         /// <summary>Coats and dresses on a rail, close together, some slipping off.</summary>
@@ -50,8 +50,6 @@ namespace NightHaul.Game
         {
             Box(r, "Pillar", foot + Vector3.up * HousePlan.WallHeight * 0.5f, new Vector3(0.44f, HousePlan.WallHeight, 0.44f), p.CellarWall);
         }
-
-        // ---------- washing ----------
 
         public static void Bathtub(Transform r, HousePalette p, Vector3 position, float yaw)
         {
@@ -291,8 +289,6 @@ namespace NightHaul.Game
             }
             Trim(fridge, "Base", new Vector3(0f, 0.05f, 0f), new Vector3(0.7f, 0.08f, 0.6f), p.Black);
         }
-
-        // ---------- hiding spots ----------
 
         /// <summary>A walk-in closet. Its front faces <paramref name="yaw"/>.</summary>
         public static void Closet(Transform parent, HousePalette p, string label, Vector3 floorCenter, float yaw)

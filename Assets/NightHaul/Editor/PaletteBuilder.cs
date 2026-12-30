@@ -86,6 +86,7 @@ namespace NightHaul.EditorTools
                 PaperBack = Plain("PaperBack", 0x857A60, 0.08f),
                 Hair = Plain("LooseHair", 0xFFFFFF, 0.2f),
                 Fungus = Plain("Fungus", 0x5E5038, 0.4f),
+                Fur = Plain("Fur", 0x352C26, 0.25f),
                 BloodTrail = Decal("BloodTrail", DecayPainter.BloodTrail(), 0.72f),
                 BloodHands = Decal("BloodHands", DecayPainter.BloodHands(), 0.6f),
                 Books = new[]
@@ -108,6 +109,7 @@ namespace NightHaul.EditorTools
             ArtLibrary.SetMaps(p.Hair, MouldPainter.LooseHair(), null, null);
             p.Hair.SetFloat("_Smoothness", 0.2f);
             MaterialModes.Cutout(p.Hair);
+            p.Dust = Dust();
             GrowMould(p);
             p.Shade.SetFloat("_Cull", 0f);
             p.Shade.doubleSidedGI = true;
@@ -279,6 +281,25 @@ namespace NightHaul.EditorTools
             ArtLibrary.SetMaps(material, picture, null, null);
             material.SetFloat("_Smoothness", smoothness);
             MaterialModes.Decal(material);
+            return material;
+        }
+
+        /// <summary>Specks that only ever add light, soft at the edges.</summary>
+        static Material Dust()
+        {
+            string path = $"{Folder}/Dust.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit"));
+                AssetDatabase.CreateAsset(material, path);
+            }
+            material.SetTexture("_BaseMap", DecayPainter.Speck());
+            material.SetColor("_BaseColor", new Color(0.62f, 0.58f, 0.5f, 0.2f));
+            MaterialModes.Transparent(material);
+            material.SetFloat("_Blend", 2f);
+            material.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.One);
+            EditorUtility.SetDirty(material);
             return material;
         }
 

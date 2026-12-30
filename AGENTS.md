@@ -39,13 +39,20 @@ Characters are generated too, during the bake, into `Art/Generated`:
 - `Core/GhostKind.cs` the three kuntilanak (Putih, Merah, Hitam), their speeds and senses; `PaletteBuilder.GhostLooks` dyes the gown for each
 - `Core/PlayerColors.cs` the 12 player colours and who wears which; `Game/UI/ColorPicker.cs` the picker in the main menu and pause menu
 
+What the house does by itself is in `Game/World/Haunting.cs` (steps overhead, knocks, falls, whispers, lamps that die, the figure in `Apparition.cs`); `Core/HauntDeck.cs` picks what and when.
+It keeps quiet while a real ghost is near, never hurts anyone and never makes a noise ghosts hear. Keep it that way.
+`LightFlicker.cs` lamps fail near a ghost, `FlashlightBeam.cs` cuts out in danger (at most about three times a second, for photosensitive players), `Rat.cs`, `RockingChair.cs`, `Restless.cs` (fan, chandelier), `DustInBeam.cs`.
+`GameSession.Haunted = false` before loading switches it all off; tests do, except `HauntingTests`.
+Things that move must not be static: keep them out of `World`, or skip them in `LightingBaker.MarkStatic` like the rocking chair.
+
 First-person hands are on the `FirstPerson` layer with their own light, so the flashlight doesn't burn them out.
 Menu **Night Haul > Preview Characters** takes studio shots of both characters without a bake.
 
 The ghosts' voices are real CC0 recordings, made into `Art/ThirdParty/FSD50K` by `Tools/make_voices.py`. It lists several takes per voice; the first is used. Run it, then re-bake.
 Footsteps and the front door are real CC0 recordings too, cut by `Tools/make_steps.py` from the same collection. Several cuts per floor (`StepWood-1`, `-2`...); add or remove numbers freely, the bake picks up what is there.
 `Game/Players/Footsteps.cs` chooses them with `HousePlan.SurfaceAt`, and makes each step a noise for the ghosts. A new hard-floored room must be listed there.
-The heartbeat, creaks and wind are synthesised during the bake into `Art/Generated/Audio`: `Editor/Audio/HauntSounds.cs` has the recipes, `SoundTrack.cs` the instrument, `AudioBaker.cs` the import settings.
+Knocks, falls, whispers, rats and creaks are cut the same way by `Tools/make_haunts.py`.
+The heartbeat and wind are synthesised during the bake into `Art/Generated/Audio`: `Editor/Audio/HauntSounds.cs` has the recipes, `SoundTrack.cs` the instrument, `AudioBaker.cs` the import settings.
 `Game/Ghosts/GhostVoice.cs` decides when a ghost speaks, `DangerSense.cs` plays the heartbeat. Small effects (grabs, clicks) are made at run time in `SoundBank.cs`.
 
 Mould is part of the surfaces: `PaletteBuilder.GrowMould` puts it in each material's detail map with a strength per material. It adds no draw calls, so change those numbers before adding stain cards.
@@ -58,6 +65,7 @@ When a ghost arrives on schedule and someone is inside, `Game/Ghosts/GhostArriva
 The front door is not under `World`: it moves, so it is neither static nor in the nav mesh, and ghosts pass through it.
 
 Round tuning (time, target, ghost timing) is in `Core/RoundConfig.cs`. To move the first ghost, change `FirstGhostDelaySeconds` there; no re-bake needed.
+The flashlight decides how dark the game feels: its reach and falloff are in `FlashlightBeam.cs`, its width in `HouseBuilder.BuildPlayer`. Change those before the lamps.
 How dark the house is: ambient, candles, moon and fog in `HouseLighting.cs`; contrast, tint and vignette in `LightingBaker.AddVolume`. Don't darken with `postExposure`: it dims the flashlight too.
 Players can shift the brightness (`GameSettings.Brightness`, applied by `Game/World/ScreenBrightness.cs`). 0 is the baked look, untouched; judge the light at 0.
 After any change to the light, run the screenshots. With the flashlight on, loot, doorways and hiding spots must be easy to see; with it off (the `*-dark` pictures), doorways must still show.
@@ -98,6 +106,9 @@ python3 Tools/make_voices.py
 
 # Cut the footsteps and the front door again (needs ffmpeg). Give it a folder to write there and listen first.
 python3 Tools/make_steps.py
+
+# Cut the knocks, whispers and other house sounds again (needs ffmpeg). Same options.
+python3 Tools/make_haunts.py
 
 # Download the Poly Haven models and textures again (needs ffmpeg; skips files that exist)
 python3 Tools/fetch_assets.py

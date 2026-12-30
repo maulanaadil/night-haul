@@ -25,7 +25,7 @@ namespace NightHaul.Game
             Furnish(r, p, "ClassicNightstand_01", new Vector3(-5.4f, 0f, 5.62f), 180f, new Vector3(0.52f, 0.64f, 0.4f), 0.9f);
             Furnish(r, p, "GothicCommode_01", new Vector3(-2.35f, 0f, 0.95f), -90f, new Vector3(0.9f, 0.91f, 0.44f), 0.74f);
             Model(r, p, "ornate_mirror_01", new Vector3(-2.11f, 1.78f, 0.95f), -90f);
-            Furnish(r, p, "Rockingchair_01", new Vector3(-7.1f, -0.08f, 3.4f), 58f, new Vector3(0.7f, 0.9f, 0.7f));
+            Furnish(r, p, "Rockingchair_01", new Vector3(-7.1f, -0.08f, 3.4f), 58f, new Vector3(0.7f, 0.9f, 0.7f)).AddComponent<RockingChair>();
             Picture(r, p, new Vector3(-7.89f, 1.62f, 3.6f), 90f, -8f);
         }
 

@@ -50,7 +50,7 @@ namespace NightHaul.EditorTools
                 AssetDatabase.CreateAsset(sky, path);
             }
             sky.SetTexture("_MainTex", AssetDatabase.LoadAssetAtPath<Texture2D>(SkyTexture));
-            sky.SetFloat("_Exposure", 0.12f);
+            sky.SetFloat("_Exposure", 0.07f);
             sky.SetColor("_Tint", new Color(0.42f, 0.5f, 0.55f));
             sky.SetFloat("_Rotation", 200f);
             EditorUtility.SetDirty(sky);
@@ -80,7 +80,7 @@ namespace NightHaul.EditorTools
             var grain = Add<FilmGrain>(profile);
             grain.type.Override(FilmGrainLookup.Thin1);
             grain.intensity.Override(0.28f);
-            Add<Vignette>(profile).intensity.Override(0.4f);
+            Add<Vignette>(profile).intensity.Override(0.46f);
             var volume = new GameObject("Night Look").AddComponent<Volume>();
             volume.transform.SetParent(level, false);
             volume.sharedProfile = profile;
@@ -99,7 +99,7 @@ namespace NightHaul.EditorTools
             {
                 foreach (var renderer in root.GetComponentsInChildren<MeshRenderer>())
                 {
-                    if (IsLampPart(renderer))
+                    if (IsLampPart(renderer) || renderer.GetComponentInParent<RockingChair>() != null)
                     {
                         continue;
                     }

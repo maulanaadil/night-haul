@@ -5,7 +5,7 @@ namespace NightHaul.EditorTools
 {
     /// <summary>
     /// The sounds of the empty house and your own heart, made from scratch.
-    /// The ghosts' voices are real recordings: see Tools/make_voices.py.
+    /// Everything else is a real recording: see Tools/make_voices.py, make_steps.py and make_haunts.py.
     /// </summary>
     static class HauntSounds
     {
@@ -15,7 +15,6 @@ namespace NightHaul.EditorTools
             string To(string name) => Path.Combine(folder, name + ".wav");
 
             Heartbeat().Save(To("Heartbeat"), 1);
-            Creak().Save(To("Creak"), 1);
             EmptyHouse().Save(To("EmptyHouse"), 1, true);
         }
 
@@ -29,16 +28,6 @@ namespace NightHaul.EditorTools
                 // Phone speakers can't play the thump itself, so they need its overtones.
                 track.Tone(at, 0.13, u => 190 - 70 * u, u => Math.Exp(-8 * u) * Math.Min(1, u * 30) * strength * 0.45);
             }
-            return track;
-        }
-
-        /// <summary>Old floorboards taking weight.</summary>
-        static SoundTrack Creak()
-        {
-            var track = new SoundTrack(2.2, 10);
-            track.Sing(0.05, 0.75, u => 34 + 58 * Math.Sin(Math.PI * u), u => Swell(u, 0.3, 0.3), new Vowel(610, 1320, 2300, 3300, 0.7), new Vowel(720, 1500, 2500, 3500, 0.7), 0.05, 0.6, 1);
-            track.Sing(0.95, 0.3, u => 70 - 30 * u, u => Swell(u, 0.2, 0.5) * 0.5, new Vowel(680, 1400, 2300, 3300, 0.7), new Vowel(560, 1250, 2300, 3300, 0.7), 0.05, 0.6, 1);
-            track.Echo(1.4, 0.3);
             return track;
         }
 
@@ -62,14 +51,6 @@ namespace NightHaul.EditorTools
             }
             track.Loop(3);
             return track;
-        }
-
-        /// <summary>Rises over the first part, holds, and falls over the last part.</summary>
-        static double Swell(double u, double rise, double fall)
-        {
-            double up = Math.Min(1, u / rise);
-            double down = Math.Min(1, (1 - u) / fall);
-            return up * up * (3 - 2 * up) * down * down * (3 - 2 * down);
         }
     }
 }
