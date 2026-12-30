@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="icon" href="data:,">
+  <title>{{{ PRODUCT_NAME }}}</title>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #07080b; color: #ede3cc; font: 18px/1.5 Georgia, serif; }
+    body { position: fixed; inset: 0; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+    #game { display: block; width: 100%; height: 100%; touch-action: none; outline: none; }
+    .cover { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center; background: #07080b; }
+    .cover[hidden] { display: none; }
+    #bar { width: min(320px, 70vw); height: 6px; background: #24262e; }
+    #fill { width: 0; height: 100%; background: #8c1218; }
+    #turn { display: none; }
+    @media (orientation: portrait) and (pointer: coarse) { #turn { display: flex; } }
+  </style>
+</head>
+<body>
+  <canvas id="game" tabindex="-1"></canvas>
+  <div id="loading" class="cover">
+    <div id="status" role="status">Loading {{{ PRODUCT_NAME }}}…</div>
+    <div id="bar"><div id="fill"></div></div>
+  </div>
+  <div id="turn" class="cover">Turn your phone sideways to play.</div>
+  <script src="Build/{{{ LOADER_FILENAME }}}"></script>
+  <script>
+    const loading = document.getElementById("loading");
+    const status = document.getElementById("status");
+
+    function showError(message) {
+      status.textContent = message;
+      document.getElementById("bar").hidden = true;
+      loading.hidden = false;
+    }
+
+    const canvas = document.getElementById("game");
+    canvas.addEventListener("contextmenu", event => event.preventDefault());
+    canvas.addEventListener("webglcontextlost", () => showError("The browser ran out of graphics memory. Reload the page to try again."));
+
+    createUnityInstance(canvas, {
+      dataUrl: "Build/{{{ DATA_FILENAME }}}",
+      frameworkUrl: "Build/{{{ FRAMEWORK_FILENAME }}}",
+      codeUrl: "Build/{{{ CODE_FILENAME }}}",
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+      productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+      productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+      // Newer iPhones have three pixels per point, which is more than they can draw at a good speed.
+      devicePixelRatio: Math.min(window.devicePixelRatio, 2),
+      showBanner: (message, type) => { if (type === "error") showError(message); },
+    }, progress => {
+      document.getElementById("fill").style.width = `${Math.round(progress * 100)}%`;
+    }).then(() => { loading.hidden = true; }, error => showError(`The game could not start. ${error}`));
+  </script>
+</body>
+</html>

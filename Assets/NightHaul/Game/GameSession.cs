@@ -78,7 +78,11 @@ namespace NightHaul.Game
             AudioListener.pause = false;
             AudioListener.volume = GameSettings.Volume;
             gameObject.AddComponent<ScreenBrightness>();
-            Application.targetFrameRate = 60;
+            if (Application.platform != RuntimePlatform.WebGLPlayer)
+            {
+                // Browsers pace the frames themselves, and more smoothly than a fixed rate.
+                Application.targetFrameRate = 60;
+            }
             for (int layer = 0; layer < 32; layer++)
             {
                 // Hitboxes only exist to catch thrown items.

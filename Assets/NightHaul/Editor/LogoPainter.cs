@@ -143,7 +143,7 @@ namespace NightHaul.EditorTools
             importer.mipmapEnabled = false;
             importer.npotScale = TextureImporterNPOTScale.None;
             importer.wrapMode = TextureWrapMode.Clamp;
-            foreach (var platform in new[] { "Android", "iPhone" })
+            foreach (var platform in ArtImporter.CompactTexturePlatforms)
             {
                 importer.SetPlatformTextureSettings(new TextureImporterPlatformSettings
                 {

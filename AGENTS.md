@@ -110,6 +110,18 @@ xcrun simctl launch booted com.example.nighthaul
 
 `BuildIOSDevice` writes a device Xcode project to `Builds/iOS-Device`. Signing is left empty on purpose.
 
+```sh
+# Web -> Builds/Web. Needs Web Build Support for this Unity version.
+$U -batchmode -nographics -quit -projectPath . -buildTarget WebGL -executeMethod NightHaul.EditorTools.BuildScripts.BuildWeb -logFile Logs/web.log
+
+# Serve it to this computer and to phones on the same Wi-Fi; prints both links. A plain file server won't do: the files are gzipped.
+python3 Tools/serve_web.py
+```
+
+The web build has its own page, `Assets/WebGLTemplates/NightHaul/index.html`: loading bar, error messages, and a "turn your phone" notice, because iPhones don't let a page lock the rotation.
+Its textures use the same small ASTC formats as the phone apps (`ArtImporter.CompactTexturePlatforms`). Computers without ASTC support unpack them, which takes more memory.
+On the web `Touchscreen.current` is always set; use `Application.isMobilePlatform` to tell phones from computers. Browsers have no low-pass filter, so ghosts don't sound muffled behind walls.
+
 ## Play in the Editor
 
 Open `Assets/NightHaul/Scenes/Game.unity` and press Play. Click the Game view to capture the mouse.

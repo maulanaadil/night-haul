@@ -44,7 +44,7 @@ namespace NightHaul.EditorTools
             importer.anisoLevel = 4;
             importer.wrapModeU = TextureWrapMode.Repeat;
             importer.wrapModeV = tiles ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
-            foreach (var platform in new[] { "Android", "iPhone" })
+            foreach (var platform in ArtImporter.CompactTexturePlatforms)
             {
                 importer.SetPlatformTextureSettings(new TextureImporterPlatformSettings
                 {

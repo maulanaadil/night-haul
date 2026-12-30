@@ -59,6 +59,18 @@ adb install -r Builds/Android/NightHaul.apk
 
 So far the game has run on the Android emulator, not on a real phone. [AGENTS.md](AGENTS.md) has the iOS build commands.
 
+## Build for the web
+
+Add **Web Build Support** to Unity in Unity Hub, then run this from the project folder, with `U` set as above:
+
+```sh
+$U -batchmode -nographics -quit -projectPath . -buildTarget WebGL \
+  -executeMethod NightHaul.EditorTools.BuildScripts.BuildWeb -logFile Logs/web.log
+python3 Tools/serve_web.py
+```
+
+The last command prints a link for this computer and one for phones on the same Wi-Fi. On a phone, hold it sideways.
+
 ## How the project is organised
 
 | Folder | What's inside |

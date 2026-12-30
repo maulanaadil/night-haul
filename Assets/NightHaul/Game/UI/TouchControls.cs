@@ -32,8 +32,11 @@ namespace NightHaul.Game
 
         Text hint;
 
+        // In a browser a touchscreen is always reported, even on a computer without one.
+        static bool HasTouchscreen => Touchscreen.current != null && Application.platform != RuntimePlatform.WebGLPlayer;
+
         public static bool ShouldShowByDefault =>
-            ForceVisible || Application.isMobilePlatform || Touchscreen.current != null || PlayerPrefs.GetInt(PrefKey, 0) == 1;
+            ForceVisible || Application.isMobilePlatform || HasTouchscreen || PlayerPrefs.GetInt(PrefKey, 0) == 1;
 
         public static TouchControls Build(RectTransform parent)
         {

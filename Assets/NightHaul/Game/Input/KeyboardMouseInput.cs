@@ -50,7 +50,9 @@ namespace NightHaul.Game
                 }
             }
 
-            if (mouse == null)
+            // Phone browsers report every tap as a mouse click too.
+            bool clicksAreTaps = Application.platform == RuntimePlatform.WebGLPlayer && Application.isMobilePlatform;
+            if (mouse == null || clicksAreTaps)
             {
                 return;
             }
