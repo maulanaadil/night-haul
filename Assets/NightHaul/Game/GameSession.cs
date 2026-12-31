@@ -43,6 +43,7 @@ namespace NightHaul.Game
         readonly List<GhostAgent> ghosts = new List<GhostAgent>();
         readonly List<System.Numerics.Vector3> patrolPoints = new List<System.Numerics.Vector3>();
         readonly List<HidingPlace> hidingPlaces = new List<HidingPlace>();
+        readonly List<List<System.Numerics.Vector3>> strolls = new List<List<System.Numerics.Vector3>>();
         readonly List<Transform> spawnPoints = new List<Transform>();
         int ghostSeed = 1;
 
@@ -55,6 +56,7 @@ namespace NightHaul.Game
         public DeliveryZone Van => van;
         public FrontDoor FrontDoor { get; private set; }
         public IReadOnlyList<GhostAgent> Ghosts => ghosts;
+        public IReadOnlyList<System.Numerics.Vector3> PatrolPoints => patrolPoints;
         public Hud Hud { get; private set; }
         public SpectatorCamera Spectator { get; private set; }
         public DangerSense Danger { get; private set; }
@@ -125,6 +127,7 @@ namespace NightHaul.Game
             foreach (var p in FindObjectsByType<PatrolPoint>(FindObjectsSortMode.InstanceID))
             {
                 patrolPoints.Add(p.transform.position.ToNumerics());
+                strolls.Add(p.SpotsAround());
             }
             foreach (var s in FindObjectsByType<GhostSpawnPoint>(FindObjectsSortMode.InstanceID))
             {
@@ -208,7 +211,7 @@ namespace NightHaul.Game
                 position = hit.position;
             }
             var agent = Instantiate(ghostPrefab, position, Quaternion.Euler(0f, yawDegrees, 0f)).GetComponent<GhostAgent>();
-            agent.Init(this, patrolPoints, hidingPlaces, kind, ghostSeed++);
+            agent.Init(this, patrolPoints, hidingPlaces, strolls, kind, ghostSeed++);
             ghosts.Add(agent);
             return agent;
         }

@@ -12,29 +12,41 @@ namespace NightHaul.Core
         const int RememberedStops = 3;
 
         readonly IReadOnlyList<Vector3> patrolPoints;
+        readonly IReadOnlyList<IReadOnlyList<Vector3>> strolls;
         readonly GhostTuning tuning;
         readonly Random random;
         readonly Queue<int> recentStops = new Queue<int>();
 
         int patrolIndex;
+        float stayFor;
+        bool passingThrough;
         Vector3 clue;
         float clueAge = float.MaxValue;
 
-        public PatrolRoute(IReadOnlyList<Vector3> patrolPoints, GhostTuning tuning, Random random)
+        public PatrolRoute(IReadOnlyList<Vector3> patrolPoints, IReadOnlyList<IReadOnlyList<Vector3>> strolls, GhostTuning tuning, Random random)
         {
             if (patrolPoints == null || patrolPoints.Count == 0)
             {
                 throw new ArgumentException("A ghost needs at least one patrol point.", nameof(patrolPoints));
             }
             this.patrolPoints = patrolPoints;
+            this.strolls = strolls;
             this.tuning = tuning;
             this.random = random;
-            patrolIndex = random.Next(patrolPoints.Count);
+            GoTo(random.Next(patrolPoints.Count));
         }
 
-        public Vector3 Stop => patrolPoints[patrolIndex];
+        /// <summary>Where she is walking to: the next stop, or a spot near it once she is staying there.</summary>
+        public Vector3 Heading { get; private set; }
 
-        public void Tick(float deltaTime) => clueAge += deltaTime;
+        /// <summary>She has reached a stop and wanders around it for a while.</summary>
+        public bool IsStaying { get; private set; }
+
+        public void Tick(float deltaTime)
+        {
+            clueAge += deltaTime;
+            stayFor -= deltaTime;
+        }
 
         public void Remember(Vector3 where)
         {
@@ -42,7 +54,37 @@ namespace NightHaul.Core
             clueAge = 0f;
         }
 
-        public void JoinAt(Vector3 from) => patrolIndex = NearestStop(from);
+        /// <summary>Takes up the round again after a search. She has just been all over this place, so she only passes through.</summary>
+        public void JoinAt(Vector3 from)
+        {
+            GoTo(NearestStop(from));
+            passingThrough = true;
+        }
+
+        /// <summary>She has arrived and looked around: wander on in the same room, or leave for the next one.</summary>
+        public void MoveOn()
+        {
+            if (!IsStaying)
+            {
+                IsStaying = true;
+                stayFor = passingThrough ? 0f : tuning.StaySeconds * (0.6f + 0.8f * (float)random.NextDouble());
+            }
+            var near = strolls?[patrolIndex];
+            if (stayFor <= 0f || near == null || near.Count == 0)
+            {
+                Advance();
+                return;
+            }
+            Heading = near[random.Next(near.Count)];
+        }
+
+        void GoTo(int stop)
+        {
+            patrolIndex = stop;
+            Heading = patrolPoints[stop];
+            IsStaying = false;
+            passingThrough = false;
+        }
 
         int NearestStop(Vector3 to)
         {
@@ -58,10 +100,11 @@ namespace NightHaul.Core
         }
 
         /// <summary>Picks the next stop: sometimes back to the last clue, otherwise somewhere she hasn't just been.</summary>
-        public void Advance()
+        void Advance()
         {
             if (patrolPoints.Count == 1)
             {
+                GoTo(0);
                 return;
             }
             recentStops.Enqueue(patrolIndex);
@@ -74,7 +117,7 @@ namespace NightHaul.Core
                 int near = NearestStop(clue);
                 if (near != patrolIndex && !recentStops.Contains(near))
                 {
-                    patrolIndex = near;
+                    GoTo(near);
                     return;
                 }
             }
@@ -88,16 +131,17 @@ namespace NightHaul.Core
             {
                 choices = Choices(false, false);
             }
-            patrolIndex = choices[random.Next(choices.Count)];
+            GoTo(choices[random.Next(choices.Count)]);
         }
 
-        List<int> Choices(bool sameFloor, bool notRecent)
+        List<int> Choices(bool homeOnly, bool notRecent)
         {
             var choices = new List<int>();
+            float home = tuning.HomeHeight ?? patrolPoints[patrolIndex].Y;
             for (int i = 0; i < patrolPoints.Count; i++)
             {
-                bool here = Math.Abs(patrolPoints[i].Y - patrolPoints[patrolIndex].Y) < SameFloor;
-                if (i != patrolIndex && (here || !sameFloor) && !(notRecent && recentStops.Contains(i)))
+                bool atHome = Math.Abs(patrolPoints[i].Y - home) < SameFloor;
+                if (i != patrolIndex && (atHome || !homeOnly) && !(notRecent && recentStops.Contains(i)))
                 {
                     choices.Add(i);
                 }

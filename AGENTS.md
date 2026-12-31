@@ -59,9 +59,10 @@ Mould is part of the surfaces: `PaletteBuilder.GrowMould` puts it in each materi
 Wall mould climbs from the floor and hangs from the ceiling, so its texture is exactly one storey high. Pass `place` to `HouseParts.Box` for pieces of a wall, or the pattern restarts at every door.
 New see-through marks and small props belong in the material list in `LightingBaker.LimitFlashlightShadows`.
 
-How ghosts think is in `Core/GhostBrain.cs`, their numbers in `GhostTuning.cs` and `GhostKind.cs`: they pause and look around on patrol, follow sounds, guess where you were heading, stare at hiding places near a clue and come back to it later. Someone hidden is never seen or touched; the HUD promises that, so keep it.
-What they hear is in `NoiseRules` (walking 3.5 m, running 8.5 m, crouching nothing; a floor in between counts 2.5 times). A ghost that starts a chase calls the others.
-When a ghost arrives on schedule and someone is inside, `Game/Ghosts/GhostArrival.cs` lets her in at the front door, which slams and holds players for `FrontDoorShutSeconds` (`Game/World/FrontDoor.cs`). `SpawnGhost` alone, as tests use it, never touches the door.
+How ghosts think is in `Core/GhostBrain.cs`, their numbers in `GhostTuning.cs` and `GhostKind.cs`: they stay in a room and wander around it before they move on (`PatrolRoute.cs`, `StaySeconds`), keep mostly to their own storey (`GhostKinds.HomeStorey`), follow sounds, guess where you were heading, stare at hiding places near a clue and come back to it later. Someone hidden is never seen or touched; the HUD promises that, so keep it.
+What they hear is in `NoiseRules` (walking 3.5 m, running 7.5 m, crouching nothing; a floor in between counts 2.5 times). A ghost that starts a chase calls the others.
+Nobody dies without a warning: a ghost kills only during a chase, and a chase starts with a gasp and `NoticeSeconds` of staring, except when she finds someone she has just lost. Bumping into her in the dark is survivable. Keep it that way; without it most deaths feel random.
+When a ghost arrives on schedule and someone is inside, `Game/Ghosts/GhostArrival.cs` lets her in at the front door. She stands still for `ArrivalPauseSeconds`, then looks in a room near theirs. The door slams and holds players for `FrontDoorShutSeconds` (`Game/World/FrontDoor.cs`). `SpawnGhost` alone, as tests use it, never touches the door.
 The front door is not under `World`: it moves, so it is neither static nor in the nav mesh, and ghosts pass through it.
 
 Round tuning (time, target, ghost timing) is in `Core/RoundConfig.cs`. To move the first ghost, change `FirstGhostDelaySeconds` there; no re-bake needed.

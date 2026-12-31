@@ -22,6 +22,7 @@ namespace NightHaul.Tests
             config.FrontDoorShutSeconds = doorSeconds;
             config.GhostIntervalSeconds = 100000f;
             config.FirstGhostDelaySeconds = 0f;
+            config.ArrivalPauseSeconds = 0.5f;
         }
 
         [UnityTest]
@@ -30,12 +31,13 @@ namespace NightHaul.Tests
             Player.Teleport(LivingRoom, 0f);
             yield return Frames(2);
             Assert.IsFalse(Session.FrontDoor.IsShut);
-            LetOneGhostIn(2.5f);
+            LetOneGhostIn(4.5f);
             yield return WaitFor(() => Session.FrontDoor.IsShut, 1f, "the front door to shut");
             var ghost = Session.Ghosts.Single();
             Assert.Less((ghost.transform.position - new Vector3(0f, 0f, 0.7f)).magnitude, 1f, "She comes in through the front door.");
-            Assert.AreEqual(GhostState.Search, ghost.State, "She comes looking for you.");
+            Assert.AreEqual(GhostState.Notice, ghost.State, "She stands there first, so you can hide.");
             StringAssert.Contains("Hide", Session.Hud.LastToast);
+            yield return WaitFor(() => ghost.State != GhostState.Notice, 3f, "her to come after you");
             ghost.enabled = false;
 
             Player.Teleport(new Vector3(0f, 0.05f, 1.6f), 180f);

@@ -44,13 +44,13 @@ namespace NightHaul.Core
     /// <summary>How far each kind of noise carries for ghosts, in metres.</summary>
     public static class NoiseRules
     {
-        public const float Running = 8.5f;
+        public const float Running = 7.5f;
         public const float Walking = 3.5f;
         public const float ItemDropped = 6f;
         public const float Shove = 4f;
 
         /// <summary>A ghost that has found someone calls the others.</summary>
-        public const float Shriek = 11f;
+        public const float Shriek = 8f;
 
         /// <summary>Extra reach when you walk or run with something heavy.</summary>
         const float HeavyLoad = 1.5f;
