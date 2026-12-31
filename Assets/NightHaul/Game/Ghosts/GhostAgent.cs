@@ -60,7 +60,7 @@ namespace NightHaul.Game
             glow.color = looks[(int)kind].Glow;
         }
 
-        public void Init(GameSession owner, IReadOnlyList<System.Numerics.Vector3> patrolPoints, IReadOnlyList<HidingPlace> hidingPlaces, GhostKind kind, int seed)
+        public void Init(GameSession owner, IReadOnlyList<System.Numerics.Vector3> patrolPoints, IReadOnlyList<HidingPlace> hidingPlaces, IReadOnlyList<IReadOnlyList<System.Numerics.Vector3>> strolls, GhostKind kind, int seed)
         {
             session = owner;
             Wear(kind);
@@ -73,7 +73,9 @@ namespace NightHaul.Game
             agent.autoBraking = true;
             agent.obstacleAvoidanceType = ObstacleAvoidanceType.LowQualityObstacleAvoidance;
 
-            brain = new GhostBrain(patrolPoints, GhostKinds.Tuning(kind), seed, hidingPlaces);
+            var tuning = GhostKinds.Tuning(kind);
+            tuning.HomeHeight = GhostKinds.HomeStorey(kind) * HousePlan.StoreyHeight;
+            brain = new GhostBrain(patrolPoints, tuning, seed, hidingPlaces, strolls);
             brain.StateChanged += OnStateChanged;
             History.Add(brain.State);
 
@@ -90,8 +92,8 @@ namespace NightHaul.Game
             lastHeard = session.Noise.Latest;
         }
 
-        /// <summary>Sends her to look around a place.</summary>
-        public void Investigate(Vector3 where) => brain.Investigate(transform.position.ToNumerics(), where.ToNumerics());
+        /// <summary>She stands where she came in for a moment, then looks around a place.</summary>
+        public void Arrive(Vector3 where, float pauseSeconds) => brain.Arrive(where.ToNumerics(), pauseSeconds);
 
         void Update()
         {

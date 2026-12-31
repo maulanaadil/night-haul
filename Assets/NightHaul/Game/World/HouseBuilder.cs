@@ -41,6 +41,7 @@ namespace NightHaul.Game
             HouseShell.BuildFrontDoor(level.transform, p);
             BuildMarkers(level.transform);
             BuildItems(level.transform, p);
+            BuildRats(level.transform, p);
 
             var surface = world.gameObject.AddComponent<NavMeshSurface>();
             surface.collectObjects = CollectObjects.Children;
@@ -88,6 +89,16 @@ namespace NightHaul.Game
                 go.transform.SetParent(spawns, false);
                 go.transform.localPosition = point;
                 go.AddComponent<GhostSpawnPoint>();
+            }
+        }
+
+        static void BuildRats(Transform parent, HousePalette p)
+        {
+            const float OnTheFloor = 0.022f;
+            var rats = HouseParts.Group(parent, "Rats");
+            foreach (var (x, level, z) in new[] { (-6.4f, HousePlan.Ground, 7.6f), (4.6f, HousePlan.Ground, 11.4f), (-4.8f, HousePlan.Basement, 0.8f), (3f, HousePlan.Basement, 6f), (-0.6f, HousePlan.Upstairs, 11.3f) })
+            {
+                Rat.Build(rats, p, new Vector3(x, HousePlan.HeightOf(level) + OnTheFloor, z), x * 40f);
             }
         }
 
@@ -182,14 +193,15 @@ namespace NightHaul.Game
             flashGo.transform.localPosition = new Vector3(0.15f, -0.15f, 0.1f);
             var flash = flashGo.AddComponent<Light>();
             flash.type = LightType.Spot;
-            flash.range = 20f;
-            flash.spotAngle = 66f;
-            flash.innerSpotAngle = 14f;
+            flash.range = 14f;
+            flash.spotAngle = 54f;
+            flash.innerSpotAngle = 10f;
             flash.intensity = 6f;
             flash.color = new Color(1f, 0.95f, 0.85f);
             flash.shadows = LightShadows.Hard;
             flash.cullingMask = ~(1 << GameLayers.FirstPerson);
             flashGo.AddComponent<FlashlightBeam>();
+            DustInBeam.Create(flashGo.transform, flash.spotAngle, p.Dust);
             BuildHands(camGo.transform, p);
             var eyes = new GameObject("Dark-adapted Eyes");
             eyes.transform.SetParent(camGo.transform, false);

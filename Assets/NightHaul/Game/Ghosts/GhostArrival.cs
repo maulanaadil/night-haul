@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using NightHaul.Core;
 using UnityEngine;
 
@@ -14,7 +15,7 @@ namespace NightHaul.Game
 
         /// <summary>
         /// If someone is inside, she walks in through the front door, it slams behind her,
-        /// and she heads for roughly where they are.
+        /// and she goes to look in a room near theirs. Going straight to them would leave no way out.
         /// </summary>
         public static void Next(GameSession session, IReadOnlyList<Transform> spawnPoints)
         {
@@ -28,8 +29,7 @@ namespace NightHaul.Game
             }
             bool byTheDoor = DistanceToPlayers(JustInside) >= SafeDistance;
             var ghost = session.SpawnGhost(byTheDoor ? JustInside : FarthestFromAll(session, spawnPoints), 0f);
-            var about = Random.insideUnitCircle * 2.5f;
-            ghost.Investigate(prey.transform.position + new Vector3(about.x, 0f, about.y));
+            ghost.Arrive(NextRoomTo(prey.transform.position, session.PatrolPoints), config.ArrivalPauseSeconds);
             session.FrontDoor.Shut(config.FrontDoorShutSeconds);
             session.Hud.Toast($"{ghost.DisplayName} is in the house and the front door slams shut. Hide!", 5f);
         }
@@ -45,6 +45,10 @@ namespace NightHaul.Game
             }
             return null;
         }
+
+        /// <summary>The patrol point nearest to someone is most likely in the room they are in, so this takes the one after it.</summary>
+        static Vector3 NextRoomTo(Vector3 prey, IReadOnlyList<System.Numerics.Vector3> patrolPoints) =>
+            patrolPoints.OrderBy(p => NoiseRules.Distance(p, prey.ToNumerics())).Skip(1).First().ToUnity();
 
         static float DistanceToPlayers(Vector3 place)
         {

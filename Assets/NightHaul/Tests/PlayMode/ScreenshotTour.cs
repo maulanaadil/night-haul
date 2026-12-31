@@ -257,6 +257,51 @@ namespace NightHaul.Tests
         }
 
         [UnityTest]
+        public IEnumerator Haunts()
+        {
+            Player.Teleport(new Vector3(-0.85f, 0.05f, 1.6f), 0f, 3f);
+            var haunting = Haunting.Create(Session, GhostPrefab());
+            haunting.enabled = false;
+            yield return new WaitForSeconds(0.6f);
+            Assert.IsTrue(haunting.Play(Haunt.Figure));
+            yield return new WaitForSeconds(0.5f);
+            yield return Capture("haunt-figure");
+
+            haunting.Play(Haunt.LightsOut);
+            Player.SetFlashlight(false);
+            yield return new WaitForSeconds(0.5f);
+            yield return Capture("haunt-lights-out");
+            Player.SetFlashlight(true);
+
+            yield return StandAndAim(new Vector3(-4.9f, 3.05f, 1.6f), new Vector3(-7.1f, 3.5f, 3.4f));
+            yield return new WaitForSeconds(0.6f);
+            yield return Capture("haunt-chair-still");
+            // The flashlight has settled again after the lights went out.
+            yield return new WaitForSeconds(1f);
+            GameSession.Haunted = true;
+            yield return new WaitForSeconds(0.45f);
+            yield return Capture("haunt-chair-rocking");
+
+            // Last, because it takes the camera out of the player's hands.
+            var rat = Object.FindObjectsByType<Rat>(FindObjectsSortMode.InstanceID).First(r => Mathf.Abs(r.transform.position.y) < 1f);
+            rat.enabled = false;
+            rat.transform.position = new Vector3(-4.6f, rat.transform.position.y, 4.7f);
+            var at = rat.transform.position;
+            Player.enabled = false;
+            Player.View.transform.position = at + new Vector3(0.75f, 0.5f, 0.55f);
+            Player.View.transform.LookAt(at);
+            yield return new WaitForSeconds(0.6f);
+            yield return Capture("haunt-rat");
+        }
+
+        GameObject GhostPrefab()
+        {
+            var ghost = Session.SpawnGhost(new Vector3(4.2f, -3f, 11f), 0f);
+            ghost.enabled = false;
+            return ghost.gameObject;
+        }
+
+        [UnityTest]
         public IEnumerator Brightness()
         {
             int saved = GameSettings.Brightness;

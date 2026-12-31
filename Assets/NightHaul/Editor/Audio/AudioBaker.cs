@@ -26,20 +26,25 @@ namespace NightHaul.EditorTools
                 EmptyHouse = Load("EmptyHouse"),
                 Heartbeat = Load("Heartbeat"),
                 Caught = LoadRecording("Caught"),
-                Creak = Load("Creak"),
                 MenuLaugh = LoadRecording("LaughPutih"),
                 DoorSlam = LoadRecording("DoorSlam"),
                 DoorCreak = LoadRecording("DoorCreak"),
-                StepsWood = LoadSteps("StepWood"),
-                StepsRunning = LoadSteps("StepRun"),
-                StepsStairs = LoadSteps("StepStairs"),
-                StepsHard = LoadSteps("StepHard"),
-                StepsGarden = LoadSteps("StepGarden"),
+                StepsWood = LoadTakes("StepWood"),
+                StepsRunning = LoadTakes("StepRun"),
+                StepsStairs = LoadTakes("StepStairs"),
+                StepsHard = LoadTakes("StepHard"),
+                StepsGarden = LoadTakes("StepGarden"),
+                Creaks = LoadTakes("Creak"),
+                Knocks = LoadTakes("Knock"),
+                Falls = LoadTakes("Fall"),
+                Whispers = LoadTakes("Whisper"),
+                Rats = LoadTakes("Rat"),
+                Rocking = LoadTakes("Rocking"),
             };
         }
 
-        /// <summary>Every take of one kind of step: name-1, name-2 and so on.</summary>
-        static AudioClip[] LoadSteps(string name) =>
+        /// <summary>Every take of one kind of sound: name-1, name-2 and so on.</summary>
+        static AudioClip[] LoadTakes(string name) =>
             Directory.GetFiles(RecordingFolder, name + "-*.wav").OrderBy(path => path, System.StringComparer.Ordinal)
                 .Select(path => LoadRecording(Path.GetFileNameWithoutExtension(path))).ToArray();
 

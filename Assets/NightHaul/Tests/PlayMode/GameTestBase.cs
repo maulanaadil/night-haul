@@ -31,6 +31,9 @@ namespace NightHaul.Tests
 
         protected virtual bool WithTeammate => true;
 
+        /// <summary>The house keeps still unless a test is about what it does by itself.</summary>
+        protected virtual bool Haunted => false;
+
         [UnitySetUp]
         public IEnumerator LoadGame()
         {
@@ -38,6 +41,7 @@ namespace NightHaul.Tests
             TouchControls.ForceVisible = ShowTouchControls;
             GameSession.OpenMenu = StartInMenu;
             GameSession.WithStandIn = WithTeammate;
+            GameSession.Haunted = Haunted;
             SceneManager.LoadScene("Game");
             yield return null;
             yield return null;
@@ -68,6 +72,7 @@ namespace NightHaul.Tests
             TouchControls.ForceVisible = false;
             GameSession.OpenMenu = true;
             GameSession.WithStandIn = false;
+            GameSession.Haunted = true;
             Time.timeScale = 1f;
         }
 

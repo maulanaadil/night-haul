@@ -39,6 +39,13 @@ namespace NightHaul.EditorTools
             }, tiles: true);
         }
 
+        /// <summary>One soft speck of dust.</summary>
+        public static Texture2D Speck() => Create("Speck", 32, (u, v) =>
+        {
+            float soft = Mathf.SmoothStep(1f, 0f, Vector2.Distance(new Vector2(u, v), Vector2.one * 0.5f) * 2f);
+            return new Color(1f, 1f, 1f, soft);
+        });
+
         /// <summary>Damp and dirt running down from the top edge.</summary>
         public static Texture2D Damp() => Create("Damp", Size, (u, v) =>
         {

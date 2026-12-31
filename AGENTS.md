@@ -39,25 +39,34 @@ Characters are generated too, during the bake, into `Art/Generated`:
 - `Core/GhostKind.cs` the three kuntilanak (Putih, Merah, Hitam), their speeds and senses; `PaletteBuilder.GhostLooks` dyes the gown for each
 - `Core/PlayerColors.cs` the 12 player colours and who wears which; `Game/UI/ColorPicker.cs` the picker in the main menu and pause menu
 
+What the house does by itself is in `Game/World/Haunting.cs` (steps overhead, knocks, falls, whispers, lamps that die, the figure in `Apparition.cs`); `Core/HauntDeck.cs` picks what and when.
+It keeps quiet while a real ghost is near, never hurts anyone and never makes a noise ghosts hear. Keep it that way.
+`LightFlicker.cs` lamps fail near a ghost, `FlashlightBeam.cs` cuts out in danger (at most about three times a second, for photosensitive players), `Rat.cs`, `RockingChair.cs`, `Restless.cs` (fan, chandelier), `DustInBeam.cs`.
+`GameSession.Haunted = false` before loading switches it all off; tests do, except `HauntingTests`.
+Things that move must not be static: keep them out of `World`, or skip them in `LightingBaker.MarkStatic` like the rocking chair.
+
 First-person hands are on the `FirstPerson` layer with their own light, so the flashlight doesn't burn them out.
 Menu **Night Haul > Preview Characters** takes studio shots of both characters without a bake.
 
 The ghosts' voices are real CC0 recordings, made into `Art/ThirdParty/FSD50K` by `Tools/make_voices.py`. It lists several takes per voice; the first is used. Run it, then re-bake.
 Footsteps and the front door are real CC0 recordings too, cut by `Tools/make_steps.py` from the same collection. Several cuts per floor (`StepWood-1`, `-2`...); add or remove numbers freely, the bake picks up what is there.
 `Game/Players/Footsteps.cs` chooses them with `HousePlan.SurfaceAt`, and makes each step a noise for the ghosts. A new hard-floored room must be listed there.
-The heartbeat, creaks and wind are synthesised during the bake into `Art/Generated/Audio`: `Editor/Audio/HauntSounds.cs` has the recipes, `SoundTrack.cs` the instrument, `AudioBaker.cs` the import settings.
+Knocks, falls, whispers, rats and creaks are cut the same way by `Tools/make_haunts.py`.
+The heartbeat and wind are synthesised during the bake into `Art/Generated/Audio`: `Editor/Audio/HauntSounds.cs` has the recipes, `SoundTrack.cs` the instrument, `AudioBaker.cs` the import settings.
 `Game/Ghosts/GhostVoice.cs` decides when a ghost speaks, `DangerSense.cs` plays the heartbeat. Small effects (grabs, clicks) are made at run time in `SoundBank.cs`.
 
 Mould is part of the surfaces: `PaletteBuilder.GrowMould` puts it in each material's detail map with a strength per material. It adds no draw calls, so change those numbers before adding stain cards.
 Wall mould climbs from the floor and hangs from the ceiling, so its texture is exactly one storey high. Pass `place` to `HouseParts.Box` for pieces of a wall, or the pattern restarts at every door.
 New see-through marks and small props belong in the material list in `LightingBaker.LimitFlashlightShadows`.
 
-How ghosts think is in `Core/GhostBrain.cs`, their numbers in `GhostTuning.cs` and `GhostKind.cs`: they pause and look around on patrol, follow sounds, guess where you were heading, stare at hiding places near a clue and come back to it later. Someone hidden is never seen or touched; the HUD promises that, so keep it.
-What they hear is in `NoiseRules` (walking 3.5 m, running 8.5 m, crouching nothing; a floor in between counts 2.5 times). A ghost that starts a chase calls the others.
-When a ghost arrives on schedule and someone is inside, `Game/Ghosts/GhostArrival.cs` lets her in at the front door, which slams and holds players for `FrontDoorShutSeconds` (`Game/World/FrontDoor.cs`). `SpawnGhost` alone, as tests use it, never touches the door.
+How ghosts think is in `Core/GhostBrain.cs`, their numbers in `GhostTuning.cs` and `GhostKind.cs`: they stay in a room and wander around it before they move on (`PatrolRoute.cs`, `StaySeconds`), keep mostly to their own storey (`GhostKinds.HomeStorey`), follow sounds, guess where you were heading, stare at hiding places near a clue and come back to it later. Someone hidden is never seen or touched; the HUD promises that, so keep it.
+What they hear is in `NoiseRules` (walking 3.5 m, running 7.5 m, crouching nothing; a floor in between counts 2.5 times). A ghost that starts a chase calls the others.
+Nobody dies without a warning: a ghost kills only during a chase, and a chase starts with a gasp and `NoticeSeconds` of staring, except when she finds someone she has just lost. Bumping into her in the dark is survivable. Keep it that way; without it most deaths feel random.
+When a ghost arrives on schedule and someone is inside, `Game/Ghosts/GhostArrival.cs` lets her in at the front door. She stands still for `ArrivalPauseSeconds`, then looks in a room near theirs. The door slams and holds players for `FrontDoorShutSeconds` (`Game/World/FrontDoor.cs`). `SpawnGhost` alone, as tests use it, never touches the door.
 The front door is not under `World`: it moves, so it is neither static nor in the nav mesh, and ghosts pass through it.
 
 Round tuning (time, target, ghost timing) is in `Core/RoundConfig.cs`. To move the first ghost, change `FirstGhostDelaySeconds` there; no re-bake needed.
+The flashlight decides how dark the game feels: its reach and falloff are in `FlashlightBeam.cs`, its width in `HouseBuilder.BuildPlayer`. Change those before the lamps.
 How dark the house is: ambient, candles, moon and fog in `HouseLighting.cs`; contrast, tint and vignette in `LightingBaker.AddVolume`. Don't darken with `postExposure`: it dims the flashlight too.
 Players can shift the brightness (`GameSettings.Brightness`, applied by `Game/World/ScreenBrightness.cs`). 0 is the baked look, untouched; judge the light at 0.
 After any change to the light, run the screenshots. With the flashlight on, loot, doorways and hiding spots must be easy to see; with it off (the `*-dark` pictures), doorways must still show.
@@ -65,7 +74,7 @@ Light: `Game/Players/FlashlightBeam.cs` dims the flashlight up close, `DarkAdapt
 What the local player carries moves to the `FirstPerson` layer, so the hands' light shows it instead of the flashlight.
 
 Furniture models have no colliders. Each is paired with an invisible `Solid` box, which is what the nav mesh, sight checks and physics use.
-Candles are baked. Only the hall, kitchen and landing ceiling lights, flashlights and ghost glows are real-time.
+Candles are baked. Only the hall, kitchen and landing ceiling lights, flashlights, ghost glows and the faint light under the bed (`DarkAdaptedEyes.cs`) are real-time.
 Keep every baked light at least 15 cm from walls and furniture. `HouseLighting.ClearOfWalls` moves candle lights off the walls by itself, but not off furniture. One that almost touches a surface throws stray bright patches around the room, in new places on each bake.
 Speed on phones: occlusion culling hides the rooms and storeys out of view, with walls, floors, ceilings and stairs as the things that hide. It needs `com.unity.modules.umbra` in `Packages/manifest.json`; without it the Editor still culls but builds silently don't.
 `LightingBaker.LimitFlashlightShadows` stops small and finely modelled things from casting flashlight shadows; the shadow distance is in `ProjectSetup.cs`.
@@ -98,6 +107,9 @@ python3 Tools/make_voices.py
 
 # Cut the footsteps and the front door again (needs ffmpeg). Give it a folder to write there and listen first.
 python3 Tools/make_steps.py
+
+# Cut the knocks, whispers and other house sounds again (needs ffmpeg). Same options.
+python3 Tools/make_haunts.py
 
 # Download the Poly Haven models and textures again (needs ffmpeg; skips files that exist)
 python3 Tools/fetch_assets.py

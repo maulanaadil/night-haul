@@ -9,9 +9,10 @@ A first-person horror game for phones. Break into an abandoned house, carry the 
 ## The game
 
 - **Haul $1,200 of loot in 6 minutes.** Items only count once they reach the van. Heavy ones slow you down.
-- **Three ghosts hunt you.** They are kuntilanak, from Indonesian folklore. The first arrives after 40 seconds, and each one moves and hunts differently. One touch kills.
+- **Three ghosts hunt you.** They are kuntilanak, from Indonesian folklore. The first arrives after 40 seconds. Each one haunts her own floor, stays in a room for a while and then moves on. When she notices you she gasps and stares: run or hide. Once she is chasing you, one touch kills.
 - **The door slams shut.** When a ghost comes in while you are inside, the front door shuts behind her for 20 seconds. Hide.
 - **They listen.** Ghosts hear running from far away and walking when they are close. Crouch and you make no sound.
+- **The house is alive.** Steps overhead, knocking, whispers, lamps that die, a figure that is gone when you look again. None of it can hurt you, but a flickering lamp can mean a real ghost is near.
 - **You can't fight them.** Hide, run, or throw something to draw them away with the noise. Running is loud, and your flashlight makes you easier to see.
 - **Get out in time.** Leave in the van with enough loot to win. You lose if time runs out or everyone is dead.
 
@@ -19,7 +20,7 @@ The house has three storeys and 16 rooms, from the cellar to the bedrooms.
 
 | | |
 |---|---|
-| ![The hall and the stairs, lit by the flashlight](docs/images/hall.jpg) | ![Carrying a gramophone across the upstairs landing](docs/images/carrying.jpg) |
+| ![A figure at the end of the hall that vanishes when you look again](docs/images/hall.jpg) | ![Carrying a gramophone across the upstairs landing](docs/images/carrying.jpg) |
 | ![A ghost chasing the player down the hall](docs/images/chased.jpg) | ![Looking out from a hiding place as a ghost passes](docs/images/hiding.jpg) |
 
 ## Play it in Unity
@@ -92,6 +93,6 @@ Commits follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.
 
 ## Credits
 
-Models and textures come from [Poly Haven](https://polyhaven.com), the globe map from NASA, the ghosts' head and hands from [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), the fonts from [Dot Colon](https://dotcolon.net) and the ghosts' voices, footsteps and door from [FSD50K](https://zenodo.org/records/4060432). Sources and licences are listed in [ThirdPartyNotices.txt](Assets/StreamingAssets/ThirdPartyNotices.txt).
+Models and textures come from [Poly Haven](https://polyhaven.com), the globe map from NASA, the ghosts' head and hands from [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), the fonts from [Dot Colon](https://dotcolon.net) and the ghosts' voices, the footsteps, the door and the noises of the house from [FSD50K](https://zenodo.org/records/4060432). Sources and licences are listed in [ThirdPartyNotices.txt](Assets/StreamingAssets/ThirdPartyNotices.txt).
 
 Those licences cover only the third-party work. The project's own code, design and artwork have no licence, so no permission is given to reuse them.

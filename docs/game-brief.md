@@ -25,7 +25,7 @@ A **ghost** is a monster. A **spectator** is a dead player.
 | A house to rob; max 4 players; items give points to one shared team score | ✅ |
 | Points count only when an item reaches the van (the "extraction point") | 💡 |
 | Carry one item at a time. Tap to grab, tap to drop. Heavy items slow you down. | 💡 |
-| Lots of ghosts hunt the players; one touch kills instantly | ✅ |
+| Lots of ghosts hunt the players; one touch kills instantly once she is chasing you | ✅ / 💡 |
 | More ghosts over time, at most 6 at once so cheap phones keep up | 💡 |
 | Hiding (closets, under beds) avoids ghosts | ✅ |
 | Ghosts notice sight and noise: running, a lit flashlight, dropped items | 💡 |

@@ -42,44 +42,6 @@ namespace NightHaul.EditorTools
 
         public double Next(double from, double to) => from + (to - from) * random.NextDouble();
 
-        /// <summary>Sings one note. The curves run from 0 to 1 over its length; pitch is in Hz.</summary>
-        /// <param name="breath">Air mixed into the tone.</param>
-        /// <param name="rough">How much the vocal folds stutter: 0 is clean, 1 is a tearing scream.</param>
-        /// <param name="press">0 is soft and flute-like, 1 is hard and bright.</param>
-        public void Sing(double at, double length, Func<double, double> pitch, Func<double, double> loud, Vowel from, Vowel to,
-            double breath, double rough, double press)
-        {
-            int start = (int)(at * Rate);
-            int count = (int)(length * Rate);
-            var mouth = new Mouth();
-            double phase = 0, wobble = 0, stutter = 1, stutterGoal = 1, tilt = 2.1 - press * 1.1;
-            double lastCycle = 0;
-            for (int i = 0; i < count; i++)
-            {
-                double u = i / (double)count;
-                wobble += (random.NextDouble() * 2 - 1 - wobble) * 0.004;
-                double hz = pitch(u) * (1 + wobble * (0.25 + rough * 0.9));
-                phase += hz / Rate;
-                if (Math.Floor(phase) > lastCycle)
-                {
-                    lastCycle = Math.Floor(phase);
-                    // Each beat of the folds differs a little; in a scream every other one nearly fails.
-                    stutterGoal = 1 - rough * (((int)lastCycle & 1) * 0.55 + random.NextDouble() * 0.45);
-                }
-                stutter += (stutterGoal - stutter) * 0.12;
-
-                double buzz = 0;
-                int overtones = Math.Min(28, (int)(Rate * 0.44 / hz));
-                for (int k = 1; k <= overtones; k++)
-                {
-                    buzz += Math.Sin(2 * Math.PI * phase * k) * Math.Pow(k, -tilt);
-                }
-                double air = (random.NextDouble() * 2 - 1) * breath * (0.65 + 0.35 * Math.Sin(2 * Math.PI * phase));
-                double shaped = mouth.Shape(buzz * stutter + air, Vowel.Between(from, to, u), hz);
-                Add(start + i, shaped * loud(u));
-            }
-        }
-
         /// <summary>Air alone through a mouth shape: an "h", a gasp or a whisper.</summary>
         public void Breathe(double at, double length, Func<double, double> loud, Vowel from, Vowel to)
         {
@@ -89,7 +51,7 @@ namespace NightHaul.EditorTools
             for (int i = 0; i < count; i++)
             {
                 double u = i / (double)count;
-                Add(start + i, mouth.Shape(random.NextDouble() * 2 - 1, Vowel.Between(from, to, u), 0) * loud(u) * 0.9);
+                Add(start + i, mouth.Shape(random.NextDouble() * 2 - 1, Vowel.Between(from, to, u)) * loud(u) * 0.9);
             }
         }
 
@@ -104,36 +66,6 @@ namespace NightHaul.EditorTools
                 double u = i / (double)count;
                 phase += pitch(u) / Rate;
                 Add(start + i, Math.Sin(2 * Math.PI * phase) * loud(u));
-            }
-        }
-
-        /// <summary>The sound of an empty house: a cloud of echoes that lose their highs.</summary>
-        public void Echo(double seconds, double wet)
-        {
-            int[] delays = { 1163, 1373, 1607, 1801, 2087, 2311, 2657, 2999 };
-            var lines = new double[delays.Length][];
-            var gains = new double[delays.Length];
-            var dull = new double[delays.Length];
-            for (int d = 0; d < delays.Length; d++)
-            {
-                lines[d] = new double[delays[d]];
-                gains[d] = Math.Pow(10, -3.0 * delays[d] / (seconds * Rate));
-            }
-            for (int i = 0; i < samples.Length; i++)
-            {
-                double sum = 0, tail = 0;
-                for (int d = 0; d < delays.Length; d++)
-                {
-                    double value = lines[d][i % delays[d]];
-                    dull[d] += (value - dull[d]) * 0.5;
-                    sum += dull[d];
-                    tail += (d & 1) == 0 ? dull[d] : -dull[d];
-                }
-                for (int d = 0; d < delays.Length; d++)
-                {
-                    lines[d][i % delays[d]] = samples[i] + (dull[d] - sum * 2.0 / delays.Length) * gains[d];
-                }
-                samples[i] += tail * wet;
             }
         }
 
@@ -206,10 +138,9 @@ namespace NightHaul.EditorTools
             readonly double[] y2 = new double[4];
             double last;
 
-            public double Shape(double x, Vowel v, double pitch)
+            public double Shape(double x, Vowel v)
             {
-                // A high voice opens the jaw so that the first resonance never falls below the note.
-                x = Resonate(0, x, Math.Max(v.F1, pitch * 1.05), 90 * v.Width);
+                x = Resonate(0, x, v.F1, 90 * v.Width);
                 x = Resonate(1, x, v.F2, 130 * v.Width);
                 x = Resonate(2, x, v.F3, 190 * v.Width);
                 x = Resonate(3, x, v.F4, 280 * v.Width);

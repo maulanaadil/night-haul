@@ -27,6 +27,9 @@ namespace NightHaul.Game
         /// <summary>Puts the computer-controlled teammate in the round. Only tests need it; a solo round is played alone.</summary>
         public static bool WithStandIn;
 
+        /// <summary>Whether the house does things by itself. Tests and pictures switch it off to see the same thing every time.</summary>
+        public static bool Haunted = true;
+
         public static GameSession Current { get; private set; }
 
         [SerializeField] NavMeshSurface navSurface;
@@ -40,6 +43,7 @@ namespace NightHaul.Game
         readonly List<GhostAgent> ghosts = new List<GhostAgent>();
         readonly List<System.Numerics.Vector3> patrolPoints = new List<System.Numerics.Vector3>();
         readonly List<HidingPlace> hidingPlaces = new List<HidingPlace>();
+        readonly List<List<System.Numerics.Vector3>> strolls = new List<List<System.Numerics.Vector3>>();
         readonly List<Transform> spawnPoints = new List<Transform>();
         int ghostSeed = 1;
 
@@ -52,9 +56,11 @@ namespace NightHaul.Game
         public DeliveryZone Van => van;
         public FrontDoor FrontDoor { get; private set; }
         public IReadOnlyList<GhostAgent> Ghosts => ghosts;
+        public IReadOnlyList<System.Numerics.Vector3> PatrolPoints => patrolPoints;
         public Hud Hud { get; private set; }
         public SpectatorCamera Spectator { get; private set; }
         public DangerSense Danger { get; private set; }
+        public Haunting Haunting { get; private set; }
         public MenuStage Stage { get; private set; }
         public HauntAudio Audio => audioClips;
         public Texture2D Logo => logo;
@@ -121,6 +127,7 @@ namespace NightHaul.Game
             foreach (var p in FindObjectsByType<PatrolPoint>(FindObjectsSortMode.InstanceID))
             {
                 patrolPoints.Add(p.transform.position.ToNumerics());
+                strolls.Add(p.SpotsAround());
             }
             foreach (var s in FindObjectsByType<GhostSpawnPoint>(FindObjectsSortMode.InstanceID))
             {
@@ -162,6 +169,10 @@ namespace NightHaul.Game
                 Round.AddPlayer(agent.PlayerId, agent.DisplayName);
             }
             Round.Begin();
+            if (Haunted)
+            {
+                Haunting = Haunting.Create(this, ghostPrefab);
+            }
             Hud.EnterRound();
             Hud.Toast($"Haul ${Round.Target:N0} of loot to the van. If a kuntilanak touches you, you die: hide, run or distract her.", 6f);
         }
@@ -200,7 +211,7 @@ namespace NightHaul.Game
                 position = hit.position;
             }
             var agent = Instantiate(ghostPrefab, position, Quaternion.Euler(0f, yawDegrees, 0f)).GetComponent<GhostAgent>();
-            agent.Init(this, patrolPoints, hidingPlaces, kind, ghostSeed++);
+            agent.Init(this, patrolPoints, hidingPlaces, strolls, kind, ghostSeed++);
             ghosts.Add(agent);
             return agent;
         }

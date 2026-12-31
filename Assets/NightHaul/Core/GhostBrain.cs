@@ -13,7 +13,7 @@ namespace NightHaul.Core
     }
 
     /// <summary>
-    /// Decision making for one ghost: patrol, notice, chase, search, and touch-kill.
+    /// Decision making for one ghost: patrol, notice, chase, search, and the touch that kills during a chase.
     /// She guesses where someone she lost was heading, follows what she hears, stops to stare at hiding places
     /// near by, and comes back later to where she last had a clue.
     /// Deterministic for a given seed and percept sequence, so it can run on the master client only.
@@ -47,12 +47,14 @@ namespace NightHaul.Core
         float lookAngle;
         float lookSide;
 
-        public GhostBrain(IReadOnlyList<Vector3> patrolPoints, GhostTuning tuning, int seed, IReadOnlyList<HidingPlace> hidingPlaces = null)
+        /// <param name="strolls">For each patrol point, the spots around it she can wander to while she stays there.</param>
+        public GhostBrain(IReadOnlyList<Vector3> patrolPoints, GhostTuning tuning, int seed, IReadOnlyList<HidingPlace> hidingPlaces = null,
+            IReadOnlyList<IReadOnlyList<Vector3>> strolls = null)
         {
             this.tuning = tuning ?? new GhostTuning();
             this.hidingPlaces = hidingPlaces ?? Array.Empty<HidingPlace>();
             random = new Random(seed);
-            route = new PatrolRoute(patrolPoints, this.tuning, random);
+            route = new PatrolRoute(patrolPoints, strolls, this.tuning, random);
         }
 
         public GhostState State { get; private set; } = GhostState.Patrol;
@@ -62,8 +64,18 @@ namespace NightHaul.Core
 
         public event Action<GhostState, GhostState> StateChanged;
 
-        /// <summary>Sends her to look around a place, as if she had heard something there.</summary>
-        public void Investigate(Vector3 from, Vector3 where) => BeginSearch(from, where);
+        /// <summary>
+        /// She has just come in and stands there for a moment before she goes looking, which is the time to hide.
+        /// Raises no event: she laughs as she arrives, and the gasp of noticing something would cut that off.
+        /// </summary>
+        public void Arrive(Vector3 where, float pauseSeconds)
+        {
+            targetId = -1;
+            noticedTarget = false;
+            stimulus = lastKnownTargetPosition = where;
+            State = GhostState.Notice;
+            stateTime = -pauseSeconds;
+        }
 
         public GhostIntent Tick(in GhostPercept p)
         {
@@ -106,10 +118,10 @@ namespace NightHaul.Core
                 if (standingFor <= 0f)
                 {
                     checking = false;
-                    route.Advance();
+                    route.MoveOn();
                 }
             }
-            else if (p.ReachedDestination || PatrolRoute.Apart(p.Position, route.Stop) < 0.6f)
+            else if (p.ReachedDestination || PatrolRoute.Apart(p.Position, route.Heading) < 0.6f)
             {
                 checking = true;
                 Stand(tuning.LookAroundSeconds * (0.6f + 0.8f * (float)random.NextDouble()));
@@ -150,7 +162,7 @@ namespace NightHaul.Core
                 Follow(p);
                 return;
             }
-            if (p.HeardNoise)
+            if (p.HeardNoise && PatrolRoute.Apart(p.Position, p.NoisePosition) <= tuning.ChaseHearingRange)
             {
                 // Out of sight, but she can hear where you went.
                 lastKnownTargetPosition = p.NoisePosition;
@@ -167,6 +179,12 @@ namespace NightHaul.Core
 
         void TickSearch(in GhostPercept p, bool sees)
         {
+            if (sees && targetId < 0)
+            {
+                // She was only following a sound, so finding someone still takes her a moment.
+                BeginNotice(true, p.VisibleTargetId, p.VisibleTargetPosition);
+                return;
+            }
             if (sees)
             {
                 heading = Vector3.Zero;
@@ -221,14 +239,15 @@ namespace NightHaul.Core
             {
                 State = State,
                 ChaseTargetId = State == GhostState.Chase ? targetId : -1,
-                KillTargetId = p.NearestTargetId >= 0 && p.NearestTargetDistance <= tuning.TouchRadius ? p.NearestTargetId : -1,
+                // Bumping into her in the dark only makes her notice; that moment is the chance to run.
+                KillTargetId = State == GhostState.Chase && p.NearestTargetId >= 0 && p.NearestTargetDistance <= tuning.TouchRadius ? p.NearestTargetId : -1,
             };
             switch (State)
             {
                 case GhostState.Patrol:
                     intent.HasDestination = !checking;
-                    intent.Destination = route.Stop;
-                    intent.Speed = tuning.PatrolSpeed;
+                    intent.Destination = route.Heading;
+                    intent.Speed = route.IsStaying ? tuning.StrollSpeed : tuning.PatrolSpeed;
                     intent.HasLookTarget = checking;
                     intent.LookTarget = LookAbout(p.Position);
                     break;

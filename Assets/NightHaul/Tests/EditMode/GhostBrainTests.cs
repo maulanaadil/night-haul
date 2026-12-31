@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using NightHaul.Core;
 using NUnit.Framework;
@@ -69,6 +70,14 @@ namespace NightHaul.Tests
             return at;
         }
 
+        /// <summary>She arrives and starts to look around a place.</summary>
+        static void SendTo(GhostBrain brain, Vector3 from, Vector3 where)
+        {
+            brain.Arrive(where, 0f);
+            Run(brain, GhostPercept.Empty(from, Dt), brain.Tuning.NoticeSeconds + Dt);
+            Assert.AreEqual(GhostState.Search, brain.State);
+        }
+
         /// <summary>Lets her walk where she wants to, and lists what she stood still to look at.</summary>
         static List<Vector3> WalkAndWatch(GhostBrain brain, Vector3 from, float seconds)
         {
@@ -134,6 +143,32 @@ namespace NightHaul.Tests
         }
 
         [Test]
+        public void A_patrol_goes_back_to_the_storey_she_haunts()
+        {
+            var points = new List<Vector3>();
+            for (int i = 0; i < 12; i++)
+            {
+                points.Add(new Vector3(i % 4 * 5, i / 4 * 3, 0));
+            }
+            var brain = new GhostBrain(points, new GhostTuning { HomeHeight = 6f }, seed: 5);
+            int atHome = 0;
+            var last = brain.Tick(Nothing()).Destination;
+            for (int i = 0; i < 400; i++)
+            {
+                last = NextStop(brain, last);
+                atHome += last.Y == 6f ? 1 : 0;
+            }
+            Assert.That(atHome, Is.InRange(280, 370), "Mostly at home, but no floor is ever quite safe.");
+        }
+
+        [Test]
+        public void Each_kuntilanak_haunts_a_storey_of_her_own()
+        {
+            var homes = Enumerable.Range(0, GhostKinds.Count).Select(i => GhostKinds.HomeStorey(GhostKinds.ForArrival(i)));
+            CollectionAssert.AreEquivalent(new[] { -1, 0, 1 }, homes);
+        }
+
+        [Test]
         public void At_each_stop_of_a_patrol_it_stands_and_looks_around()
         {
             var brain = NewBrain();
@@ -147,6 +182,57 @@ namespace NightHaul.Tests
             var later = brain.Tick(there);
             Assert.AreNotEqual(first.LookTarget, later.LookTarget, "It turns while it stands.");
             Assert.AreNotEqual(stop, NextStop(brain, stop), "Then it goes on.");
+        }
+
+        [Test]
+        public void A_patrol_stays_in_a_room_and_wanders_around_it_before_it_moves_on()
+        {
+            var stops = new[] { new Vector3(0, 0, 0), new Vector3(20, 0, 0), new Vector3(40, 0, 0) };
+            var strolls = stops.Select(s => new[] { s + new Vector3(2, 0, 0), s + new Vector3(0, 0, 2) }).ToArray();
+            var brain = new GhostBrain(stops, new GhostTuning(), seed: 4, strolls: strolls);
+            var at = brain.Tick(Nothing()).Destination;
+            var home = at;
+            var visited = new HashSet<Vector3>();
+            float stayed = 0f;
+            while ((at - home).Length() < 5f && stayed < 60f)
+            {
+                var intent = brain.Tick(GhostPercept.Empty(at, Dt));
+                if (intent.HasDestination && at != intent.Destination)
+                {
+                    var way = intent.Destination - at;
+                    at += way.Length() <= intent.Speed * Dt ? way : Vector3.Normalize(way) * intent.Speed * Dt;
+                    visited.Add(intent.Destination);
+                }
+                stayed += Dt;
+            }
+            Assert.That(stayed, Is.InRange(brain.Tuning.StaySeconds * 0.6f, brain.Tuning.StaySeconds * 1.4f + 15f));
+            Assert.GreaterOrEqual(visited.Count(v => (v - home).Length() < 5f), 1);
+        }
+
+        [Test]
+        public void After_a_search_a_patrol_does_not_settle_where_it_just_looked()
+        {
+            var stops = new[] { new Vector3(0, 0, 0), new Vector3(20, 0, 0) };
+            var strolls = stops.Select(s => new[] { s + new Vector3(2, 0, 0) }).ToArray();
+            var brain = new GhostBrain(stops, new GhostTuning { ReturnToClueChance = 0f }, seed: 4, strolls: strolls);
+            SendTo(brain, Origin, Origin);
+            Run(brain, Nothing(), brain.Tuning.SearchSeconds + 0.5f);
+            Assert.AreEqual(GhostState.Patrol, brain.State);
+            Run(brain, Nothing(), brain.Tuning.LookAroundSeconds * 1.4f + 2f * Dt);
+            Assert.AreEqual(stops[1], brain.Tick(Nothing()).Destination);
+        }
+
+        [Test]
+        public void When_she_arrives_there_is_time_to_hide_before_she_comes_looking()
+        {
+            var brain = NewBrain();
+            brain.Arrive(new Vector3(5, 0, 5), 3f);
+            for (float t = 0f; t < 3f + brain.Tuning.NoticeSeconds - Dt; t += Dt)
+            {
+                Assert.IsFalse(brain.Tick(Seeing(1, new Vector3(5, 0, 5))).HasDestination, "She stands still, even if she sees someone.");
+            }
+            Run(brain, Seeing(1, new Vector3(5, 0, 5)), 3f * Dt);
+            Assert.AreEqual(GhostState.Chase, brain.State);
         }
 
         [Test]
@@ -253,13 +339,22 @@ namespace NightHaul.Tests
         {
             var brain = NewBrain();
             Run(brain, Seeing(1, new Vector3(6, 0, 1)), brain.Tuning.NoticeSeconds + 2 * Dt);
-            var steps = new Vector3(8, 0, 5);
+            var steps = new Vector3(3, 0, 3);
             Run(brain, Hearing(steps), brain.Tuning.LoseSightSeconds + 1f);
             Assert.AreEqual(GhostState.Chase, brain.State, "Running is loud enough to be followed.");
             Assert.AreEqual(steps, brain.Tick(Hearing(steps)).Destination);
 
             Run(brain, Nothing(), brain.Tuning.LoseSightSeconds + 2 * Dt);
             Assert.AreEqual(GhostState.Search, brain.State, "Silence shakes it off.");
+        }
+
+        [Test]
+        public void Someone_who_runs_far_enough_out_of_sight_shakes_off_a_chase()
+        {
+            var brain = NewBrain();
+            Run(brain, Seeing(1, new Vector3(3, 0, 1)), brain.Tuning.NoticeSeconds + 2 * Dt);
+            Run(brain, Hearing(new Vector3(brain.Tuning.ChaseHearingRange + 1f, 0, 0)), brain.Tuning.LoseSightSeconds + 2 * Dt);
+            Assert.AreEqual(GhostState.Search, brain.State);
         }
 
         [Test]
@@ -271,7 +366,7 @@ namespace NightHaul.Tests
             var upstairs = new HidingPlace(new Vector3(0, 3, 1), new Vector3(0, 3, 2));
             var points = new[] { Origin, new Vector3(9, 0, 0) };
             var brain = new GhostBrain(points, new GhostTuning(), 2, new[] { far, near, upstairs, nearest });
-            brain.Investigate(Origin, new Vector3(1, 0, 0));
+            SendTo(brain, Origin, new Vector3(1, 0, 0));
             Assert.AreEqual(GhostState.Search, brain.State);
             CollectionAssert.AreEqual(new[] { nearest.Inside, near.Inside }, WalkAndWatch(brain, Origin, brain.Tuning.SearchSeconds));
         }
@@ -292,7 +387,7 @@ namespace NightHaul.Tests
                     var brain = new GhostBrain(points, new GhostTuning(), seed);
                     if (withClue)
                     {
-                        brain.Investigate(points[8], points[8]);
+                        SendTo(brain, points[8], points[8]);
                         Run(brain, GhostPercept.Empty(points[2], Dt), brain.Tuning.SearchSeconds + 20f);
                     }
                     var at = points[2];
@@ -308,14 +403,28 @@ namespace NightHaul.Tests
         }
 
         [Test]
-        public void Seeing_a_player_while_searching_resumes_the_chase_immediately()
+        public void Finding_someone_she_lost_resumes_the_chase_immediately()
+        {
+            var brain = NewBrain();
+            Run(brain, Seeing(2, new Vector3(6, 0, 1)), brain.Tuning.NoticeSeconds + 2 * Dt);
+            Run(brain, Nothing(), brain.Tuning.LoseSightSeconds + 2 * Dt);
+            Assert.AreEqual(GhostState.Search, brain.State);
+
+            Assert.AreEqual(GhostState.Chase, brain.Tick(Seeing(2, new Vector3(3, 0, 3))).State);
+        }
+
+        [Test]
+        public void Finding_someone_while_she_follows_a_sound_takes_a_moment()
         {
             var brain = NewBrain();
             brain.Tick(Hearing(new Vector3(2, 0, 2)));
             Run(brain, Nothing(), brain.Tuning.NoticeSeconds + 2 * Dt);
             Assert.AreEqual(GhostState.Search, brain.State);
 
-            Assert.AreEqual(GhostState.Chase, brain.Tick(Seeing(2, new Vector3(3, 0, 3))).State);
+            var found = Seeing(2, new Vector3(3, 0, 3));
+            Assert.AreEqual(GhostState.Notice, brain.Tick(found).State);
+            Run(brain, found, brain.Tuning.NoticeSeconds + 2 * Dt);
+            Assert.AreEqual(GhostState.Chase, brain.State);
         }
 
         [Test]
@@ -332,16 +441,21 @@ namespace NightHaul.Tests
         }
 
         [Test]
-        public void Touching_a_player_kills_in_any_state()
+        public void Her_touch_kills_only_once_she_is_after_you()
         {
             var brain = NewBrain();
-            var p = Nothing();
-            p.NearestTargetId = 3;
-            p.NearestTargetDistance = brain.Tuning.TouchRadius - 0.1f;
-            Assert.AreEqual(3, brain.Tick(p).KillTargetId);
-
-            p.NearestTargetDistance = brain.Tuning.TouchRadius + 0.5f;
-            Assert.AreEqual(-1, brain.Tick(p).KillTargetId);
+            var touching = Seeing(1, new Vector3(0.5f, 0, 0));
+            touching.NearestTargetId = 1;
+            touching.NearestTargetDistance = 0.5f;
+            for (float t = 0f; t < brain.Tuning.NoticeSeconds - Dt; t += Dt)
+            {
+                Assert.AreEqual(-1, brain.Tick(touching).KillTargetId, "Walking into her leaves a moment to run.");
+            }
+            Run(brain, touching, 2f * Dt);
+            Assert.AreEqual(GhostState.Chase, brain.State);
+            Assert.AreEqual(1, brain.Tick(touching).KillTargetId);
+            touching.NearestTargetDistance = brain.Tuning.TouchRadius + 0.1f;
+            Assert.AreEqual(-1, brain.Tick(touching).KillTargetId);
         }
 
         [Test]
