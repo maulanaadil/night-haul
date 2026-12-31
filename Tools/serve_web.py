@@ -37,7 +37,7 @@ def local_address():
 
 
 def main():
-    port = int(sys.argv[1]) if len(sys.argv) > 1 else 8080
+    port = int(sys.argv[1]) if len(sys.argv) > 1 else 8087
     if not (BUILD / "index.html").exists():
         sys.exit("No web build in Builds/Web. Run BuildScripts.BuildWeb first.")
     handler = functools.partial(WebBuildHandler, directory=str(BUILD))
