@@ -12,7 +12,7 @@ namespace NightHaul.EditorTools
         /// <summary>The platforms that get small ASTC textures. The browser version has to run on phones as well.</summary>
         public static readonly string[] CompactTexturePlatforms = { "Android", "iPhone", "WebGL" };
 
-        public override uint GetVersion() => 4;
+        public override uint GetVersion() => 5;
 
         void OnPreprocessTexture()
         {
@@ -38,6 +38,24 @@ namespace NightHaul.EditorTools
                     format = normal ? TextureImporterFormat.ASTC_5x5 : TextureImporterFormat.ASTC_6x6,
                 });
             }
+            importer.SetPlatformTextureSettings(ForDownload(normal));
+        }
+
+        /// <summary>
+        /// People download the browser version each time they first open the page, so its textures are about half the size.
+        /// Colour keeps its resolution, because that is where the loss would show; relief and shine give theirs up first.
+        /// </summary>
+        TextureImporterPlatformSettings ForDownload(bool normal)
+        {
+            bool tiling = assetPath.Contains("/Textures/");
+            bool mask = assetPath.EndsWith("_mask.png");
+            return new TextureImporterPlatformSettings
+            {
+                name = "WebGL",
+                overridden = true,
+                maxTextureSize = mask || normal && !tiling ? 512 : 1024,
+                format = normal && !tiling ? TextureImporterFormat.ASTC_6x6 : TextureImporterFormat.ASTC_8x8,
+            };
         }
 
         void OnPreprocessModel()
