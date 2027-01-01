@@ -141,7 +141,8 @@ python3 Tools/serve_web.py
 ```
 
 The web build has its own page, `Assets/WebGLTemplates/NightHaul/index.html`: loading bar, error messages, and a "turn your phone" notice, because iPhones don't let a page lock the rotation.
-Its textures use the same small ASTC formats as the phone apps (`ArtImporter.CompactTexturePlatforms`). Computers without ASTC support unpack them, which takes more memory.
+Its textures are ASTC like the phone apps', but smaller, to keep the download near 85 MB (`ArtImporter.ForDownload`). Computers without ASTC support unpack them, which takes more memory.
+For itch.io, zip the contents of `Builds/Web` with `index.html` at the top level. The page text and settings are in `docs/itch-page.md`, the cover in `docs/images/cover.png`.
 On the web `Touchscreen.current` is always set; use `Application.isMobilePlatform` to tell phones from computers. Browsers have no low-pass filter, so ghosts don't sound muffled behind walls.
 
 ## Play in the Editor

@@ -74,6 +74,8 @@ python3 Tools/serve_web.py
 
 The last command prints a link for this computer and one for phones on the same Wi-Fi. On a phone, hold it sideways.
 
+To put the game on itch.io, follow [docs/itch-page.md](docs/itch-page.md).
+
 ## How the project is organised
 
 | Folder | What's inside |
